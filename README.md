@@ -4,6 +4,9 @@
 Market data, risk, VaR, drawdowns, rolling metrics and correlation in one keyboard-driven
 workspace, computed in EUR with daily FX conversion.
 
+**Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
+the first load after a quiet spell can take 30–60 s while the free-tier risk engine wakes up).
+
 ![M-O Terminal v0.1](docs/terminal-v0.1.png)
 
 > Educational tool. **Not investment advice.** Not affiliated with any company or platform.

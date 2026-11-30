@@ -84,8 +84,8 @@ function Workspace() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-7 shrink-0 items-center gap-3 border-b border-line bg-bg px-2">
-        <span className="font-semibold tracking-widest text-amber">M-O</span>
+      <header className="flex h-7 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-b border-line bg-bg px-2">
+        <span className="shrink-0 font-semibold tracking-widest text-amber">M-O</span>
         <span className="text-muted">TERMINAL</span>
         <span className="hidden text-dim sm:inline">portfolio risk &amp; analytics</span>
         <span className="hidden text-dim md:inline">
@@ -94,7 +94,7 @@ function Workspace() {
         <span className="ml-auto flex items-center gap-3">
           <button onClick={() => run({ code: "PF" })} className="text-muted hover:text-amber">PF</button>
           <button onClick={() => run({ code: "HELP" })} className="text-muted hover:text-amber">HELP</button>
-          <button onClick={() => { setMaximised(null); setLayout((l) => LAYOUTS[(LAYOUTS.indexOf(l) + 1) % LAYOUTS.length]); }} className="text-muted hover:text-amber" title="Alt+L">
+          <button onClick={() => { setMaximised(null); setLayout((l) => LAYOUTS[(LAYOUTS.indexOf(l) + 1) % LAYOUTS.length]); }} className="hidden text-muted hover:text-amber lg:inline" title="Alt+L">
             LAYOUT {layout}
           </button>
           <Clock />
@@ -128,9 +128,9 @@ function Workspace() {
         </main>
       )}
       <StatusBar dataSource={portfolioReport.status === "ready" ? portfolioReport.data.data_source : null} />
-      <div className="flex h-5 shrink-0 items-center justify-between border-t border-line bg-bg px-2 text-[10px] text-dim">
+      <div className="flex h-5 shrink-0 items-center justify-between gap-3 overflow-hidden whitespace-nowrap border-t border-line bg-bg px-2 text-[10px] text-dim">
         <span>Educational tool. Not investment advice.</span>
-        <span>Built with Claude Code · open source</span>
+        <span className="hidden sm:inline">Built with Claude Code · open source</span>
       </div>
     </div>
   );

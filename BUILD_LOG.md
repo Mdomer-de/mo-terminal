@@ -65,7 +65,16 @@ Built for deployment: `render.yaml` Blueprint, keep-warm GitHub Action, configur
 Vercel URLs, a "waking the risk engine" notice after 6 s of loading. Measured the API at ~200 MB
 peak memory against Render's 512 MB limit and capped maths-library threads to one.
 
+**Went live**
+- Mo created the GitHub, Render and Vercel accounts and approved publishing the repo publicly.
+- Code: https://github.com/Mdomer-de/mo-terminal (CI green on all three jobs).
+- Risk engine: https://mo-terminal-api.onrender.com (first full risk report ~11 s, LIVE data,
+  numbers identical to the local run).
+- Website: https://mo-terminal.vercel.app. Tested at desktop and phone size; on the phone the
+  header wrapped and the footer overlapped, so the header now stays on one line and drops the
+  desktop-only layout button and credit line on small screens.
+
 **Not done yet / next**
-- Not yet on GitHub or deployed: waiting for Mo to create GitHub, Vercel and Render accounts.
+- Keep-warm ping: needs the `API_URL` repository variable (waiting for Mo's go-ahead).
 - Live €STR risk-free rate (ECB) instead of a manual input.
 - v0.2: stress testing (`STRS`).
