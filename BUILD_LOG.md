@@ -228,5 +228,20 @@ max-age=63072000; includeSubDomains; preload` (same as Vercel's default, now exp
 - slowapi has no type hints, which broke `mypy --strict`; wrapped its exemption in a single typed
   helper.
 
+### Verified on the live site (after deploy, commit `1d2fbe6`, CI green)
+| Check | Result |
+|---|---|
+| Web headers | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS, `Permissions-Policy` all served |
+| CORS | `https://mo-terminal.vercel.app` allowed; a preview URL, `mo-terminal.vercel.app.evil.com`, `localhost` and an unrelated site all refused |
+| 51 holdings | 422 "Portfolio has 51 holdings; the maximum is 50." |
+| 104 KB CSV | 422 "CSV is 102 KB; the maximum is 100 KB." |
+| 300 KB body | 413 "Request too large (limit 256 KB)." |
+| Long malformed cell | error quotes only the first 20 characters |
+| Rate limit | blocked with 429 + `Retry-After: 60` after 27 requests in a fresh minute (30 locally; the likely reason for the gap is that the limit is per *public* IP, so other devices on the same network with the terminal open share the quota through their status polling) |
+| Spoofing | fake `CF-Connecting-IP`: refused by Cloudflare (403); fake `X-Forwarded-For`, `True-Client-IP`, `X-Real-IP`, `Forwarded`: still 429. The limit cannot be dodged with forged headers |
+| Health check | stays 200 while the client is blocked |
+| Recovery | normal access again after the one-minute window |
+
 ### Not done yet / next
 - A Content-Security-Policy header (needs care with Next.js inline scripts).
+- Several users behind one office or university network share one 30/minute quota.
