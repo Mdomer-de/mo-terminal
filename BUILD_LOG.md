@@ -146,3 +146,87 @@ estimate halved it.
 - Correlation heatmap: bottom axis labels clip in short panels (noticed during this session).
 - Keep-warm ping: needs the `API_URL` repository variable (waiting for Mo's go-ahead).
 - Live €STR risk-free rate (ECB); v0.2 stress testing (`STRS`).
+
+---
+
+## Session 3 — 2026-11-30 · security pass
+
+**Mo asked for:** (1) scan the full git history for committed secrets and report any so he can
+rotate them; (2) rate limiting (~30 requests/minute per IP, e.g. slowapi) and input limits (max 50
+holdings, max 100 KB CSV); (3) confirm uploaded CSVs are processed in memory only, never stored or
+logged; (4) restrict CORS to `https://mo-terminal.vercel.app`; (5) security headers in
+`vercel.json`; log everything and run the tests.
+
+### 1. Secret scan: nothing to rotate
+- Scanned all 3 commits on every branch/tag on GitHub (only `main` exists) for: secret-like file
+  names (`.env`, keys, certificates, credentials, local settings); provider key formats (AWS,
+  Google, GitHub, OpenAI-style, Stripe, Slack, Render, private-key blocks);
+  `key/secret/password/token = "…"` assignments; and any long high-entropy string.
+- **Result: no secrets found.** The only env file ever committed is `.env.example`, which holds
+  non-secret settings (data mode, CORS, the local API URL). The project uses no API keys yet;
+  `.env*` files and `.claude/settings.local.json` are git-ignored.
+
+### 2. Rate limiting and input limits
+| Control | Setting | Where |
+|---|---|---|
+| Rate limit | 30 requests/minute per visitor IP, shared across all endpoints, moving window | `api/security.py` (slowapi, MIT) |
+| Exempt | `/api/health` (Render health checks, keep-warm ping) | |
+| Visitor IP | `CF-Connecting-IP` header | Render serves the API through Cloudflare (`Server: cloudflare`, `CF-RAY` in responses); Cloudflare overwrites this header, so a client cannot fake its IP |
+| Holdings | max 50 | engine (`MAX_HOLDINGS`) and API schema |
+| CSV | max 100 KB | API schema, plus an instant check in the browser |
+| Any request body | max 256 KB → 413, enforced before the body reaches the app (also for streamed uploads without a declared size) | `BodySizeLimitMiddleware` |
+
+- Why `CF-Connecting-IP`: Render's documentation does not settle which header carries the real
+  client IP, and community reports say `X-Forwarded-For` can be spoofed. Keying on the wrong
+  header would either let anyone dodge the limit or put every visitor in one shared quota.
+- The web app shows "Too many requests … wait a minute" and retries such panels automatically
+  after 20 s. Validation errors now show the actual reason (e.g. "the maximum is 100 KB").
+- Normal use is far below the limit: loading the terminal makes about 5 requests.
+
+### 3. CSV handling: audit result
+- **Browser:** the file is read into memory, sent once to `POST /api/portfolio/parse`, then
+  dropped. Only the parsed tickers and weights are kept, in the user's own browser
+  (`localStorage`), when they press APPLY.
+- **API:** parsed from an in-memory string (`io.StringIO`) and discarded. Nothing writes request
+  bodies to disk, and nothing logs them: the only logger call records tracebacks of unexpected
+  errors, and the server's access log records method, path and status. A test uploads a marker
+  ticker and confirms it never appears in the logs.
+- **Error messages** quote at most 20 characters of user input, so a malformed upload is never
+  echoed back in full.
+- **Caveat:** the ticker symbols in a portfolio are sent to Yahoo Finance to fetch prices, held
+  in an in-memory price cache for up to 15 minutes, and the price library keeps a small on-disk
+  ticker → time-zone lookup (`.cache/yfinance/tkr-tz.db`). Render's free-plan disk is wiped on
+  every deploy and restart. Weights and file contents are never stored.
+
+### 4. CORS
+- Browsers may call the API only from `https://mo-terminal.vercel.app`. This is the default in
+  code, so it holds even if the Render environment were misconfigured; `render.yaml` also sets it
+  explicitly. The old Vercel-preview pattern was removed from both code and config.
+- Local development opts in with `MO_CORS_ALLOW_LOCALHOST=1` (set in `.claude/launch.json` and the
+  Playwright config).
+- Trade-off: Vercel *preview* deployments can no longer reach the API.
+- Note: CORS only stops *other websites* from using the API through a visitor's browser. Anyone
+  can still call it directly (curl, scripts); the rate limit covers that.
+
+### 5. Web security headers (`web/vercel.json`)
+`X-Frame-Options: DENY` (no embedding, which prevents clickjacking) · `X-Content-Type-Options:
+nosniff` · `Referrer-Policy: strict-origin-when-cross-origin` · `Strict-Transport-Security:
+max-age=63072000; includeSubDomains; preload` (same as Vercel's default, now explicit) · added
+`Permissions-Policy` blocking camera, microphone, location, payment and USB access.
+
+### Tests
+- New: rate limit (31st request → 429, per-IP buckets, health exempt, 429 readable by the web
+  app), IP-key selection, CSV > 100 KB, body > 256 KB (declared and streamed), 51 holdings,
+  truncated error echo, CSV never logged, CORS allow/deny including preview and look-alike
+  domains.
+- Totals: 92 Python tests (97.5% coverage), 6 browser tests, lint and strict type checks: all
+  pass.
+
+### Problems solved
+- FastAPI turned the body-size middleware's "too large" signal into a generic 400 for streamed
+  uploads. Redesigned the middleware to read the body itself, up to the cap, before the app runs.
+- slowapi has no type hints, which broke `mypy --strict`; wrapped its exemption in a single typed
+  helper.
+
+### Not done yet / next
+- A Content-Security-Policy header (needs care with Next.js inline scripts).

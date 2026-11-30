@@ -122,7 +122,7 @@ export function usePortfolio(): PortfolioContextValue {
 type Entry<T> =
   | { state: "loading"; promise: Promise<unknown> }
   | { state: "ready"; data: T; at: number }
-  | { state: "error"; error: string; at: number; offline: boolean };
+  | { state: "error"; error: string; at: number; retryMs: number | null };
 
 const cache = new Map<string, Entry<unknown>>();
 const listeners = new Set<() => void>();
@@ -142,7 +142,7 @@ function load<T>(key: string, fetcher: () => Promise<T>) {
         state: "error",
         error: e instanceof Error ? e.message : "Request failed",
         at: Date.now(),
-        offline: e instanceof ApiError && e.status === 0,
+        retryMs: e instanceof ApiError ? RETRY_MS[e.status] ?? null : null,
       }),
     )
     .finally(notify);
@@ -150,7 +150,8 @@ function load<T>(key: string, fetcher: () => Promise<T>) {
   notify();
 }
 
-const OFFLINE_RETRY_MS = 5000;
+/** Transient failures retried automatically: engine unreachable (0) and rate-limited (429). */
+const RETRY_MS: Record<number, number> = { 0: 5000, 429: 20_000 };
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -175,17 +176,17 @@ function useResource<T>(key: string | null, fetcher: () => Promise<T>): Resource
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  // Engine unreachable: retry quietly until it is back. Real errors (bad ticker etc.) stay put.
-  const offline = entry?.state === "error" && entry.offline;
+  // Engine unreachable or rate-limited: retry quietly. Real errors (bad ticker etc.) stay put.
+  const retryMs = entry?.state === "error" ? entry.retryMs : null;
   useEffect(() => {
-    if (!key || !offline) return;
+    if (!key || retryMs == null) return;
     const id = setTimeout(() => {
       cache.delete(key);
       load(key, fetcher);
-    }, OFFLINE_RETRY_MS);
+    }, retryMs);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, offline, entry]);
+  }, [key, retryMs, entry]);
 
   if (!key || !entry || entry.state === "loading") return { status: "loading" };
   if (entry.state === "error")

@@ -22,6 +22,12 @@ services:
         value: "1"
       - key: OMP_NUM_THREADS
         value: "1"
-      # Allow the Vercel production and preview URLs of the web terminal.
-      - key: MO_CORS_ORIGIN_REGEX
-        value: https://mo-terminal[a-z0-9-]*\.vercel\.app
+      # Security (see api/security.py). Browsers may call the API only from the production site.
+      - key: MO_CORS_ORIGINS
+        value: https://mo-terminal.vercel.app
+      # Rate-limit per visitor IP. The API is served through Cloudflare, which sets this header
+      # to the real client address and overwrites any value a client sends.
+      - key: MO_CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: MO_RATE_LIMIT
+        value: 30/minute

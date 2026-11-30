@@ -14,6 +14,13 @@ export class ApiError extends Error {
   }
 }
 
+/** First pydantic validation message, e.g. "CSV is 120 KB; the maximum is 100 KB." */
+function validationMessage(errors: unknown[]): string {
+  const first = errors[0] as { msg?: unknown } | undefined;
+  const msg = typeof first?.msg === "string" ? first.msg.replace(/^Value error, /, "") : "";
+  return msg ? `Invalid input: ${msg}` : "Invalid input: check tickers and weights.";
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -29,7 +36,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     try {
       const body = (await res.json()) as { detail?: unknown };
       if (typeof body.detail === "string") detail = body.detail;
-      else if (Array.isArray(body.detail)) detail = "Invalid input: check tickers and weights.";
+      else if (Array.isArray(body.detail)) detail = validationMessage(body.detail);
     } catch {
       /* keep default message */
     }

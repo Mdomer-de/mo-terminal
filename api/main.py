@@ -3,15 +3,24 @@
 from __future__ import annotations
 
 import logging
-import os
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 from api import schemas
+from api.security import (
+    BodySizeLimitMiddleware,
+    cors_origin_regex,
+    cors_origins,
+    exempt,
+    limiter,
+    rate_limit_exceeded,
+)
 from api.service import TerminalService, get_service
 from engine import __version__
 from engine.data import load_demo_portfolio, parse_portfolio_csv
@@ -25,17 +34,20 @@ app = FastAPI(
     version=__version__,
     description="Portfolio risk analytics. Educational tool. Not investment advice.",
 )
-LOCAL_ORIGINS = r"http://(localhost|127\.0\.0\.1)(:\d+)?"
-# Deployed web origins, e.g. Vercel production + preview URLs, as a regex (see render.yaml).
-extra_origins = os.environ.get("MO_CORS_ORIGIN_REGEX", "").strip()
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded)
 
+# Starlette runs the last-added middleware first. Order, outermost first: CORS (so even 413/429
+# responses are readable by the web app) -> body-size limit -> rate limit -> gzip -> routes.
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+app.add_middleware(SlowAPIMiddleware)
+app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o for o in os.environ.get("MO_CORS_ORIGINS", "").split(",") if o],
-    allow_origin_regex=f"{LOCAL_ORIGINS}|{extra_origins}" if extra_origins else LOCAL_ORIGINS,
+    allow_origins=cors_origins(),
+    allow_origin_regex=cors_origin_regex(),
     allow_methods=["GET", "POST"],
-    allow_headers=["*"],
+    allow_headers=["Content-Type"],
 )
 
 Service = Annotated[TerminalService, Depends(get_service)]
@@ -67,6 +79,7 @@ def root() -> RedirectResponse:
 
 
 @app.get("/api/health")
+@exempt  # platform health checks and the keep-warm ping are never throttled
 def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
 

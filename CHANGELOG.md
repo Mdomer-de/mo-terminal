@@ -5,6 +5,17 @@ versions follow the roadmap in `CLAUDE.md`.
 
 ## [Unreleased] — v0.1 Foundation & core risk
 
+### Security
+- Rate limiting (slowapi): 30 requests/minute per visitor IP across the API, keyed on Cloudflare's
+  `CF-Connecting-IP`; `/api/health` exempt; 429 responses carry `Retry-After` and the web app
+  retries automatically.
+- Input limits: max 50 holdings (API and CSV), CSV ≤ 100 KB, request bodies ≤ 256 KB (413).
+- Error messages quote at most 20 characters of user input.
+- CORS restricted to `https://mo-terminal.vercel.app` (secure default in code; localhost only
+  with `MO_CORS_ALLOW_LOCALHOST=1`). Vercel preview URLs are no longer allowed.
+- Security headers on the web app via `web/vercel.json`.
+- Git history scanned for committed secrets: none found.
+
 ### Fixed
 - **Non-synchronous closing bias** in beta, benchmark correlation, tracking error and the
   correlation matrix: new `DAILY` / `WEEKLY` / `DIMSON` method toggle, default weekly (SPY beta to

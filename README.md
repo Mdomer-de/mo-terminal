@@ -116,6 +116,21 @@ Render's free plan sleeps after 15 idle minutes and takes ~30–60 s to wake; th
 "waking the risk engine" notice and reconnects automatically. Measured memory use is ~200 MB,
 within the free plan's 512 MB.
 
+### Security
+
+- **No secrets in the repo.** The full git history was scanned; configuration is environment
+  variables only (see `.env.example`).
+- **Rate limit:** 30 requests per minute per visitor IP across the API (health check exempt);
+  the visitor IP comes from Cloudflare's `CF-Connecting-IP`, which clients cannot forge.
+- **Input limits:** at most 50 holdings per portfolio, CSV uploads up to 100 KB, any request body
+  over 256 KB refused before it is read.
+- **CSV privacy:** uploads are parsed in memory and discarded; never written to disk or logged.
+- **CORS:** browsers may call the API only from `https://mo-terminal.vercel.app`.
+- **Web headers** (`web/vercel.json`): `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, HSTS (2 years), `Permissions-Policy`.
+
+Configuration and rationale: [`api/security.py`](api/security.py).
+
 ---
 
 ## Data sources

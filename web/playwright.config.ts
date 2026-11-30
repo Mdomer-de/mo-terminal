@@ -23,7 +23,7 @@ export default defineConfig({
     {
       command: `${python} -m uvicorn api.main:app --port 8100`,
       cwd: root,
-      env: { MO_DATA_MODE: "snapshot" },
+      env: { MO_DATA_MODE: "snapshot", MO_CORS_ALLOW_LOCALHOST: "1" },
       url: "http://localhost:8100/api/health",
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

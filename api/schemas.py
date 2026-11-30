@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from engine.data.portfolio import MAX_HOLDINGS
+
+MAX_CSV_BYTES = 100 * 1024
 
 BetaMethod = Literal["daily", "weekly", "dimson"]
 
@@ -22,7 +26,7 @@ class HoldingIn(Schema):
 
 
 class RiskRequest(Schema):
-    holdings: list[HoldingIn] = Field(min_length=1, max_length=100)
+    holdings: list[HoldingIn] = Field(min_length=1, max_length=MAX_HOLDINGS)
     lookback_years: int = Field(default=3, ge=1, le=5)
     benchmark: str = Field(default="IWDA.AS", max_length=20)
     notional_eur: float = Field(default=1_000_000.0, gt=0, le=1e12)
@@ -31,7 +35,17 @@ class RiskRequest(Schema):
 
 
 class CsvRequest(Schema):
-    csv: str = Field(max_length=20_000)
+    """A `ticker,weight` CSV, parsed in memory and discarded: never stored or logged."""
+
+    csv: str
+
+    @field_validator("csv")
+    @classmethod
+    def within_size_limit(cls, value: str) -> str:
+        size = len(value.encode("utf-8"))
+        if size > MAX_CSV_BYTES:
+            raise ValueError(f"CSV is {size / 1024:.0f} KB; the maximum is 100 KB.")
+        return value
 
 
 # --- Responses ---------------------------------------------------------------------------

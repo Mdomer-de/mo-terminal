@@ -7,6 +7,10 @@ import { pct } from "@/lib/format";
 import { usePortfolio } from "@/lib/store";
 import type { Holding } from "@/lib/types";
 
+// Mirror the engine's limits so users get instant feedback (the API enforces them too).
+const MAX_HOLDINGS = 50;
+const MAX_CSV_BYTES = 100 * 1024;
+
 const input =
   "w-full border border-line bg-bg px-1.5 py-0.5 text-fg outline-none focus:border-amber";
 
@@ -52,6 +56,7 @@ function PortfolioEditor({
       .map((r) => ({ ticker: r.ticker.trim().toUpperCase(), weight: Number(r.weight) / total }));
     const n = Number(notional);
     if (holdings.length === 0) return setMessage({ kind: "err", text: "Add at least one holding with a positive weight." });
+    if (holdings.length > MAX_HOLDINGS) return setMessage({ kind: "err", text: `At most ${MAX_HOLDINGS} holdings per portfolio.` });
     if (!(n > 0)) return setMessage({ kind: "err", text: "Notional must be a positive number." });
     onApply({
       holdings,
@@ -66,6 +71,9 @@ function PortfolioEditor({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    if (file.size > MAX_CSV_BYTES) {
+      return setMessage({ kind: "err", text: `${file.name} is ${Math.ceil(file.size / 1024)} KB; the maximum is 100 KB.` });
+    }
     try {
       const { holdings } = await api.parseCsv(await file.text());
       setRows(holdings.map((h) => ({ ticker: h.ticker, weight: (h.weight * 100).toFixed(2) })));
@@ -104,7 +112,7 @@ function PortfolioEditor({
         ))}
       </div>
       <div className="flex flex-wrap gap-2 px-2 pb-2">
-        <Btn onClick={() => setRows([...rows, { ticker: "", weight: "0" }])}>+ ADD</Btn>
+        <Btn onClick={() => setRows([...rows, { ticker: "", weight: "0" }])} disabled={rows.length >= MAX_HOLDINGS}>+ ADD</Btn>
         <Btn onClick={() => fileRef.current?.click()}>UPLOAD CSV</Btn>
         <Btn onClick={() => setRows(rows.map((r) => ({ ...r, weight: (100 / rows.length).toFixed(2) })))}>EQUAL WEIGHT</Btn>
         <Btn onClick={() => void onReset()}>RESET DEMO</Btn>
@@ -147,9 +155,9 @@ function PortfolioEditor({
   );
 }
 
-function Btn({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+function Btn({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <button onClick={onClick} className="border border-line-strong px-2 py-0.5 text-amber hover:bg-panel-2">
+    <button onClick={onClick} disabled={disabled} className="border border-line-strong px-2 py-0.5 text-amber hover:bg-panel-2 disabled:cursor-not-allowed disabled:opacity-40">
       {children}
     </button>
   );
