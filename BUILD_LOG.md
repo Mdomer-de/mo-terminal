@@ -228,7 +228,7 @@ max-age=63072000; includeSubDomains; preload` (same as Vercel's default, now exp
 - slowapi has no type hints, which broke `mypy --strict`; wrapped its exemption in a single typed
   helper.
 
-### Verified on the live site (after deploy, commit `1d2fbe6`, CI green)
+### Verified on the live site (after deploy, commit `44647d0`, CI green)
 | Check | Result |
 |---|---|
 | Web headers | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS, `Permissions-Policy` all served |
@@ -245,3 +245,33 @@ max-age=63072000; includeSubDomains; preload` (same as Vercel's default, now exp
 ### Not done yet / next
 - A Content-Security-Policy header (needs care with Next.js inline scripts).
 - Several users behind one office or university network share one 30/minute quota.
+
+---
+
+## Session 4 — 2026-11-30 — Personal-data protection
+
+### What Mo asked for
+"Are my details safe?" A check of what the public repository reveals about Mo, then
+**maximum protection** (Mo's choice between "hide it from now on" and "also scrub the past").
+
+### Findings
+- No secrets, keys or personal files anywhere in the code or its history (scan from Session 3).
+- Mo's personal email address was stored in the author and committer fields of all 5 public
+  commits. Anyone can read those fields, so the address was exposed to spam and phishing.
+
+### What was built
+- This repository now commits under GitHub's private "noreply" address, never a personal one.
+- All 5 past commits rewritten to the noreply address. The files are byte-for-byte identical
+  (checked with a tree diff); only the author/committer fields and commit IDs changed.
+  New IDs: `4e8cec6` (v0.1), `fe408f9`, `9cfb454`, `44647d0` (security pass), `c8fa23d`.
+- History force-pushed to GitHub; the live site and API redeployed from the rewritten commits.
+
+### Mo's account-level steps (only he can do these)
+- GitHub → Settings → Emails: tick "Keep my email addresses private" and "Block command line
+  pushes that expose my email".
+- Two-factor authentication on GitHub, Vercel, Render and the email account.
+
+### Limitations, stated honestly
+- GitHub may keep the old commits reachable by their exact old ID until it garbage-collects
+  them; GitHub Support can purge them on request.
+- Anyone who cloned or archived the repository before the rewrite still has the old copy.
