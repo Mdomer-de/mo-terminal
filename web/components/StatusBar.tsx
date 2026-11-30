@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { Status } from "@/lib/types";
+import type { RiskReport, Status } from "@/lib/types";
 
-export function StatusBar({ dataSource }: { dataSource: string | null }) {
+export function StatusBar({ report }: { report: Pick<RiskReport, "data_source" | "as_of"> | null }) {
+  const dataSource = report?.data_source ?? null;
+  const asOf = report?.as_of ?? null;
   const [status, setStatus] = useState<Status | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);
 
@@ -25,11 +27,13 @@ export function StatusBar({ dataSource }: { dataSource: string | null }) {
       cancelled = true;
       clearInterval(id);
     };
-  }, [dataSource]); // re-poll as soon as a new report lands so LAST UPD is fresh
+  }, [asOf]); // re-poll as soon as a new report lands so LAST UPD is fresh
 
   const source = dataSource ?? status?.data_mode ?? "—";
   const sourceClass = source === "LIVE" ? "text-up" : source === "—" ? "text-muted" : "text-amber";
-  const updated = status?.last_update ? new Date(status.last_update).toISOString().slice(11, 19) + " UTC" : "—";
+  // Data fetch time from the engine; until its status catches up, the report's own timestamp.
+  const stamp = status?.last_update ?? asOf;
+  const updated = stamp ? new Date(stamp).toISOString().slice(11, 19) + " UTC" : "—";
 
   return (
     <footer className="flex h-6 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t border-line bg-panel-2 px-2 text-[11px]">

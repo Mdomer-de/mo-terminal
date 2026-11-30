@@ -6,6 +6,7 @@ import { Panel } from "@/components/Panel";
 import { StatusBar } from "@/components/StatusBar";
 import type { PanelCommand } from "@/lib/commands";
 import { PortfolioProvider, usePortfolio, useRiskReport } from "@/lib/store";
+import { AUTHOR, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
 
 const DEFAULT_PANELS: PanelCommand[] = [{ code: "RISK" }, { code: "VAR" }, { code: "ROLL" }, { code: "CORR" }];
 const LAYOUTS = [4, 2, 1] as const;
@@ -127,11 +128,20 @@ function Workspace() {
           ))}
         </main>
       )}
-      <StatusBar dataSource={portfolioReport.status === "ready" ? portfolioReport.data.data_source : null} />
-      <div className="flex h-5 shrink-0 items-center justify-between gap-3 overflow-hidden whitespace-nowrap border-t border-line bg-bg px-2 text-[10px] text-dim">
+      <StatusBar report={portfolioReport.status === "ready" ? portfolioReport.data : null} />
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-t border-line bg-bg px-2 py-0.5 text-[10px] leading-4 text-dim">
         <span>Educational tool. Not investment advice.</span>
-        <span className="hidden sm:inline">Built with Claude Code · open source</span>
-      </div>
+        <span>
+          Built by {AUTHOR} · Built with Claude Code ·{" "}
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-amber">
+            GitHub
+          </a>{" "}
+          ·{" "}
+          <a href={METHODOLOGY_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-amber">
+            Methodology
+          </a>
+        </span>
+      </footer>
     </div>
   );
 }

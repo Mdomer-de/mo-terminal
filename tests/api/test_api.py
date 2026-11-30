@@ -58,6 +58,25 @@ def test_risk_report_for_demo_portfolio(client: TestClient) -> None:
     assert len(body["timeseries"]["dates"]) == body["observations"]
 
 
+def test_risk_beta_method_default_and_toggle(client: TestClient) -> None:
+    holdings = [{"ticker": "SPY", "weight": 0.5}, {"ticker": "SAP.DE", "weight": 0.5}]
+    default = client.post("/api/risk", json={"holdings": holdings}).json()
+    assert default["settings"]["beta_method"] == "weekly"
+    by_method = default["kpis"]["beta_by_method"]
+    assert set(by_method) == {"daily", "weekly", "dimson"}
+    assert default["kpis"]["beta"] == by_method["weekly"]
+
+    daily = client.post("/api/risk", json={"holdings": holdings, "beta_method": "daily"}).json()
+    assert daily["settings"]["beta_method"] == "daily"
+    assert daily["kpis"]["beta"] == by_method["daily"]
+    spy = {h["ticker"]: h["beta"] for h in daily["holdings"]}["SPY"]
+    spy_weekly = {h["ticker"]: h["beta"] for h in default["holdings"]}["SPY"]
+    assert spy_weekly > spy  # the closing-time bias pulls the daily US beta down
+
+    bad = client.post("/api/risk", json={"holdings": holdings, "beta_method": "monthly"})
+    assert bad.status_code == 422
+
+
 def test_risk_unknown_benchmark_is_503(client: TestClient) -> None:
     res = client.post(
         "/api/risk", json={"holdings": [{"ticker": "SAP.DE", "weight": 1}], "benchmark": "NOPE"}
@@ -77,6 +96,9 @@ def test_security_view(client: TestClient) -> None:
     assert body["ticker"] == "AAPL" and body["currency"] == "USD"
     assert body["low_52w"] <= body["last_price"] <= body["high_52w"]
     assert len(body["close"]) == len(body["close_eur"]) == len(body["dates"])
+    dimson = client.get("/api/security/aapl?beta_method=dimson").json()
+    assert dimson["beta"] != body["beta"]
+    assert client.get("/api/security/aapl?beta_method=hourly").status_code == 422
 
 
 def test_security_bad_ticker(client: TestClient) -> None:

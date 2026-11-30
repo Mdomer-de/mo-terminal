@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { api, ApiError } from "./api";
-import type { Holding, RiskReport, RiskRequest, Security } from "./types";
+import type { BetaMethod, Holding, RiskReport, RiskRequest, Security } from "./types";
 
 // ---------------------------------------------------------------------------------------
 // Portfolio settings (persisted per browser)
@@ -23,6 +23,7 @@ export interface PortfolioSettings {
   benchmark: string;
   notionalEur: number;
   riskFreeAnnual: number;
+  betaMethod: BetaMethod;
 }
 
 const STORAGE_KEY = "mo-terminal.portfolio.v1";
@@ -32,6 +33,7 @@ const DEFAULTS: Omit<PortfolioSettings, "holdings"> = {
   benchmark: "IWDA.AS",
   notionalEur: 1_000_000,
   riskFreeAnnual: 0,
+  betaMethod: "weekly",
 };
 
 interface PortfolioContextValue {
@@ -208,6 +210,7 @@ export function useRiskReport(ticker?: string): Resource<RiskReport> {
         benchmark: settings.benchmark,
         notional_eur: settings.notionalEur,
         risk_free_annual: settings.riskFreeAnnual,
+        beta_method: settings.betaMethod,
       }
     : null;
   const key = body ? `risk:${JSON.stringify(body)}` : null;
@@ -216,8 +219,15 @@ export function useRiskReport(ticker?: string): Resource<RiskReport> {
 
 export function useSecurity(ticker: string): Resource<Security> {
   const { settings } = usePortfolio();
-  const key = settings ? `sec:${ticker}:${settings.lookbackYears}:${settings.benchmark}` : null;
+  const key = settings
+    ? `sec:${ticker}:${settings.lookbackYears}:${settings.benchmark}:${settings.betaMethod}`
+    : null;
   return useResource(key, () =>
-    api.security(ticker, settings?.lookbackYears ?? 3, settings?.benchmark ?? "IWDA.AS"),
+    api.security(
+      ticker,
+      settings?.lookbackYears ?? DEFAULTS.lookbackYears,
+      settings?.benchmark ?? DEFAULTS.benchmark,
+      settings?.betaMethod ?? DEFAULTS.betaMethod,
+    ),
   );
 }

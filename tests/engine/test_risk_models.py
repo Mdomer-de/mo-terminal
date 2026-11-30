@@ -61,6 +61,100 @@ def test_beta_with_flat_benchmark_is_nan() -> None:
     assert math.isnan(ms.beta(series([0.01, 0.02, 0.0]), series([0.0, 0.0, 0.0])))
 
 
+# --- Non-synchronous trading: weekly and Dimson estimators -------------------------------
+
+
+def asynchronous_market(true_beta: float, n: int = 60_000) -> tuple[pd.Series, pd.Series]:
+    """US asset vs. a European-close benchmark. Each day's market shock has a part ``v`` that
+    happens while both markets trade and a part ``u`` after the benchmark has closed, which the
+    benchmark only shows the next day: a_t = beta (v_t + u_t), b_t = v_t + u_{t-1}.
+    Var(u) = Var(v), so half of the variance falls in the closing-time gap."""
+    rng = np.random.default_rng(7)
+    v, u = rng.normal(0, 0.01, n), rng.normal(0, 0.01, n)
+    a = true_beta * (v + u)
+    b = v + np.concatenate([[0.0], u[:-1]])
+    index = pd.bdate_range("2000-01-03", periods=n)  # starts on a Monday
+    return pd.Series(a, index=index), pd.Series(b, index=index)
+
+
+def test_daily_beta_is_biased_and_weekly_dimson_correct_it() -> None:
+    # Analytic values for Var(u) = Var(v):
+    #   daily  = beta * Var(v) / (Var(v) + Var(u))             = 1.2 * 1/2   = 0.60
+    #   weekly = beta * (5 Var(v) + 4 Var(u)) / (10 Var(v))    = 1.2 * 9/10  = 1.08
+    #            (4 of 5 after-close shocks land in the same Mon-Fri week)
+    #   dimson = beta (the lead coefficient recovers the after-close part) = 1.20
+    a, b = asynchronous_market(1.2)
+    assert ms.beta(a, b, "daily") == pytest.approx(0.60, abs=0.02)
+    assert ms.beta(a, b, "weekly") == pytest.approx(1.08, abs=0.03)
+    assert ms.beta(a, b, "dimson") == pytest.approx(1.20, abs=0.02)
+    # Correlation: daily = Var(v) / sqrt(2 Var * 2 Var) = 0.5; Dimson adds the lead: 1.0
+    assert ms.correlation(a, b, "daily") == pytest.approx(0.50, abs=0.02)
+    assert ms.correlation(a, b, "dimson") == pytest.approx(1.00, abs=0.02)
+    assert ms.correlation(a, b, "weekly") > 0.85
+    # Tracking error shrinks once the timing noise is removed
+    assert ms.tracking_error(a, b, "dimson") < ms.tracking_error(a, b, "daily")
+
+
+def test_dimson_beta_is_sum_of_lead_lag_coefficients_exactly() -> None:
+    rng = np.random.default_rng(3)
+    b = pd.Series(rng.normal(0, 0.01, 300), index=pd.bdate_range("2024-01-01", periods=300))
+    # a_t = 0.5 b_t + 2 b_{t+1} + 0.25 b_{t-1}: an exact fit, so the Dimson beta is 2.75
+    a = 0.5 * b + 2 * b.shift(-1) + 0.25 * b.shift(1)
+    assert ms.beta(a.dropna(), b, "dimson") == pytest.approx(2.75, rel=1e-9)
+    assert ms.beta(3 * b, b, "dimson") == pytest.approx(3.0, rel=1e-9)
+    assert math.isnan(ms.beta(series([0.01, 0.02, 0.0]), series([0.01, 0.0, 0.02]), "dimson"))
+
+
+def test_weekly_compounding_hand_checked() -> None:
+    # Mon-Fri at +1% then Mon-Tue at -1%: 1.01^5 - 1 and 0.99^2 - 1
+    weekly = ms.to_weekly(series([0.01] * 5 + [-0.01] * 2).to_frame("x"))["x"]
+    assert weekly.to_list() == pytest.approx([0.0510100501, -0.0199])
+    assert [d.day_name() for d in weekly.index] == ["Friday", "Friday"]
+
+
+def one_move_per_week(moves: list[float]) -> pd.Series:
+    """Daily returns that are zero except on Wednesdays, so each weekly return equals that
+    day's return and scaling is exact (compounding is otherwise not linear)."""
+    return series([x for m in moves for x in (0.0, 0.0, m, 0.0, 0.0)])
+
+
+def test_weekly_beta_correlation_tracking_error_exact_cases() -> None:
+    b = one_move_per_week([0.01, -0.02, 0.015, 0.003, -0.007, 0.012])
+    noise = one_move_per_week([0.002, -0.001, 0.0, 0.001, -0.002, 0.0])
+    assert ms.beta(2 * b, b, "weekly") == pytest.approx(2.0, rel=1e-6)
+    assert ms.correlation(b + noise, b, "weekly") < 1.0
+    assert ms.tracking_error(b, b, "weekly") == pytest.approx(0.0)
+    # Weekly active returns annualise with 52 periods
+    active = ms.to_weekly((2 * b - b).to_frame("x"))["x"]
+    assert ms.tracking_error(2 * b, b, "weekly") == pytest.approx(active.std() * math.sqrt(52))
+
+
+def test_correlation_matrix_methods() -> None:
+    a, b = asynchronous_market(1.0, n=5_000)
+    frame = pd.DataFrame({"US": a, "EU": b})
+    daily = corr.correlation_matrix(frame, "daily")
+    dimson = corr.correlation_matrix(frame, "dimson")
+    weekly = corr.correlation_matrix(frame, "weekly")
+    assert daily.loc["US", "EU"] == pytest.approx(0.5, abs=0.03)
+    assert dimson.loc["US", "EU"] == pytest.approx(1.0, abs=0.03)
+    assert weekly.loc["US", "EU"] > daily.loc["US", "EU"] + 0.2
+    assert np.allclose(np.diag(dimson), 1.0)
+    assert dimson.loc["US", "EU"] == dimson.loc["EU", "US"]
+
+
+def test_rolling_beta_weekly_and_dimson() -> None:
+    rng = np.random.default_rng(5)
+    moves = one_move_per_week(list(rng.normal(0, 0.01, 40)))
+    weekly = rolling.rolling_beta(3 * moves, moves, window=50, method="weekly").dropna()
+    assert weekly.to_list() == pytest.approx([3.0] * len(weekly))
+    assert weekly.index[0] >= pd.Timestamp("2024-01-01") + pd.Timedelta(weeks=9)  # 10 weeks
+    b = pd.Series(rng.normal(0, 0.01, 200), index=pd.bdate_range("2024-01-01", periods=200))
+    a = (0.5 * b + 2 * b.shift(-1)).dropna()
+    dimson = rolling.rolling_beta(a, b, window=40, method="dimson").dropna()
+    assert len(dimson) == len(a) - 39
+    assert dimson.to_list() == pytest.approx([2.5] * len(dimson))
+
+
 # --- VaR / CVaR --------------------------------------------------------------------------
 
 

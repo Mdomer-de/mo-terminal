@@ -42,11 +42,19 @@ class TerminalService:
         start, end = self._window(request.lookback_years)
         md = build_market_data(portfolio, self.provider, start, end, request.benchmark.upper())
         settings = RiskSettings(
-            notional_eur=request.notional_eur, risk_free_annual=request.risk_free_annual
+            notional_eur=request.notional_eur,
+            risk_free_annual=request.risk_free_annual,
+            beta_method=request.beta_method,
         )
         return schemas.RiskReportOut.model_validate(build_risk_report(md, settings))
 
-    def security(self, ticker: str, lookback_years: int, benchmark: str) -> schemas.SecurityOut:
+    def security(
+        self,
+        ticker: str,
+        lookback_years: int,
+        benchmark: str,
+        beta_method: schemas.BetaMethod = "weekly",
+    ) -> schemas.SecurityOut:
         portfolio = Portfolio.from_weights({ticker: 1.0})
         start, end = self._window(lookback_years)
         md = build_market_data(portfolio, self.provider, start, end, benchmark.upper())
@@ -64,7 +72,7 @@ class TerminalService:
             low_52w=float(last_year.min()),
             period_return=perf.total_return(r),
             annualized_volatility=annualized_volatility(r),
-            beta=ms.beta(r, md.benchmark_returns),
+            beta=ms.beta(r, md.benchmark_returns, beta_method),
             dates=[d.date().isoformat() for d in eur.index],
             close=[round(float(v), 4) for v in local],
             close_eur=[round(float(v), 4) for v in eur],

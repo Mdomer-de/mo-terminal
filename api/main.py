@@ -97,5 +97,6 @@ def security(
     service: Service,
     lookback_years: Annotated[int, Query(ge=1, le=5)] = 3,
     benchmark: Annotated[str, Query(max_length=20)] = "IWDA.AS",
+    beta_method: schemas.BetaMethod = "weekly",
 ) -> schemas.SecurityOut:
-    return service.security(normalise_ticker(ticker), lookback_years, benchmark)
+    return service.security(normalise_ticker(ticker), lookback_years, benchmark, beta_method)

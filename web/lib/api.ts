@@ -1,4 +1,4 @@
-import type { Holding, RiskReport, RiskRequest, Security, Status } from "./types";
+import type { BetaMethod, Holding, RiskReport, RiskRequest, Security, Status } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
   /\/$/,
@@ -48,8 +48,8 @@ export const api = {
     }),
   risk: (body: RiskRequest) =>
     request<RiskReport>("/api/risk", { method: "POST", body: JSON.stringify(body) }),
-  security: (ticker: string, lookbackYears: number, benchmark: string) =>
+  security: (ticker: string, lookbackYears: number, benchmark: string, betaMethod: BetaMethod) =>
     request<Security>(
-      `/api/security/${encodeURIComponent(ticker)}?lookback_years=${lookbackYears}&benchmark=${encodeURIComponent(benchmark)}`,
+      `/api/security/${encodeURIComponent(ticker)}?lookback_years=${lookbackYears}&benchmark=${encodeURIComponent(benchmark)}&beta_method=${betaMethod}`,
     ),
 };

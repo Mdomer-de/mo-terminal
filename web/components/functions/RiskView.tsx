@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { base, CHART, EChart, timeAxis, valueAxis } from "@/components/charts/EChart";
-import { Kpi, KpiStrip, Load, SectionTitle, SubjectNote } from "@/components/ui";
+import { BetaMethodToggle, betaMethodLabel, Kpi, KpiStrip, Load, SectionTitle, SubjectNote } from "@/components/ui";
 import { eur, num, pct, price, tone } from "@/lib/format";
 import { useRiskReport } from "@/lib/store";
 import type { RiskReport } from "@/lib/types";
@@ -37,7 +37,7 @@ export function RiskView({ ticker }: { ticker?: string }) {
             <KpiStrip>
               <Kpi label="Return (ann.)" value={pct(k.annualized_return, 1, true)} className={tone(k.annualized_return)} sub={`total ${pct(k.total_return, 1, true)}`} />
               <Kpi label="Volatility" value={pct(k.annualized_volatility, 1)} sub={`EWMA ${pct(k.ewma_volatility, 1)}`} title="Annualised standard deviation of daily returns; EWMA uses lambda 0.94" />
-              <Kpi label="Beta" value={num(k.beta)} sub={`corr ${num(k.correlation_to_benchmark)}`} title={`Sensitivity to ${r.benchmark}`} />
+              <Kpi label={`Beta · ${betaMethodLabel(r.settings.beta_method)}`} value={num(k.beta)} sub={`corr ${num(k.correlation_to_benchmark)}`} title={`Sensitivity to ${r.benchmark}. Daily ${num(k.beta_by_method?.daily)} · weekly ${num(k.beta_by_method?.weekly)} · Dimson ${num(k.beta_by_method?.dimson)}`} />
               <Kpi label="VaR 95% 1d" value={pct(k.var_95)} sub={eur(k.var_95 * r.settings.notional_eur)} title="Historical simulation" />
               <Kpi label="VaR 99% 1d" value={pct(k.var_99)} sub={eur(var99?.var_1d_eur)} title="Historical simulation" />
               <Kpi label="CVaR 95% 1d" value={pct(k.cvar_95)} sub="expected shortfall" />
@@ -48,7 +48,7 @@ export function RiskView({ ticker }: { ticker?: string }) {
             <div className="min-h-32 flex-1">
               <PerformanceChart report={r} />
             </div>
-            <SectionTitle right={`${r.holdings.length} positions · ${r.data_source}`}>Holdings risk</SectionTitle>
+            <SectionTitle right={<span className="flex items-center gap-2"><BetaMethodToggle /><span>{r.holdings.length} positions · {r.data_source}</span></span>}>Holdings risk</SectionTitle>
             <div className="max-h-[42%] overflow-auto">
               <table className="dtable">
                 <thead>

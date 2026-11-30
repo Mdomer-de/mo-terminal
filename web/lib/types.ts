@@ -2,6 +2,9 @@
 
 export type Severity = "info" | "warning" | "error";
 
+/** Estimator for beta, benchmark correlation and tracking error (see METHODOLOGY.md). */
+export type BetaMethod = "daily" | "weekly" | "dimson";
+
 export interface Holding {
   ticker: string;
   weight: number;
@@ -19,6 +22,8 @@ export interface Kpis {
   annualized_volatility: number;
   ewma_volatility: number;
   beta: number | null;
+  /** Portfolio beta under every estimator. Optional: an engine older than the web app omits it. */
+  beta_by_method?: Record<BetaMethod, number | null>;
   correlation_to_benchmark: number | null;
   tracking_error: number | null;
   sharpe: number | null;
@@ -83,6 +88,7 @@ export interface RiskReport {
     rolling_vol_window: number;
     rolling_beta_window: number;
     rolling_var_window: number;
+    beta_method: BetaMethod;
   };
   kpis: Kpis;
   var_table: VarRow[];
@@ -133,4 +139,5 @@ export interface RiskRequest {
   benchmark: string;
   notional_eur: number;
   risk_free_annual: number;
+  beta_method: BetaMethod;
 }

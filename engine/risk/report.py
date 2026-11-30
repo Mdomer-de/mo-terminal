@@ -32,6 +32,7 @@ class RiskSettings:
     rolling_vol_window: int = 63
     rolling_beta_window: int = 126
     rolling_var_window: int = 250
+    beta_method: ms.BetaMethod = ms.DEFAULT_BETA_METHOD
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +42,7 @@ class Kpis:
     annualized_volatility: float
     ewma_volatility: float
     beta: float
+    beta_by_method: dict[str, float]
     correlation_to_benchmark: float
     tracking_error: float
     sharpe: float
@@ -205,7 +207,7 @@ def _histogram(r: pd.Series, bins: int = 60) -> Histogram:
     )
 
 
-def _holdings(md: MarketData) -> list[HoldingRisk]:
+def _holdings(md: MarketData, method: ms.BetaMethod) -> list[HoldingRisk]:
     rows = []
     for t in md.returns.columns:
         r = md.returns[t]
@@ -219,7 +221,7 @@ def _holdings(md: MarketData) -> list[HoldingRisk]:
                 day_change=float(r.iloc[-1]),
                 period_return=perf.total_return(r),
                 annualized_volatility=annualized_volatility(r),
-                beta=ms.beta(r, md.benchmark_returns),
+                beta=ms.beta(r, md.benchmark_returns, method),
                 var_95=var_mod.historical_var(r, 0.95),
             )
         )
@@ -233,7 +235,8 @@ def build_risk_report(md: MarketData, settings: RiskSettings | None = None) -> R
     var_rows, _ = _var_rows(r, md, s)
     dd = dd_mod.max_drawdown(r)
     ewma = ewma_volatility(r, s.ewma_lambda)
-    corr = corr_mod.correlation_matrix(md.returns)
+    m = s.beta_method
+    corr = corr_mod.correlation_matrix(md.returns, m)
 
     backtests = []
     for c in CONFIDENCES:
@@ -248,9 +251,10 @@ def build_risk_report(md: MarketData, settings: RiskSettings | None = None) -> R
         annualized_return=perf.annualized_return(r),
         annualized_volatility=annualized_volatility(r),
         ewma_volatility=float(ewma.iloc[-1]),
-        beta=ms.beta(r, b),
-        correlation_to_benchmark=ms.correlation(r, b),
-        tracking_error=ms.tracking_error(r, b),
+        beta=ms.beta(r, b, m),
+        beta_by_method={method: ms.beta(r, b, method) for method in ms.BETA_METHODS},
+        correlation_to_benchmark=ms.correlation(r, b, m),
+        tracking_error=ms.tracking_error(r, b, m),
         sharpe=perf.sharpe_ratio(r, s.risk_free_annual),
         sortino=perf.sortino_ratio(r, s.risk_free_annual),
         max_drawdown=dd.max_drawdown,
@@ -274,7 +278,7 @@ def build_risk_report(md: MarketData, settings: RiskSettings | None = None) -> R
             "benchmark_drawdown": dd_mod.drawdown_series(b),
             "rolling_vol": rolling.rolling_volatility(r, s.rolling_vol_window),
             "ewma_vol": ewma,
-            "rolling_beta": rolling.rolling_beta(r, b, s.rolling_beta_window),
+            "rolling_beta": rolling.rolling_beta(r, b, s.rolling_beta_window, m),
             "rolling_var_95": rolling.rolling_historical_var(r, 0.95, s.rolling_var_window),
             "daily_return": r,
         }
@@ -292,7 +296,7 @@ def build_risk_report(md: MarketData, settings: RiskSettings | None = None) -> R
         kpis=kpis,
         var_table=var_rows,
         backtests=backtests,
-        holdings=_holdings(md),
+        holdings=_holdings(md, m),
         drawdown=DrawdownInfo(
             max_drawdown=dd.max_drawdown,
             peak_date=_iso(dd.peak_date),

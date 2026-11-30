@@ -16,6 +16,7 @@ export const FUNCTIONS: FunctionCode[] = [
   { code: "DATA", title: "Market Data", description: "Holdings data & quality; with a ticker: price history in local ccy and EUR", version: "v0.1", available: true, acceptsTicker: true },
   { code: "PF", title: "Portfolio", description: "Edit holdings, upload CSV, set lookback, benchmark, notional", version: "v0.1", available: true, acceptsTicker: false },
   { code: "HELP", title: "Help", description: "All function codes and keyboard shortcuts", version: "v0.1", available: true, acceptsTicker: false },
+  { code: "ABOUT", title: "About", description: "Who built M-O Terminal, source code, methodology, license", version: "v0.1", available: true, acceptsTicker: false },
   { code: "STRS", title: "Stress Testing", description: "Historical replays & custom shocks", version: "v0.2", available: false, acceptsTicker: true },
   { code: "FCTR", title: "Factor Models", description: "Fama-French 5 + momentum, risk decomposition", version: "v0.3", available: false, acceptsTicker: true },
   { code: "PORT", title: "Portfolio Construction", description: "Min-variance, max-Sharpe, risk parity, Black-Litterman", version: "v0.4", available: false, acceptsTicker: false },

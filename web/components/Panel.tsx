@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AboutView } from "@/components/functions/AboutView";
 import { CorrelationView } from "@/components/functions/CorrelationView";
 import { DataView } from "@/components/functions/DataView";
 import { DrawdownView } from "@/components/functions/DrawdownView";
@@ -27,6 +28,8 @@ function render({ code, ticker }: PanelCommand): ReactNode {
       return <DataView ticker={ticker} />;
     case "PF":
       return <PortfolioView />;
+    case "ABOUT":
+      return <AboutView />;
     default:
       return <HelpView />;
   }

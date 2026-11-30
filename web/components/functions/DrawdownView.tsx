@@ -54,7 +54,7 @@ export function DrawdownView({ ticker }: { ticker?: string }) {
               <Kpi label="Peak" value={d.peak_date ?? "start"} />
               <Kpi label="Trough" value={d.trough_date ?? "—"} />
               <Kpi label="Recovered" value={d.recovery_date ?? "not yet"} className={d.recovery_date ? "text-fg" : "text-amber"} />
-              <Kpi label="Duration" value={d.duration_days != null ? `${d.duration_days}d` : "open"} sub="peak → recovery" />
+              <Kpi label="Duration" value={d.duration_days != null ? `${d.duration_days}d` : "open"} sub="peak → recovery, calendar" />
               <Kpi label="Calmar" value={d.max_drawdown < 0 ? (r.kpis.annualized_return / -d.max_drawdown).toFixed(2) : "—"} sub="ann. return / |MDD|" />
               <Kpi label="Bench. MDD" value={pct(Math.min(...(r.timeseries.series.benchmark_drawdown.filter((x) => x != null) as number[])), 1)} className="text-down" sub={r.benchmark} />
             </KpiStrip>

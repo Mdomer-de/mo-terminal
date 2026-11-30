@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { base, CHART, EChart } from "@/components/charts/EChart";
-import { Kpi, KpiStrip, Load, SectionTitle, SubjectNote } from "@/components/ui";
+import { BetaMethodToggle, betaMethodLabel, Kpi, KpiStrip, Load, SectionTitle, SubjectNote } from "@/components/ui";
 import { num } from "@/lib/format";
 import { useRiskReport } from "@/lib/store";
 import type { RiskReport } from "@/lib/types";
@@ -67,9 +67,9 @@ export function CorrelationView() {
               <Kpi label="Corr to bench." value={num(r.kpis.correlation_to_benchmark)} sub={r.benchmark} />
               <Kpi label="Tracking err." value={`${((r.kpis.tracking_error ?? 0) * 100).toFixed(1)}%`} sub="annualised" />
               <Kpi label="Holdings" value={String(labels.length)} />
-              <Kpi label="Method" value="Pearson" sub="daily EUR returns" />
+              <Kpi label="Method" value={betaMethodLabel(r.settings.beta_method)} sub={r.settings.beta_method === "weekly" ? "weekly EUR returns" : r.settings.beta_method === "dimson" ? "daily, ±1-day lead/lag" : "daily EUR returns"} />
             </KpiStrip>
-            <SectionTitle right={<SubjectNote report={r} />}>Correlation matrix</SectionTitle>
+            <SectionTitle right={<span className="flex items-center gap-2"><BetaMethodToggle /><SubjectNote report={r} /></span>}>Correlation matrix</SectionTitle>
             <div className="min-h-48 flex-1">
               <Heatmap report={r} />
             </div>

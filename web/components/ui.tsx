@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import type { DataIssue } from "@/lib/types";
-import type { Resource } from "@/lib/store";
+import type { BetaMethod, DataIssue } from "@/lib/types";
+import { usePortfolio, type Resource } from "@/lib/store";
 
 /** After this long, a load is probably a cold start of the free-tier API host. */
 const SLOW_LOAD_MS = 6000;
@@ -133,8 +133,41 @@ export function IssueList({ issues }: { issues: DataIssue[] }) {
 export function SubjectNote({ ticker, report }: { ticker?: string; report: { start: string; end: string; observations: number; benchmark: string } }) {
   return (
     <span>
-      {ticker ?? "PORTFOLIO"} · {report.start} → {report.end} · {report.observations} days · vs{" "}
+      {ticker ?? "PORTFOLIO"} · {report.start} → {report.end} · {report.observations} trading days · vs{" "}
       {report.benchmark} · EUR
+    </span>
+  );
+}
+
+export const BETA_METHODS: { id: BetaMethod; label: string; title: string }[] = [
+  { id: "daily", label: "DAILY", title: "OLS on daily returns. Biased towards zero when markets close at different times." },
+  { id: "weekly", label: "WEEKLY", title: "OLS on Friday-to-Friday returns. Default: removes most of the closing-time bias." },
+  { id: "dimson", label: "DIMSON", title: "Daily returns with one lead and one lag of the benchmark (Dimson 1979)." },
+];
+
+export const betaMethodLabel = (m: BetaMethod) => BETA_METHODS.find((b) => b.id === m)?.label.toLowerCase() ?? m;
+
+/** Switches the estimator for beta, benchmark correlation, tracking error and the correlation matrix. */
+export function BetaMethodToggle() {
+  const { settings, update } = usePortfolio();
+  if (!settings) return null;
+  return (
+    <span role="radiogroup" aria-label="Beta method" className="inline-flex border border-line-strong">
+      {BETA_METHODS.map((m) => {
+        const on = settings.betaMethod === m.id;
+        return (
+          <button
+            key={m.id}
+            role="radio"
+            aria-checked={on}
+            title={m.title}
+            onClick={() => update({ betaMethod: m.id })}
+            className={`px-1.5 text-[10px] leading-4 ${on ? "bg-amber text-black" : "text-muted hover:text-amber"}`}
+          >
+            {m.label}
+          </button>
+        );
+      })}
     </span>
   );
 }

@@ -92,7 +92,7 @@ export function VarView({ ticker }: { ticker?: string }) {
                 <SectionTitle right={`rolling ${r.settings.rolling_var_window}-day historical VaR`}>Backtest (Kupiec POF · Basel traffic light)</SectionTitle>
                 <table className="dtable">
                   <thead>
-                    <tr><th>Conf.</th><th>Days</th><th>Exceptions</th><th>Expected</th><th>p-value</th><th>Zone</th></tr>
+                    <tr><th>Conf.</th><th>Trading days</th><th>Exceptions</th><th>Expected</th><th>p-value</th><th>Zone</th></tr>
                   </thead>
                   <tbody>
                     {r.backtests.map((b) => (

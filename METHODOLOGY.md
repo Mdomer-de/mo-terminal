@@ -28,7 +28,7 @@ limitations, and references. Conventions used throughout:
 **Limitations.** Holidays are bridged with a zero return, which slightly understates volatility.
 Closing times differ (Frankfurt 17:30 CET vs. New York 16:00 ET), so a US move after Europe
 closes shows up in European stocks the *next* day. This *asynchronous trading* biases
-cross-region correlations and betas downward (see §3). Currency inference by suffix is a
+cross-region correlations and betas toward zero (see §3 for the estimators that correct it). Currency inference by suffix is a
 heuristic. Market open/closed status uses regular hours only, not public holidays.
 
 ---
@@ -56,13 +56,81 @@ data — planned with the regime work in v0.7); the seed matters for the first f
 
 - **Beta:** `β = Cov(r_p, r_b) / Var(r_b)` (OLS slope on the benchmark).
 - **Correlation:** Pearson.
-- **Tracking error:** `stdev(r_p − r_b) · √252`.
+- **Tracking error:** `stdev(r_p − r_b) · √P`, with `P = 252` for daily and `52` for weekly returns.
 
 Default benchmark: `IWDA.AS`, a EUR-listed MSCI World tracker, chosen because the demo
 portfolio is global and EUR-based.
 
-*Limitation:* asynchronous closes (see §1) bias daily betas of US stocks against a European-listed
-benchmark toward zero. A standard fix (Dimson betas or weekly returns) is a candidate for v0.3.
+### The non-synchronous closing bias
+
+Every daily return is measured from one close to the next, but markets close at different
+times: Amsterdam (where the benchmark trades) at 17:30 CET, New York at 22:00 CET. Split each
+day's market news into the part that arrives while both are open (`v`) and the part that arrives
+after Amsterdam has closed (`u`). A US stock prices both parts the same day; the benchmark only
+prices `u` the next morning:
+
+```
+r_US,t = β (v_t + u_t)          r_bench,t = v_t + u_{t−1}
+```
+
+The daily covariance only sees the shared `v_t`, so
+
+```
+β_daily = β · Var(v) / (Var(v) + Var(u))      (biased toward zero)
+```
+
+and correlation is biased toward zero in the same way. The news is not lost, it is *misdated*:
+it shows up as a correlation between today's US return and *tomorrow's* benchmark return. This
+is a measurement artefact, not a property of the stock. Getting it wrong understates the
+portfolio's market risk (beta), overstates how independent the US holdings are, and overstates
+tracking error.
+
+On the demo data (live, 2023-12-01 to 2026-11-30, 778 trading days) the effect is large: SPY,
+an S&P 500 fund, shows a daily beta of **0.53** to a world index that is about 70% US, and AAPL
+shows 0.40. European holdings, which close at the same time as the benchmark, barely move.
+
+### Three estimators (toggle: `DAILY` / `WEEKLY` / `DIMSON`, default weekly)
+
+| Method | Estimate | Why it works | Cost |
+|---|---|---|---|
+| **Daily** | OLS on daily returns | Uses all the data; correct when assets and benchmark close together | Biased by non-synchronous closes |
+| **Weekly** (default) | OLS on compounded Friday-to-Friday returns, `R_week = Π(1 + r_d) − 1`; tracking error annualised with √52 | A one-day misalignment is small relative to a five-day return: 4 of every 5 after-close shocks land in the same week | ~5× fewer observations (≈155 weeks over 3 years), so noisier; a small bias remains |
+| **Dimson** (±1 day) | Regress `r_a,t = α + b₋₁ r_b,t−1 + b₀ r_b,t + b₊₁ r_b,t+1 + ε`; `β = b₋₁ + b₀ + b₊₁` | The lead term `b₊₁` picks up the US news the benchmark prices the next day; the lag term covers the reverse case (an asset that reacts late) | Two extra parameters estimated from the same data; small-sample noise |
+
+For the Dimson method, correlation and tracking error use the matching lead/lag-adjusted
+covariance `Cov* = Σ_{k=−1..1} Cov(r_a,t, r_b,t+k)`: correlation `= Cov* / (σ_a σ_b)` (capped to
+[−1, 1]) and tracking error `= √(σ_a² + σ_b² − 2 Cov*) · √252`.
+
+The toggle spans one lag *and* one lead. A lag alone (benchmark on day `t−1`) captures assets that
+react late to the benchmark; for US stocks against a European-listed benchmark the missing
+co-movement sits in the **lead** (benchmark on day `t+1`), so a lag-only regression would leave
+the bias untouched. Dimson (1979) uses leads and lags together for this reason.
+
+**Why weekly as the default?** It removes most of the bias, it is model-free (no extra
+parameters) and is a common practitioner choice. Dimson recovers the full
+effect in theory but its extra coefficients are noisier.
+
+**Before and after (demo data, betas to IWDA.AS):**
+
+| | Daily | Weekly | Dimson |
+|---|---|---|---|
+| SPY | 0.53 | 1.05 | 1.21 |
+| AAPL | 0.40 | 1.01 | 1.27 |
+| SAP.DE (same close as benchmark) | 1.03 | 1.28 | 0.99 |
+| Portfolio | 0.68 | 0.93 | 0.97 |
+| Portfolio tracking error | 11.3% | 7.8% | 7.1% |
+
+*Test references:* the closed-form model above with `Var(u) = Var(v)` and `β = 1.2` gives daily
+`0.60`, weekly `1.2 · 9/10 = 1.08` (4 of 5 after-close shocks fall in the same Monday-to-Friday
+week), Dimson `1.20`, daily correlation `0.5` and Dimson correlation `1.0`; all are checked
+on 60,000 simulated days. An exact lead/lag relation `r_a,t = 0.5 r_b,t + 2 r_b,t+1 + 0.25 r_b,t−1`
+gives a Dimson beta of exactly 2.75. Weekly compounding is checked by hand: five days at +1% give
+`1.01⁵ − 1 = 5.101%`.
+
+*Limitations:* weekly returns keep a residual bias (one day in five) and are noisier; the Dimson
+estimate is noisier still and its lead term uses the next day's benchmark return, so the
+latest day's beta waits one day for that data. Neither fixes differences in *holidays*. VaR,
+volatility and drawdown are unaffected: they use the portfolio's own return series.
 
 ---
 
@@ -129,7 +197,9 @@ recovery day 4.
 ## 6. Rolling metrics (`engine/risk/rolling.py`, code `ROLL`)
 
 - Rolling volatility, 63 days (about a quarter).
-- Rolling beta, 126 days (about six months).
+- Rolling beta, 126 days (about six months), using the selected beta method: weekly rolls over
+  25 weekly returns and each value is carried from the Friday its week ends; Dimson runs the
+  lead/lag regression inside each window.
 - Rolling 95% historical VaR, 250 days (about a year).
 
 The window lengths trade responsiveness against noise. Each point uses only past data, so there is
@@ -139,12 +209,15 @@ no look-ahead.
 
 ## 7. Correlation and diversification (`engine/risk/correlation.py`, code `CORR`)
 
-- Pearson correlation matrix of daily EUR returns.
+- Pearson correlation matrix of EUR returns, following the beta-method toggle: daily returns,
+  weekly returns, or the Dimson-style adjustment `C = Γ₀ + Γ₁ + Γ₁ᵀ` (contemporaneous covariance
+  plus the lag-one cross-covariances in both directions), scaled by the standalone volatilities.
 - Average pairwise correlation (off-diagonal mean).
 - **Diversification ratio** (Choueifaty & Coignard, 2008): `DR = Σ w_i σ_i / σ_p ≥ 1`. It equals 1
   when all assets are perfectly correlated; higher values mean diversification is cutting risk.
 
-*Limitation:* correlations are unstable and tend to rise in crises, exactly when
+*Limitation:* the diversification ratio uses the daily covariance, so it shares the closing-time
+bias (it overstates diversification between US and European holdings). Correlations are unstable and tend to rise in crises, exactly when
 diversification is needed. Stress testing (v0.2) addresses this.
 
 ---
@@ -168,4 +241,6 @@ diversification is needed. Stress testing (v0.2) addresses this.
 - Zangari, P. (1996). A VaR methodology for portfolios that include options. *RiskMetrics Monitor* (Cornish-Fisher VaR).
 - Ledoit, O. & Wolf, M. (2004). A well-conditioned estimator for large-dimensional covariance matrices. *Journal of Multivariate Analysis*, 88(2).
 - Choueifaty, Y. & Coignard, Y. (2008). Toward maximum diversification. *Journal of Portfolio Management*, 35(1).
+- Dimson, E. (1979). Risk measurement when shares are subject to infrequent trading. *Journal of Financial Economics*, 7(2).
+- Scholes, M. & Williams, J. (1977). Estimating betas from nonsynchronous data. *Journal of Financial Economics*, 5(3).
 - Acerbi, C. & Tasche, D. (2002). On the coherence of expected shortfall. *Journal of Banking & Finance*, 26(7).

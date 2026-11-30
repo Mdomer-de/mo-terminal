@@ -37,6 +37,12 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | `DATA` | Market data | Data source and quality log; `DATA AAPL` shows price history in local currency and EUR |
 | `PF` | Portfolio | Edit holdings, upload a `ticker,weight` CSV, set lookback, benchmark, notional and risk-free rate |
 | `HELP` | Help | All codes and shortcuts |
+| `ABOUT` | About | Who built it, links to the source code, methodology, build log and license |
+
+**Beta method toggle** (`DAILY` / `WEEKLY` / `DIMSON`, default weekly) on `RISK`, `ROLL` and `CORR`:
+US stocks close hours after the European-listed benchmark, which biases daily betas and
+correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to MSCI World:
+0.53 daily → 1.05 weekly). See [METHODOLOGY.md §3](METHODOLOGY.md).
 
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.

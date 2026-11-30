@@ -81,16 +81,35 @@ export const valueAxis = (format?: (v: number) => string) => ({
   splitLine: { lineStyle: { color: "#171a1f" } },
 });
 
-export function EChart({ option, className }: { option: EChartsCoreOption; className?: string }) {
+export interface ChartSize {
+  width: number;
+  height: number;
+}
+
+/** A static option, or one built from the chart's current size (re-applied on resize). */
+export type ChartOption = EChartsCoreOption | ((size: ChartSize) => EChartsCoreOption);
+
+function applyOption(instance: ECharts, el: HTMLElement, option: ChartOption) {
+  const resolved =
+    typeof option === "function" ? option({ width: el.clientWidth, height: el.clientHeight }) : option;
+  instance.setOption(resolved, { notMerge: true });
+}
+
+export function EChart({ option, className }: { option: ChartOption; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const chart = useRef<ECharts | null>(null);
+  const latest = useRef(option);
 
   useEffect(() => {
-    if (!ref.current) return;
-    const instance = init(ref.current, undefined, { renderer: "canvas" });
+    const el = ref.current;
+    if (!el) return;
+    const instance = init(el, undefined, { renderer: "canvas" });
     chart.current = instance;
-    const observer = new ResizeObserver(() => instance.resize());
-    observer.observe(ref.current);
+    const observer = new ResizeObserver(() => {
+      if (typeof latest.current === "function") applyOption(instance, el, latest.current);
+      instance.resize();
+    });
+    observer.observe(el);
     return () => {
       observer.disconnect();
       instance.dispose();
@@ -99,7 +118,8 @@ export function EChart({ option, className }: { option: EChartsCoreOption; class
   }, []);
 
   useEffect(() => {
-    chart.current?.setOption(option, { notMerge: true });
+    latest.current = option;
+    if (chart.current && ref.current) applyOption(chart.current, ref.current, option);
   }, [option]);
 
   return <div ref={ref} className={className ?? "h-full w-full"} />;

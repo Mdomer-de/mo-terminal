@@ -35,7 +35,28 @@ test("HELP lists every function code", async ({ page }) => {
   const bar = page.getByRole("combobox", { name: "Command" });
   await bar.fill("HELP");
   await bar.press("Enter");
-  for (const code of ["RISK", "VAR", "DD", "ROLL", "CORR", "DATA", "PF", "STRS", "INTL"]) {
+  for (const code of ["RISK", "VAR", "DD", "ROLL", "CORR", "DATA", "PF", "ABOUT", "STRS", "INTL"]) {
     await expect(page.getByTestId("panel-1").getByRole("cell", { name: code, exact: true })).toBeVisible();
   }
+});
+
+test("ABOUT credits the author and links the source and methodology", async ({ page }) => {
+  const bar = page.getByRole("combobox", { name: "Command" });
+  await bar.fill("ABOUT");
+  await bar.press("Enter");
+  const panel = page.getByTestId("panel-1");
+  await expect(panel).toContainText("Mohammed Omer Khan");
+  await expect(panel.getByRole("link", { name: "Source code" })).toHaveAttribute("href", /github\.com\/Mdomer-de\/mo-terminal$/);
+  await expect(panel.getByRole("link", { name: "Methodology" })).toHaveAttribute("href", /METHODOLOGY\.md$/);
+  const footer = page.getByText("Built by Mohammed Omer Khan · Built with Claude Code");
+  await expect(footer).toBeVisible();
+});
+
+test("beta method toggle defaults to weekly and switches every view", async ({ page }) => {
+  const panel = page.getByTestId("panel-1");
+  await expect(panel).toContainText("Beta · weekly", { ignoreCase: true, timeout: 45_000 });
+  await expect(panel).toContainText("trading days");
+  await panel.getByRole("radio", { name: "DIMSON" }).click();
+  await expect(panel).toContainText("Beta · dimson", { ignoreCase: true, timeout: 45_000 });
+  await expect(page.getByRole("radio", { name: "DIMSON", checked: true })).toHaveCount(3);
 });

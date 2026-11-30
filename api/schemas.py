@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+BetaMethod = Literal["daily", "weekly", "dimson"]
+
 
 class Schema(BaseModel):
     model_config = ConfigDict(from_attributes=True, ser_json_inf_nan="null")
@@ -25,6 +27,7 @@ class RiskRequest(Schema):
     benchmark: str = Field(default="IWDA.AS", max_length=20)
     notional_eur: float = Field(default=1_000_000.0, gt=0, le=1e12)
     risk_free_annual: float = Field(default=0.0, ge=-0.05, le=0.2)
+    beta_method: BetaMethod = "weekly"
 
 
 class CsvRequest(Schema):
@@ -58,6 +61,7 @@ class SettingsOut(Schema):
     rolling_vol_window: int
     rolling_beta_window: int
     rolling_var_window: int
+    beta_method: BetaMethod
 
 
 class KpisOut(Schema):
@@ -66,6 +70,7 @@ class KpisOut(Schema):
     annualized_volatility: float
     ewma_volatility: float
     beta: float
+    beta_by_method: dict[str, float]
     correlation_to_benchmark: float
     tracking_error: float
     sharpe: float
