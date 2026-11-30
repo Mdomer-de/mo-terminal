@@ -1,0 +1,27 @@
+# Render Blueprint: the M-O Terminal risk engine (FastAPI).
+# Render → New → Blueprint → select this repo. Every push to main redeploys.
+services:
+  - type: web
+    name: mo-terminal-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    # Editable install keeps data/ (demo portfolio, offline snapshot) next to the code.
+    buildCommand: pip install -e .
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: MO_DATA_MODE
+        value: live
+      # Free plan has a fraction of one CPU; extra BLAS threads only cost memory (512 MB cap).
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      # Allow the Vercel production and preview URLs of the web terminal.
+      - key: MO_CORS_ORIGIN_REGEX
+        value: https://mo-terminal[a-z0-9-]*\.vercel\.app

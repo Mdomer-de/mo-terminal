@@ -1,0 +1,55 @@
+import type { Holding, RiskReport, RiskRequest, Security, Status } from "./types";
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
+  /\/$/,
+  "",
+);
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init?.headers },
+    });
+  } catch {
+    throw new ApiError("Risk engine unreachable. Reconnecting automatically…", 0);
+  }
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      const body = (await res.json()) as { detail?: unknown };
+      if (typeof body.detail === "string") detail = body.detail;
+      else if (Array.isArray(body.detail)) detail = "Invalid input: check tickers and weights.";
+    } catch {
+      /* keep default message */
+    }
+    throw new ApiError(detail, res.status);
+  }
+  return (await res.json()) as T;
+}
+
+export const api = {
+  status: () => request<Status>("/api/status"),
+  demoPortfolio: () => request<{ holdings: Holding[] }>("/api/portfolio/demo"),
+  parseCsv: (csv: string) =>
+    request<{ holdings: Holding[] }>("/api/portfolio/parse", {
+      method: "POST",
+      body: JSON.stringify({ csv }),
+    }),
+  risk: (body: RiskRequest) =>
+    request<RiskReport>("/api/risk", { method: "POST", body: JSON.stringify(body) }),
+  security: (ticker: string, lookbackYears: number, benchmark: string) =>
+    request<Security>(
+      `/api/security/${encodeURIComponent(ticker)}?lookback_years=${lookbackYears}&benchmark=${encodeURIComponent(benchmark)}`,
+    ),
+};

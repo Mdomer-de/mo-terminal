@@ -1,0 +1,18 @@
+name: Keep API warm
+
+# Render's free tier sleeps after 15 idle minutes and takes ~30-60 s to wake.
+# Ping the health endpoint every 10 minutes during European/US market hours.
+# Set the repository variable API_URL (Settings → Secrets and variables → Actions → Variables),
+# e.g. https://mo-terminal-api.onrender.com
+on:
+  schedule:
+    - cron: "*/10 6-21 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.API_URL != '' }}
+    steps:
+      - name: Ping health endpoint
+        run: curl --fail --silent --show-error --max-time 120 --retry 2 "${{ vars.API_URL }}/api/health"

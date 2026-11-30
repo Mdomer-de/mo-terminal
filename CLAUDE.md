@@ -1,0 +1,116 @@
+# M-O Terminal — Project Spec
+
+## What this is
+M-O Terminal is an open-source, institutional-style portfolio risk and analytics terminal:
+one place for market data, risk, scenarios, factor analysis, portfolio construction,
+reporting and AI-driven intelligence. It is a public, continuously updated project.
+
+- Not affiliated with any company or platform. Never use third-party brand names or logos in the UI.
+- Educational tool. "Not investment advice" appears in the footer of every view.
+
+## How this project is built — AI-native development
+M-O Terminal is designed and directed by Mohammed Omer Khan (Mo) and **written entirely by
+Claude Code**. Mo has no coding background; he owns the vision, the finance logic, the product
+decisions and the quality bar. Claude Code owns the implementation.
+
+This is stated openly and proudly in the README ("Built with Claude Code") — never hide it.
+
+Implications for Claude Code:
+- **Build the best version, not the simplest.** Use production-grade architecture, strong
+  typing, proper abstractions and advanced quantitative methods wherever they add real value.
+- **Mo decides, you build.** For any decision with real trade-offs (methodology, model choice,
+  scope), present 2–3 options with a recommendation in plain English and let Mo choose.
+- **Keep the build log.** After every session append to `BUILD_LOG.md`: date, what Mo asked
+  for, the decisions he made, what was built, and problems solved. This is the evidence of
+  Mo's role as the architect.
+- **Explain the finance, not the syntax.** After each feature, give Mo a short plain-English
+  summary of what it measures, why it matters to a portfolio manager, and its limitations —
+  so he can discuss it in an interview.
+- Never claim something works until tests pass and it has been run.
+
+## Design principles (the platform model M-O follows)
+Each principle maps to one engine module and one terminal function code.
+
+| Principle | Engine module | Code | Version |
+|---|---|---|---|
+| Data management — aggregate, clean, normalize, FX-convert | `engine/data/` | `DATA` | v0.1 |
+| Risk analytics — volatility, beta, VaR/CVaR, drawdown | `engine/risk/` | `RISK` | v0.1 |
+| Stress testing & scenario analysis | `engine/scenarios/` | `STRS` | v0.2 |
+| Factor models & risk decomposition | `engine/factors/` | `FCTR` | v0.3 |
+| Portfolio construction & optimization | `engine/optimize/` | `PORT` | v0.4 |
+| Backtesting | `engine/backtest/` | `BTST` | v0.5 |
+| Reporting | `engine/report/` | `RPT` | v0.6 |
+| Intelligence — NLP sentiment, AI commentary | `engine/intel/` | `INTL` | v0.7 |
+
+Trading/execution is out of scope (a paper-trade blotter may come later).
+
+## Terminal look & feel
+- Dark background, monospace typography, amber primary accent, green/red only for up/down.
+- **Command bar** (always focused, keyboard-first): `<CODE> [TICKER] <GO>`, e.g. `RISK`,
+  `STRS SAP.DE`, `PORT`. Autocomplete for codes and tickers. `HELP` lists all codes.
+- Multi-panel layout: panels can show different functions side by side.
+- Dense, information-first: KPI strip on top, charts and tables below, no decorative fluff.
+- Status bar: data source, last update, market open/closed, app version.
+- Fast: skeleton loaders, cached data, no full-page reloads.
+
+## Architecture
+```
+mo-terminal/
+├── engine/                # Python quant engine — pure, typed, fully tested
+├── api/                   # FastAPI service exposing the engine as REST endpoints
+├── web/                   # Next.js + TypeScript + Tailwind terminal frontend
+├── data/                  # demo portfolio, scenario definitions
+├── tests/                 # pytest (engine + api), Playwright (web smoke tests)
+├── .github/workflows/     # CI: lint, type-check, tests on every push
+├── README.md              # what it is, live link, screenshots, methodology, "Built with Claude Code"
+├── METHODOLOGY.md         # every model: formula, assumptions, limitations, references
+├── BUILD_LOG.md           # session-by-session log of Mo's decisions and what was built
+├── CHANGELOG.md
+└── CLAUDE.md
+```
+
+### Stack
+- **Engine:** Python 3.12, pandas, numpy, scipy, statsmodels, arch (GARCH), scikit-learn
+- **API:** FastAPI, pydantic models, response caching
+- **Web:** Next.js, TypeScript, Tailwind, a charting library suited to financial data
+  (check its license and attribution requirements before use)
+- **Data:** yfinance (prices), FRED / ECB (rates, FX), Kenneth French data library (factors),
+  a free news API for v0.7 — keys only via environment variables
+- **Quality:** ruff, mypy, pytest with coverage, ESLint, GitHub Actions CI
+- **Hosting:** web on Vercel; API on a free-tier Python host (check current free-tier
+  limits and sleep behaviour before choosing). Every push to `main` auto-deploys.
+
+## Engineering rules
+- Engine is framework-free: no FastAPI or web imports inside `engine/`.
+- Full type hints; pydantic schemas at the API boundary.
+- Every quantitative function is tested against a hand-checked or published reference value.
+- Handle bad data deliberately: missing prices, holidays, delisted tickers, FX gaps, failed
+  downloads. Degrade gracefully with a clear message — never crash.
+- Base currency EUR; non-EUR holdings converted with daily FX.
+- Default demo portfolio: DAX stocks, US large caps, broad ETFs. Users can edit it or upload
+  a CSV (`ticker,weight`).
+- No secrets in the repo. No dead code. Consistent naming.
+
+## Roadmap
+- [ ] **v0.1 — Foundation & core risk:** monorepo, CI, deployed skeleton, command bar, data
+      layer with FX; annualized & EWMA volatility, beta, historical / parametric /
+      Monte Carlo VaR (95/99%), CVaR, max drawdown, rolling metrics, correlation heatmap.
+- [ ] **v0.2 — Stress testing:** historical replays (2008 GFC, COVID crash 2020, 2022 rate
+      shock) and custom multi-factor shocks (equities, rates, FX).
+- [ ] **v0.3 — Factor models:** Fama-French 5-factor + momentum regressions, risk
+      decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
+- [ ] **v0.4 — Portfolio construction:** min-variance, max-Sharpe, risk parity,
+      Black-Litterman with user views; constraints (weight caps, sector limits, turnover);
+      efficient frontier; current vs. optimized comparison.
+- [ ] **v0.5 — Backtesting:** rebalancing strategies with transaction costs, performance
+      attribution, benchmark comparison.
+- [ ] **v0.6 — Reporting:** one-click PDF risk report.
+- [ ] **v0.7 — Intelligence:** headline sentiment per holding, volatility regime detection,
+      AI-written daily risk briefing.
+
+## Release routine (every version)
+1. CI green: lint, types, tests.
+2. Update `CHANGELOG.md`, `METHODOLOGY.md` and README (features, screenshots).
+3. Append the session summary to `BUILD_LOG.md`.
+4. Tag `v0.x` and push — the live app redeploys automatically.
+5. Draft a 3–4 line LinkedIn post for Mo about the release.

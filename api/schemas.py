@@ -1,0 +1,193 @@
+"""Pydantic request/response schemas: the typed contract between engine and web."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Schema(BaseModel):
+    model_config = ConfigDict(from_attributes=True, ser_json_inf_nan="null")
+
+
+# --- Requests ----------------------------------------------------------------------------
+
+
+class HoldingIn(Schema):
+    ticker: str = Field(min_length=1, max_length=20, examples=["SAP.DE"])
+    weight: float = Field(ge=0, examples=[0.12])
+
+
+class RiskRequest(Schema):
+    holdings: list[HoldingIn] = Field(min_length=1, max_length=100)
+    lookback_years: int = Field(default=3, ge=1, le=5)
+    benchmark: str = Field(default="IWDA.AS", max_length=20)
+    notional_eur: float = Field(default=1_000_000.0, gt=0, le=1e12)
+    risk_free_annual: float = Field(default=0.0, ge=-0.05, le=0.2)
+
+
+class CsvRequest(Schema):
+    csv: str = Field(max_length=20_000)
+
+
+# --- Responses ---------------------------------------------------------------------------
+
+
+class HoldingOut(Schema):
+    ticker: str
+    weight: float
+
+
+class PortfolioOut(Schema):
+    holdings: list[HoldingOut]
+
+
+class DataIssueOut(Schema):
+    ticker: str
+    severity: Literal["info", "warning", "error"]
+    message: str
+
+
+class SettingsOut(Schema):
+    notional_eur: float
+    risk_free_annual: float
+    ewma_lambda: float
+    mc_simulations: int
+    mc_dof: float
+    rolling_vol_window: int
+    rolling_beta_window: int
+    rolling_var_window: int
+
+
+class KpisOut(Schema):
+    total_return: float
+    annualized_return: float
+    annualized_volatility: float
+    ewma_volatility: float
+    beta: float
+    correlation_to_benchmark: float
+    tracking_error: float
+    sharpe: float
+    sortino: float
+    max_drawdown: float
+    current_drawdown: float
+    var_95: float
+    cvar_95: float
+    var_99: float
+    diversification_ratio: float
+    average_correlation: float
+    skewness: float
+    excess_kurtosis: float
+
+
+class VarRowOut(Schema):
+    method: str
+    confidence: float
+    var_1d: float
+    cvar_1d: float | None
+    var_10d: float
+    var_1d_eur: float
+    cvar_1d_eur: float | None
+
+
+class BacktestOut(Schema):
+    confidence: float
+    observations: int
+    exceptions: int
+    expected: float
+    p_value: float
+    zone: Literal["green", "yellow", "red"]
+
+
+class HoldingRiskOut(Schema):
+    ticker: str
+    weight: float
+    currency: str
+    source: str
+    last_price_eur: float
+    day_change: float
+    period_return: float
+    annualized_volatility: float
+    beta: float
+    var_95: float
+
+
+class DrawdownOut(Schema):
+    max_drawdown: float
+    peak_date: str | None
+    trough_date: str | None
+    recovery_date: str | None
+    duration_days: int | None
+    current_drawdown: float
+
+
+class HistogramOut(Schema):
+    edges: list[float]
+    counts: list[int]
+    normal_density: list[float]
+
+
+class CorrelationOut(Schema):
+    labels: list[str]
+    matrix: list[list[float]]
+
+
+class TimeSeriesOut(Schema):
+    dates: list[str]
+    series: dict[str, list[float | None]]
+
+
+class RiskReportOut(Schema):
+    as_of: str
+    start: str
+    end: str
+    observations: int
+    benchmark: str
+    base_currency: str
+    data_source: str
+    settings: SettingsOut
+    kpis: KpisOut
+    var_table: list[VarRowOut]
+    backtests: list[BacktestOut]
+    holdings: list[HoldingRiskOut]
+    drawdown: DrawdownOut
+    histogram: HistogramOut
+    correlation: CorrelationOut
+    timeseries: TimeSeriesOut
+    issues: list[DataIssueOut]
+
+
+class SecurityOut(Schema):
+    ticker: str
+    currency: str
+    source: str
+    last_price: float
+    last_price_eur: float
+    day_change: float
+    high_52w: float
+    low_52w: float
+    period_return: float
+    annualized_volatility: float
+    beta: float
+    dates: list[str]
+    close: list[float]
+    close_eur: list[float]
+    issues: list[DataIssueOut]
+
+
+class MarketSessionOut(Schema):
+    code: str
+    is_open: bool
+    local_time: str
+
+
+class StatusOut(Schema):
+    version: str
+    data_mode: str
+    last_update: str | None
+    markets: list[MarketSessionOut]
+
+
+class ErrorOut(Schema):
+    detail: str

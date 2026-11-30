@@ -1,0 +1,119 @@
+# M-O Terminal
+
+**An open-source, institutional-style portfolio risk and analytics terminal.**
+Market data, risk, VaR, drawdowns, rolling metrics and correlation in one keyboard-driven
+workspace, computed in EUR with daily FX conversion.
+
+![M-O Terminal v0.1](docs/terminal-v0.1.png)
+
+> Educational tool. **Not investment advice.** Not affiliated with any company or platform.
+
+---
+
+## Built with Claude Code
+
+M-O Terminal is designed and directed by **Mohammed Omer Khan (Mo)** and **written entirely by
+[Claude Code](https://claude.com/claude-code)**. Mo owns the vision, the finance logic, the
+product decisions and the quality bar. Claude Code writes the implementation. Every session's
+decisions are recorded in [`BUILD_LOG.md`](BUILD_LOG.md).
+
+---
+
+## What it does (v0.1)
+
+Type a function code in the command bar and press Enter (`<GO>`). Each of the four panels can show
+a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on NVIDIA alone.
+
+| Code | Function | What you see |
+|---|---|---|
+| `RISK` | Risk overview | KPI strip (return, vol, EWMA vol, beta, VaR, CVaR, max drawdown, Sharpe/Sortino), performance vs. benchmark, per-holding risk |
+| `VAR` | Value at Risk | Historical, parametric, Cornish-Fisher and Monte Carlo (Student-t, Ledoit-Wolf) VaR/CVaR at 95/99%, 1-day and 10-day, in % and EUR; return distribution; **Kupiec backtest with Basel traffic light** |
+| `DD` | Drawdown | Underwater curve vs. benchmark, peak, trough, recovery, duration, Calmar |
+| `ROLL` | Rolling metrics | 63-day vol vs. EWMA (λ = 0.94), rolling 250-day VaR, rolling 126-day beta |
+| `CORR` | Correlation | Heatmap, average correlation, diversification ratio, most/least correlated pairs |
+| `DATA` | Market data | Data source and quality log; `DATA AAPL` shows price history in local currency and EUR |
+| `PF` | Portfolio | Edit holdings, upload a `ticker,weight` CSV, set lookback, benchmark, notional and risk-free rate |
+| `HELP` | Help | All codes and shortcuts |
+
+**Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
+`Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
+
+**Coming next:** `STRS` stress testing (v0.2) · `FCTR` factor models (v0.3) · `PORT` optimisation
+(v0.4) · `BTST` backtesting (v0.5) · `RPT` PDF reports (v0.6) · `INTL` AI risk briefing (v0.7).
+
+Every model, with formulas, assumptions and limitations, is in **[METHODOLOGY.md](METHODOLOGY.md)**.
+
+---
+
+## Architecture
+
+```
+engine/   Pure Python quant engine. Typed (mypy --strict), framework-free, fully tested
+  data/   providers (live → offline fallback, cache), cleaning, FX → EUR, quality gates
+  risk/   volatility, beta, VaR/CVaR + backtest, drawdown, rolling, correlation, report
+api/      FastAPI: pydantic schemas at the boundary, clear 422/503 errors, gzip, CORS
+web/      Next.js + TypeScript + Tailwind terminal UI, ECharts (Apache-2.0) for charts
+data/     demo portfolio, bundled offline price snapshot
+tests/    pytest (engine + api, 98% coverage) · Playwright smoke tests (web)
+```
+
+**Bad data is handled deliberately.** Missing tickers are retried, then filled from the offline
+snapshot, then excluded with a logged reason, and the remaining weights are rescaled. Holiday
+gaps are bridged. Stale or delisted series and missing FX are excluded. The UI always shows
+whether numbers come from `LIVE`, `SNAPSHOT` or `MIXED` data.
+
+---
+
+## Run it locally
+
+Prerequisites: Python 3.12, Node.js 22+.
+
+```bash
+# Engine + API
+python -m venv .venv
+.venv/Scripts/activate            # macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+uvicorn api.main:app --port 8000  # http://localhost:8000/docs for the API explorer
+
+# Web terminal (second shell)
+cd web
+npm install
+npm run dev                       # http://localhost:3000
+```
+
+Set `MO_DATA_MODE=snapshot` to run fully offline. See [`.env.example`](.env.example).
+
+### Quality checks
+
+```bash
+ruff check . && ruff format --check . && mypy && pytest      # engine + API
+cd web && npm run lint && npm run typecheck && npm run test:e2e
+python -m scripts.build_snapshot                              # refresh offline data
+```
+
+CI (GitHub Actions) runs all of these on every push.
+
+---
+
+## Deployment
+
+| Piece | Host | How |
+|---|---|---|
+| Risk engine (API) | Render, free plan, Frankfurt | `render.yaml` Blueprint; auto-deploys on push to `main` |
+| Web terminal | Vercel, Hobby plan | Root directory `web`; env `NEXT_PUBLIC_API_URL` = the Render URL |
+| Keep-warm | GitHub Actions | `.github/workflows/keep-warm.yml` pings `/api/health` every 10 min on weekdays, 06:00–22:00 UTC (set repo variable `API_URL`) |
+
+Render's free plan sleeps after 15 idle minutes and takes ~30–60 s to wake; the terminal shows a
+"waking the risk engine" notice and reconnects automatically. Measured memory use is ~200 MB,
+within the free plan's 512 MB.
+
+---
+
+## Data sources
+
+Prices and FX from Yahoo Finance via `yfinance` (free; unofficial; for educational use). The
+bundled snapshot covers the demo portfolio and common benchmarks over five years.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
