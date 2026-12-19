@@ -3,7 +3,46 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
-## [Unreleased] — v0.1 Foundation & core risk
+## [0.2.1] — 2026-12-19 · V2·P1 (speed & data architecture)
+
+No change to any risk number (proven by the regression lock).
+
+### Added
+- Risk maths in the browser (`web/lib/quant/`): every metric except Monte Carlo VaR is
+  recomputed locally when you change lookback, beta method, notional or risk-free rate. No
+  network request; 8–40 ms per recompute.
+- `POST /api/dataset`: five years of clean EUR prices for a portfolio, downloaded once.
+- `POST /api/mc`: Monte Carlo VaR/CVaR (50,000 Student-t scenarios), cached by a SHA-256 hash
+  of the request. The VaR table shows "computing…" until it arrives.
+- Cross-check: the browser maths must match the Python engine within 1e-6 (relative) on every
+  output; runs in CI on every push.
+
+### Changed
+- The engine cleans a portfolio once over five years and slices it for 1Y/3Y/5Y (identical
+  results to v0.1, verified for every output).
+- Lookback is 1, 3 or 5 years (2 and 4 removed); a saved 2 or 4 moves to 3 or 5.
+- While a release is deploying, the web app retries automatically if the engine does not have
+  a new endpoint yet.
+
+## [0.1.1] — 2026-12-19 · V2·P0 (groundwork for v0.2)
+
+No change to any risk number.
+
+### Added
+- Regression lock: every v0.1 output (KPIs, VaR table, backtests, holdings, correlations,
+  drawdown, histogram, all time series) for 1Y/3Y/5Y × daily/weekly/Dimson beta is compared
+  with a golden file on frozen prices at 1e-6, so later releases cannot move a number by accident.
+- Test that the engine, `pyproject.toml` and the web app carry the same version.
+
+### Changed
+- Roadmap renumbered: v0.2 adds the Portfolio page (`PORT`, arriving in v0.2.4); stress
+  testing moves to v0.3, factor models v0.4, portfolio construction (`OPT`) v0.5,
+  backtesting v0.6, reporting v0.7, intelligence v0.8.
+- v0.2 ships phase by phase as v0.2.1 – v0.2.6.
+- Status bar version falls back to the web app's own version while the engine is loading.
+- Browser test server gets a higher rate limit (production limit is unchanged and tested).
+
+## [0.1.0] — 2026-11-30 — v0.1 Foundation & core risk
 
 ### Security
 - Rate limiting (slowapi): 30 requests/minute per visitor IP across the API, keyed on Cloudflare's

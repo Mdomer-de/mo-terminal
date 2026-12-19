@@ -99,7 +99,9 @@ mo-terminal/
 - [ ] **v0.2 — Speed, interactivity & Portfolio page:** client-side risk maths (cross-checked
       against the engine), market-clock hosting with nightly snapshots, clickable tabs,
       command palette, linked views; Portfolio page (allocation, P&L, what-if simulator with
-      Sparplan); €STR risk-free rate; premium design pass.
+      Sparplan); €STR risk-free rate; premium design pass. Ships phase by phase:
+      v0.2.1 data & speed · v0.2.2 hosting · v0.2.3 interactivity · v0.2.4 Portfolio page ·
+      v0.2.5 €STR · v0.2.6 design (completes v0.2).
 - [ ] **v0.3 — Stress testing:** historical replays (2008 GFC, COVID crash 2020, 2022 rate
       shock) and custom multi-factor shocks (equities, rates, FX).
 - [ ] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
@@ -114,8 +116,13 @@ mo-terminal/
       AI-written daily risk briefing.
 
 ## Release routine (every version)
-1. CI green: lint, types, tests.
-2. Update `CHANGELOG.md`, `METHODOLOGY.md` and README (features, screenshots).
-3. Append the session summary to `BUILD_LOG.md`.
-4. Tag `v0.x` and push — the live app redeploys automatically.
-5. Draft a 3–4 line LinkedIn post for Mo about the release.
+Each roadmap phase ships to production on its own (e.g. v0.2.1, v0.2.2, …), never half-built:
+unfinished features stay hidden (feature flags if needed).
+1. Build on a branch. CI green: lint, types, tests.
+2. Bump the version in `engine/__init__.py`, `pyproject.toml` and `web/package.json`
+   (a test keeps them in step; the status bar shows it).
+3. Update `CHANGELOG.md`, `METHODOLOGY.md` and README (features, screenshots).
+4. Append the session summary to `BUILD_LOG.md`, labelled e.g. "v0.2.1 (V2·P1)".
+5. Show Mo a summary and a preview, and **wait for his OK** before merging.
+6. Merge to `main`, tag `vX.Y.Z` and push. Confirm the Vercel and Render deploys are green.
+7. Draft a 3–4 line LinkedIn post for Mo about the release.

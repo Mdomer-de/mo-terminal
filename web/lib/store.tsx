@@ -156,8 +156,9 @@ function load<T>(key: string, fetcher: () => Promise<T>) {
   notify();
 }
 
-/** Transient failures retried automatically: engine unreachable (0) and rate-limited (429). */
-const RETRY_MS: Record<number, number> = { 0: 5000, 429: 20_000 };
+/** Transient failures retried automatically: engine unreachable (0), endpoint not deployed
+ *  yet (404, during a release) and rate-limited (429). */
+const RETRY_MS: Record<number, number> = { 0: 5000, 404: 15_000, 429: 20_000 };
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

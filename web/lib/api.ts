@@ -14,6 +14,8 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:800
   "",
 );
 
+const ENGINE_UPDATING = "The risk engine is being updated. Retrying automatically…";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -49,6 +51,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* keep default message */
     }
+    // A missing endpoint means the engine is still deploying an older version (the web app
+    // deploys faster than the API); the store retries this automatically.
+    if (res.status === 404 && detail === "Not Found") detail = ENGINE_UPDATING;
     throw new ApiError(detail, res.status);
   }
   return (await res.json()) as T;
