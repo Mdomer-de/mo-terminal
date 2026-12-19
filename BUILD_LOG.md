@@ -577,3 +577,61 @@ CI is green on main, Vercel is green, and Render reports 0.2.4. Checked on the l
 - only the snapshot was requested and the engine stayed on STANDBY;
 - the status bar reads v0.2.4;
 - no console errors.
+
+## 2026-12-19 — Release v0.2.5 (V2·P4): Portfolio page
+**Mo asked for:** the Portfolio page, at High effort ("Yes, start v0.2.5 at High effort").
+
+**Decisions Mo made earlier (applied here)**
+- **Inception:** €1,000,000 invested at the start of the five-year history, editable, independent
+  of the 1Y/3Y/5Y risk lookback.
+- **Shares:** fractional, bought at target weights, then held (weights drift).
+- **Savings plan:** buys at the close of the first trading day of each month, no costs, labelled.
+- **Basis labels:** Portfolio KPIs say `since <date> · buy-and-hold`; the risk pages keep
+  constant weights; METHODOLOGY §9 explains why both exist.
+
+**My own choices (flag if you disagree)**
+- **A page, not a panel.** `/portfolio` with a `TERMINAL | PORTFOLIO` switch. `PORT`, `F7` and
+  `PF` open it. Settings and data are shared, because the providers moved into the root layout.
+- **Positions in the browser, what-if on the engine.** Positions use the same five-year dataset as
+  the risk pages, so they are instant and work from the snapshot. The simulator needs up to ten
+  years of prices, so it runs at `POST /api/whatif`, cached by a hash of its inputs.
+- **Two returns for a savings plan.**
+  - Money-weighted (XIRR) answers "what did *I* earn?".
+  - Time-weighted answers "how did the *portfolio* do?".
+  - Drawdown and worst month use the time-weighted index, so a deposit cannot hide a fall.
+- **Classification table.** `data/securities.csv` (64 curated tickers). Anything else shows
+  "Unclassified" rather than a guess. Funds get neutral descriptions, without fund-brand names.
+- **A fifth chart colour.** Orange `#D9782D` was added for the donut after the colour-blindness
+  validator rejected two other candidates. Beyond five groups, the rest fold into a grey "Other".
+
+**Problems found and solved**
+- **XIRR reference value.** The published spreadsheet example gives 37.3362535%. The exact root,
+  confirmed with an independent solver, is 37.33625335%: spreadsheets stop iterating at about
+  1e-8. The test checks both, each at its own precision.
+- **A test that proved nothing.** The first "bisection fallback" test still converged by Newton,
+  and coverage showed the fallback never ran. It was replaced by a real case: losing half the money
+  in 30 days makes Newton overshoot below −100%. A second case has no possible rate and must say so.
+- **Deep link lost in development.** Opening `DATA SIE.DE` from a table row ran the command, then
+  React's development double-run restored the layout without it. Now Next's search-params hook
+  handles it after the layout is restored, and the URL is cleaned. Running it twice is harmless.
+- **Live data arriving after the snapshot** left the what-if dates on the snapshot's range. The
+  form now resets to the data's dates when the latest close changes.
+- **Routine data notes** (bridged holidays) flooded the what-if results. Only warnings and errors
+  show there now.
+- **A third-party data vendor's name** in the holdings editor's help text was removed (CLAUDE.md
+  rule: no brand names in the UI).
+
+**Checks**
+- Python: ruff, format and mypy (strict) are clean; 170 tests pass with 98% coverage. New tests:
+  - XIRR: published example, exact root, leap years, deep losses, bisection fallback, no-rate case;
+  - positions and the what-if worked out by hand;
+  - API: validation, the ten-year cap, caching, a late start and the no-logging privacy check.
+- Browser maths: the positions port matches the engine to 1e-6 on every field. 81 Vitest tests.
+- Playwright: 32 tests, 7 of them new:
+  - basis label and totals;
+  - allocation filter;
+  - sorting;
+  - row → `DATA` in the terminal; `PORT`, `F7` and `PF` → the Portfolio page;
+  - what-if validation and a real engine run;
+  - a 375 px phone with no console errors.
+- No risk-page number changed: the v0.1 golden regression tests are unchanged and green.

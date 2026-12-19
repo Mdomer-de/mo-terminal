@@ -1,8 +1,9 @@
 # M-O Terminal
 
 **An open-source, institutional-style portfolio risk and analytics terminal.**
-Market data, risk, VaR, drawdowns, rolling metrics and correlation in one keyboard-driven
-workspace, computed in EUR with daily FX conversion.
+Market data, risk, VaR, drawdowns, rolling metrics, correlation and a portfolio page with a
+what-if savings-plan simulator, in one keyboard-driven workspace, computed in EUR with daily FX
+conversion.
 
 **Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
 the first load after a quiet spell can take 30–60 s while the free-tier risk engine wakes up).
@@ -10,6 +11,8 @@ the first load after a quiet spell can take 30–60 s while the free-tier risk e
 ![M-O Terminal v0.2.4: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.2.4.png)
 
 <img src="docs/terminal-v0.2.4-phone.png" alt="M-O Terminal on a phone: one panel with function tabs" width="260">
+
+![The Portfolio page: positions since inception, value against the benchmark, allocation by sector and the holdings table with drifted and target weights](docs/portfolio-v0.2.5.png)
 
 > Educational tool. **Not investment advice.** Not affiliated with any company or platform.
 
@@ -38,7 +41,8 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | `CORR` | Correlation | Heatmap, average correlation, diversification ratio, most/least correlated pairs |
 | `PAIR` | Pair analysis | `PAIR SAP.DE SIE.DE`: rolling 63-day correlation, return scatter with a fitted line, slope and R² (also opened by clicking a correlation cell) |
 | `DATA` | Market data | Data source and quality log; `DATA AAPL` shows price history in local currency and EUR |
-| `PF` | Portfolio | Edit holdings, upload a `ticker,weight` CSV, set lookback, benchmark, notional and risk-free rate |
+| `PORT` | Portfolio page | Buy-and-hold positions since inception, P&L, allocation donut, holdings table and the what-if simulator (opens `/portfolio`, also `F7`) |
+| `PF` | Holdings editor | Edit holdings, upload a `ticker,weight` CSV, set lookback, benchmark, notional, risk-free rate and the amount invested (on the Portfolio page) |
 | `HELP` | Help | All codes and shortcuts |
 | `ABOUT` | About | Who built it, links to the source code, methodology, build log and license |
 
@@ -70,10 +74,24 @@ correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to
   tabs. KPI tiles adapt to their panel's width. A value that changes flashes once; reduced-motion
   settings turn that off.
 
+**Portfolio page (v0.2.5)** — `PORT`, `F7` or the `PORTFOLIO` switch in the header:
+- **Positions:** €1,000,000 (editable) bought at target weights on the first day of the five-year
+  history and held, so weights drift. Value, P&L in € and %, today's change, CAGR against the
+  benchmark bought the same day, best and worst holding. KPIs state their basis:
+  `since <date> · buy-and-hold`.
+- **Allocation donut** by holding, sector, country, currency or asset class; click a slice or a
+  legend row to filter the holdings table.
+- **Holdings table:** shares, EUR price and value, drifted vs target weight and drift, P&L,
+  today's move; sort by any column; click a row for its `DATA` view in the terminal.
+- **What-if simulator:** a lump sum and/or a monthly savings plan (Sparplan) over up to ten years,
+  bought on the first trading day of each month, against the same payments into the benchmark.
+  Shows money-weighted (XIRR) and time-weighted returns, max drawdown and worst month, and the
+  profit each holding contributed. See [METHODOLOGY.md §9](METHODOLOGY.md).
+
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
-**Coming next:** `PORT` Portfolio page & what-if simulator (v0.2.5) · `STRS` stress testing (v0.3) ·
+**Coming next:** €STR risk-free rate for Sharpe/Sortino (v0.2.6) · `STRS` stress testing (v0.3) ·
 `FCTR` factor models (v0.4) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
 reports (v0.7) · `INTL` AI risk briefing (v0.8).
 
@@ -87,10 +105,11 @@ Every model, with formulas, assumptions and limitations, is in **[METHODOLOGY.md
 engine/   Pure Python quant engine. Typed (mypy --strict), framework-free, fully tested
   data/   providers (live → offline fallback, cache), cleaning, FX → EUR, quality gates
   risk/   volatility, beta, VaR/CVaR + backtest, drawdown, rolling, correlation, report
+  portfolio/  buy-and-hold positions, what-if savings plan, XIRR (Newton + bisection)
 api/      FastAPI: pydantic schemas at the boundary, clear 422/503 errors, gzip, CORS
 web/      Next.js + TypeScript + Tailwind terminal UI, ECharts (Apache-2.0) for charts
-  lib/quant/  browser port of the risk maths, cross-checked against the engine at 1e-6
-data/     demo portfolio, bundled offline price snapshot
+  lib/quant/  browser port of the risk and position maths, cross-checked against the engine at 1e-6
+data/     demo portfolio, security classifications, bundled offline price snapshot
 tests/    pytest (engine + api, 98% coverage) · Vitest cross-check · Playwright smoke tests
 ```
 

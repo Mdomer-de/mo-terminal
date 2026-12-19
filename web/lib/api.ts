@@ -6,6 +6,8 @@ import type {
   LookbackYears,
   MonteCarlo,
   Security,
+  WhatIf,
+  WhatIfRequest,
 } from "./types";
 import { trackEngineRequest } from "./engine";
 
@@ -74,6 +76,8 @@ export const api = {
     request<Dataset>("/api/dataset", { method: "POST", body: JSON.stringify(body) }),
   monteCarlo: (body: DatasetRequest & { lookback_years: LookbackYears }) =>
     request<MonteCarlo>("/api/mc", { method: "POST", body: JSON.stringify(body) }),
+  whatIf: (body: WhatIfRequest) =>
+    request<WhatIf>("/api/whatif", { method: "POST", body: JSON.stringify(body) }),
   security: (ticker: string, lookbackYears: number, benchmark: string, betaMethod: BetaMethod) =>
     request<Security>(
       `/api/security/${encodeURIComponent(ticker)}?lookback_years=${lookbackYears}&benchmark=${encodeURIComponent(benchmark)}&beta_method=${betaMethod}`,

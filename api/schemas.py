@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from datetime import date
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from engine.data.portfolio import MAX_HOLDINGS
+from engine.portfolio.whatif import MAX_YEARS
 
 MAX_CSV_BYTES = 100 * 1024
 
@@ -35,6 +37,29 @@ class DatasetRequest(Schema):
 
 class MonteCarloRequest(DatasetRequest):
     lookback_years: LookbackYears = 3
+
+
+class WhatIfRequest(DatasetRequest):
+    """A lump sum and/or monthly savings plan into the portfolio over a past period."""
+
+    start: date = Field(examples=["2019-01-01"])
+    end: date | None = Field(default=None, description="defaults to the latest close")
+    lump_sum_eur: float = Field(default=10_000.0, ge=0, le=1e9)
+    monthly_eur: float = Field(default=0.0, ge=0, le=1e7)
+
+    @model_validator(mode="after")
+    def valid_plan(self) -> Self:
+        today = date.today()
+        end = self.end or today
+        if self.lump_sum_eur == 0 and self.monthly_eur == 0:
+            raise ValueError("Enter a lump sum, a monthly amount, or both.")
+        if end > today:
+            raise ValueError("The end date cannot be in the future.")
+        if self.start >= end:
+            raise ValueError("The start date must be before the end date.")
+        if (end - self.start).days > MAX_YEARS * 366:
+            raise ValueError(f"The period can be at most {MAX_YEARS} years.")
+        return self
 
 
 class RiskRequest(Schema):
@@ -207,6 +232,13 @@ class SecurityOut(Schema):
     issues: list[DataIssueOut]
 
 
+class SecurityInfoOut(Schema):
+    name: str
+    sector: str
+    country: str
+    asset_class: str
+
+
 class LookbackWindowOut(Schema):
     years: int
     start: str  # first price date; returns start the next trading day
@@ -229,6 +261,41 @@ class DatasetOut(Schema):
     dates: list[str]
     prices: dict[str, list[float]]  # holdings and benchmark, EUR
     windows: list[LookbackWindowOut]
+    securities: dict[str, SecurityInfoOut]  # holdings; unknown tickers are "Unclassified"
+
+
+class OutcomeOut(Schema):
+    final_value_eur: float
+    profit_eur: float
+    money_weighted_return: float  # XIRR, annual
+    time_weighted_return: float  # annual
+    max_drawdown: float  # on the time-weighted index
+    worst_month: float
+    worst_month_label: str  # YYYY-MM
+    values: list[float]  # account value per date, EUR
+
+
+class ContributionOut(Schema):
+    ticker: str
+    invested_eur: float
+    value_eur: float
+    profit_eur: float
+
+
+class WhatIfOut(Schema):
+    start: str  # first trading day used (may be later than requested: see issues)
+    end: str
+    benchmark: str
+    lump_sum_eur: float
+    monthly_eur: float
+    instalments: int
+    contributed_eur: float
+    dates: list[str]
+    contributed: list[float]  # cumulative cash paid in, per date
+    portfolio: OutcomeOut
+    benchmark_outcome: OutcomeOut
+    contributions: list[ContributionOut]
+    issues: list[DataIssueOut]
 
 
 class MonteCarloEstimateOut(Schema):

@@ -3,6 +3,37 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.2.5] — 2026-12-19 · V2·P4 (Portfolio page)
+
+No change to any risk-page number: the risk pages keep their constant-weight portfolio.
+
+### Added
+- **Portfolio page** (`/portfolio`; `PORT`, `F7` or the new `TERMINAL | PORTFOLIO` switch):
+  - Buy-and-hold positions: the amount invested (default €1,000,000, editable) is bought at
+    target weights on the first day of the five-year history and held, so weights drift. KPI
+    strip with value, P&L in € and %, today's change, CAGR, the benchmark's CAGR for the same
+    amount and day, and the best and worst holding; basis `since <date> · buy-and-hold`.
+  - Value since inception against the benchmark.
+  - Allocation donut by holding, sector, country, currency or asset class; clicking a slice or
+    legend row filters the holdings table.
+  - Sortable holdings table: shares, EUR price and value, drifted and target weights, drift,
+    P&L, today's move. A row opens the ticker's `DATA` view in the terminal (`/?go=DATA%20SAP.DE`).
+  - What-if simulator: a lump sum and/or a monthly savings plan over up to ten years, the same
+    payments into the benchmark, money-weighted (XIRR) and time-weighted returns, max drawdown
+    and worst month on the time-weighted index, and profit by holding.
+- Engine: `engine/portfolio/` with buy-and-hold positions, the savings-plan simulator and XIRR
+  (Newton's method with a bisection fallback, checked against the published spreadsheet example).
+- API: `POST /api/whatif` (ten-year cap, at most 50 holdings, cached by input hash, portfolios
+  never logged). `POST /api/dataset` now carries each holding's name, sector, country and asset
+  class from the new `data/securities.csv`; unknown tickers are "Unclassified".
+- Browser port of the positions maths, cross-checked against the engine to 1e-6 on every field.
+- A fifth chart colour (orange), validated for colour-blind separation, for the allocation donut.
+
+### Changed
+- The holdings editor (`PF`) moved to the Portfolio page and gained "Invested at inception";
+  `PF` now opens it there.
+- Its help text no longer names a third-party data vendor.
+
 ## [0.2.4] — 2026-12-19 · V2·P6 (design pass)
 
 No change to any risk number. Mo moved the design pass ahead of the Portfolio page, so the

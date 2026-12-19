@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PageSwitch, SiteFooter } from "@/components/Chrome";
 import { CommandBar, type CommandBarHandle } from "@/components/CommandBar";
 import { CommandPalette, type PaletteAction } from "@/components/CommandPalette";
 import { FunctionTabs } from "@/components/FunctionTabs";
 import { Panel } from "@/components/Panel";
 import { StatusBar } from "@/components/StatusBar";
 import { BETA_METHODS } from "@/components/ui";
-import { FUNCTION_MAP, TABS, type PanelCommand } from "@/lib/commands";
+import { FUNCTION_MAP, GO_PARAM, pageFor, parseCommand, TABS, type PanelCommand } from "@/lib/commands";
 import { back, current, DEFAULT_LAYOUT, LAYOUT_KEY, LAYOUTS, move, nextPanel, parseLayout, show, type LayoutState } from "@/lib/layout";
-import { LOOKBACKS, PortfolioProvider, useHolidays, usePortfolio, useRiskReport } from "@/lib/store";
-import { AUTHOR, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
+import { LOOKBACKS, useHolidays, usePortfolio, useRiskReport } from "@/lib/store";
 import { WorkspaceContext, type WorkspaceLinks } from "@/lib/workspace";
 
 const VERSION = process.env.NEXT_PUBLIC_APP_VERSION;
@@ -65,6 +66,22 @@ function Clock() {
   );
 }
 
+/** Runs the command of a link such as /?go=DATA%20SAP.DE (from the Portfolio page) once the
+ *  saved layout is back, then tidies the address so a reload does not run it again. Running
+ *  it twice is harmless: showing the current command again changes nothing. */
+function LinkedCommand({ onCommand }: { onCommand: (cmd: PanelCommand) => void }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const go = params.get(GO_PARAM);
+  useEffect(() => {
+    if (!go) return;
+    const parsed = parseCommand(go);
+    if (parsed.ok && !pageFor(parsed.command)) onCommand(parsed.command);
+    router.replace("/", { scroll: false });
+  }, [go, onCommand, router]);
+  return null;
+}
+
 function Workspace() {
   const { settings, update, loadError, resetToDemo } = usePortfolio();
   const [layout, setLayout] = useState<LayoutState>(DEFAULT_LAYOUT);
@@ -110,7 +127,16 @@ function Workspace() {
   const first = shown === size ? 0 : shown === 1 ? active : active - (active % 2);
   const visible = maximised !== null ? [maximised] : Array.from({ length: shown }, (_, i) => first + i);
 
-  const run = useCallback((cmd: PanelCommand) => setLayout((s) => show(s, s.active, cmd)), []);
+  const router = useRouter();
+  const run = useCallback(
+    (cmd: PanelCommand) => {
+      const page = pageFor(cmd);
+      if (page) router.push(page);
+      else setLayout((s) => show(s, s.active, cmd));
+    },
+    [router],
+  );
+
   const setActive = useCallback((i: number) => setLayout((s) => (s.active === i ? s : { ...s, active: i })), []);
   const cycleLayout = useCallback(() => {
     setMaximised(null);
@@ -122,14 +148,17 @@ function Workspace() {
 
   /** A tab keeps the active panel's ticker when the new function accepts one. */
   const selectTab = useCallback(
-    (code: string) =>
+    (code: string) => {
+      const page = pageFor({ code });
+      if (page) return router.push(page);
       setLayout((s) => {
         const ticker = current(s, s.active).ticker;
         const fn = FUNCTION_MAP.get(code);
         const keep = ticker && fn?.available && fn.acceptsTicker && !fn.pair;
         return show(s, s.active, keep ? { code, ticker } : { code });
-      }),
-    [],
+      });
+    },
+    [router],
   );
 
   const links = useMemo<WorkspaceLinks>(
@@ -215,7 +244,7 @@ function Workspace() {
       <div className="flex h-full flex-col">
         <header className="flex h-8 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-b border-line bg-bg px-3">
           <span className="num shrink-0 font-semibold tracking-wider text-fg">M-O</span>
-          <span className="text-muted">Terminal</span>
+          <PageSwitch />
           <span className="hidden text-dim lg:inline">Portfolio risk and analytics</span>
           {settings && (
             <span className="num hidden text-dim xl:inline">
@@ -280,28 +309,17 @@ function Workspace() {
           </main>
         )}
         <StatusBar report={portfolioReport.status === "ready" ? portfolioReport.data : null} holidays={holidays} />
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-t border-line bg-bg px-3 py-1 text-2xs text-dim">
-          <span>Educational tool. Not investment advice.</span>
-          <span>
-            Built by {AUTHOR} · Built with Claude Code ·{" "}
-            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg">
-              GitHub
-            </a>{" "}
-            ·{" "}
-            <a href={METHODOLOGY_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg">
-              Methodology
-            </a>
-          </span>
-        </footer>
+        <SiteFooter />
+        {restored && (
+          <Suspense fallback={null}>
+            <LinkedCommand onCommand={run} />
+          </Suspense>
+        )}
       </div>
     </WorkspaceContext.Provider>
   );
 }
 
 export function Terminal() {
-  return (
-    <PortfolioProvider>
-      <Workspace />
-    </PortfolioProvider>
-  );
+  return <Workspace />;
 }

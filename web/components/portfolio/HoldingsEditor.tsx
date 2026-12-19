@@ -14,8 +14,8 @@ const MAX_CSV_BYTES = 100 * 1024;
 const input =
   "w-full border border-line bg-bg px-1.5 py-0.5 text-fg outline-none focus:border-amber";
 
-/** Draft editor: changes apply only on APPLY, so every panel recomputes once. */
-export function PortfolioView() {
+/** Draft editor: changes apply only on APPLY, so every view recomputes once. */
+export function HoldingsEditor() {
   const { settings, update, resetToDemo } = usePortfolio();
   if (!settings) return <div className="p-3 text-muted">Loading portfolio…</div>;
   return (
@@ -36,7 +36,7 @@ function PortfolioEditor({
   onReset,
 }: {
   initial: Holding[];
-  initialSettings: { lookbackYears: LookbackYears; benchmark: string; notionalEur: number; riskFreeAnnual: number };
+  initialSettings: { lookbackYears: LookbackYears; benchmark: string; notionalEur: number; riskFreeAnnual: number; investedEur: number };
   onApply: ReturnType<typeof usePortfolio>["update"];
   onReset: () => Promise<void>;
 }) {
@@ -45,6 +45,7 @@ function PortfolioEditor({
   const [benchmark, setBenchmark] = useState(initialSettings.benchmark);
   const [notional, setNotional] = useState(String(initialSettings.notionalEur));
   const [rf, setRf] = useState((initialSettings.riskFreeAnnual * 100).toFixed(2));
+  const [invested, setInvested] = useState(String(initialSettings.investedEur));
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -58,12 +59,15 @@ function PortfolioEditor({
     if (holdings.length === 0) return setMessage({ kind: "err", text: "Add at least one holding with a positive weight." });
     if (holdings.length > MAX_HOLDINGS) return setMessage({ kind: "err", text: `At most ${MAX_HOLDINGS} holdings per portfolio.` });
     if (!(n > 0)) return setMessage({ kind: "err", text: "Notional must be a positive number." });
+    const inv = Number(invested);
+    if (!(inv > 0) || inv > 1e12) return setMessage({ kind: "err", text: "Amount invested must be a positive number up to €1 trillion." });
     onApply({
       holdings,
       lookbackYears: lookback,
       benchmark: benchmark.trim().toUpperCase() || "IWDA.AS",
       notionalEur: n,
       riskFreeAnnual: (Number(rf) || 0) / 100,
+      investedEur: inv,
     });
   };
 
@@ -84,8 +88,8 @@ function PortfolioEditor({
   };
 
   return (
-    <div className="flex h-full flex-col overflow-auto">
-      <SectionTitle right={`${rows.length} rows · total ${total.toFixed(2)}% (normalised on apply)`}>Holdings</SectionTitle>
+    <div className="flex h-full max-w-5xl flex-col overflow-auto">
+      <SectionTitle right={`${rows.length} rows · total ${total.toFixed(2)}% (normalised on apply)`}>Edit holdings</SectionTitle>
       <div className="grid grid-cols-[1fr_96px_28px] gap-x-2 gap-y-1 p-2">
         <div className="text-2xs text-muted">Ticker</div>
         <div className="text-right text-2xs text-muted">Weight %</div>
@@ -119,7 +123,7 @@ function PortfolioEditor({
         <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={onUpload} />
       </div>
       <SectionTitle>Analysis settings</SectionTitle>
-      <div className="grid grid-cols-2 gap-2 p-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 p-2 sm:grid-cols-5">
         <label className="flex flex-col gap-1">
           <span className="text-2xs text-muted">Lookback</span>
           <select className={input} value={lookback} onChange={(e) => setLookback(toLookback(Number(e.target.value)))}>
@@ -133,12 +137,16 @@ function PortfolioEditor({
           <input className={input} value={benchmark} onChange={(e) => setBenchmark(e.target.value.toUpperCase())} />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-2xs text-muted">Notional (EUR)</span>
+          <span className="text-2xs text-muted">Risk notional (EUR)</span>
           <input className={`${input} text-right`} inputMode="numeric" value={notional} onChange={(e) => setNotional(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-2xs text-muted">Risk-free % p.a.</span>
           <input className={`${input} text-right`} inputMode="decimal" value={rf} onChange={(e) => setRf(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-2xs text-muted">Invested at inception (EUR)</span>
+          <input className={`${input} text-right`} inputMode="numeric" value={invested} onChange={(e) => setInvested(e.target.value)} />
         </label>
       </div>
       <div className="flex items-center gap-3 px-2 pb-2">
@@ -148,8 +156,8 @@ function PortfolioEditor({
         {message && <span className={message.kind === "ok" ? "text-fg" : "text-down"}>{message.text}</span>}
       </div>
       <div className="px-2 pb-2 text-2xs text-dim">
-        CSV format: <span className="text-muted">ticker,weight</span> — weights as fractions or percentages. Yahoo-style tickers
-        (SAP.DE, AAPL, IWDA.AS). Current weights: {initial.map((h) => `${h.ticker} ${pct(h.weight, 0)}`).join(" · ")}
+        CSV format: <span className="text-muted">ticker,weight</span> — weights as fractions or percentages. Tickers with their exchange
+        suffix (SAP.DE, AAPL, IWDA.AS). Current weights: {initial.map((h) => `${h.ticker} ${pct(h.weight, 0)}`).join(" · ")}
       </div>
     </div>
   );

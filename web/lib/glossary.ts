@@ -38,7 +38,13 @@ export type Term =
   | "basis"
   | "pairCorrelation"
   | "pairBeta"
-  | "rSquared";
+  | "rSquared"
+  | "portfolioBasis"
+  | "cagr"
+  | "drift"
+  | "xirr"
+  | "twr"
+  | "worstMonth";
 
 export function define(term: Term, c: GlossaryContext): string {
   const window = `${c.lookbackYears}-year lookback`;
@@ -78,7 +84,19 @@ export function define(term: Term, c: GlossaryContext): string {
     case "kupiec":
       return "Kupiec test: are VaR breaches as frequent as the confidence level implies? p < 0.05 = model rejected.";
     case "basis":
-      return "Risk pages: constant target weights (rebalanced daily) on a €1M-style notional. The Portfolio page (v0.2.5) uses buy-and-hold instead.";
+      return "Risk pages: constant target weights (rebalanced daily) on a €1M-style notional. The Portfolio page uses buy-and-hold instead.";
+    case "portfolioBasis":
+      return "Bought once at target weights on the first date of the five-year history, then held: no rebalancing, so weights drift. Dividends are reinvested (adjusted prices).";
+    case "cagr":
+      return "Compound annual growth rate since inception: the constant yearly return that turns the amount invested into today's value (actual days / 365).";
+    case "drift":
+      return "Today's weight minus the target weight, in percentage points: how far buy-and-hold has moved the holding from where it started.";
+    case "xirr":
+      return "Money-weighted return (XIRR): the yearly rate that makes the value of every payment in equal the final value. It rewards good timing of the savings plan.";
+    case "twr":
+      return "Time-weighted return: the portfolio's own growth with every payment stripped out, so it ignores how much was invested and when.";
+    case "worstMonth":
+      return "Worst calendar month on the time-weighted index, so a payment in that month cannot hide the loss.";
     case "pairCorrelation":
       return `Correlation of the two holdings' daily EUR returns over the ${window}.`;
     case "pairBeta":

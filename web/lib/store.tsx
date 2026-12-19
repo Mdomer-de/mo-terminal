@@ -12,6 +12,7 @@ import {
 } from "react";
 import { api, ApiError } from "./api";
 import { anyMarketOpen } from "./marketClock";
+import { buildPositions, type PortfolioPositions } from "./quant/positions";
 import { buildRiskReport } from "./quant/report";
 import { isDemoPortfolio, isStale, loadSnapshot } from "./snapshot";
 import type {
@@ -24,6 +25,8 @@ import type {
   RiskReport,
   Security,
   Snapshot,
+  WhatIf,
+  WhatIfRequest,
 } from "./types";
 
 // ---------------------------------------------------------------------------------------
@@ -37,6 +40,8 @@ export interface PortfolioSettings {
   notionalEur: number;
   riskFreeAnnual: number;
   betaMethod: BetaMethod;
+  /** Portfolio page: EUR bought at target weights on the first date of the five-year history. */
+  investedEur: number;
 }
 
 const STORAGE_KEY = "mo-terminal.portfolio.v1";
@@ -52,6 +57,7 @@ const DEFAULTS: Omit<PortfolioSettings, "holdings"> = {
   notionalEur: 1_000_000,
   riskFreeAnnual: 0,
   betaMethod: "weekly",
+  investedEur: 1_000_000,
 };
 
 interface PortfolioContextValue {
@@ -376,4 +382,40 @@ export function useSecurity(ticker: string): Resource<Security> {
       settings?.betaMethod ?? DEFAULTS.betaMethod,
     ),
   );
+}
+
+// ---------------------------------------------------------------------------------------
+// Portfolio page: buy-and-hold positions (browser) and the what-if simulator (engine)
+// ---------------------------------------------------------------------------------------
+
+export interface PortfolioState {
+  dataset: Dataset;
+  positions: PortfolioPositions;
+}
+
+const positionsCache = new WeakMap<Dataset, Map<number, PortfolioPositions>>();
+
+/** Positions bought at inception with `settings.investedEur`, valued on the latest close. */
+export function usePositions(): Resource<PortfolioState> {
+  const { settings } = usePortfolio();
+  const dataset = useSource().dataset;
+  return useMemo<Resource<PortfolioState>>(() => {
+    if (dataset.status !== "ready" || !settings) return dataset.status === "error" ? dataset : { status: "loading" };
+    try {
+      let byAmount = positionsCache.get(dataset.data);
+      if (!byAmount) positionsCache.set(dataset.data, (byAmount = new Map()));
+      let positions = byAmount.get(settings.investedEur);
+      if (!positions) byAmount.set(settings.investedEur, (positions = buildPositions(dataset.data, settings.investedEur)));
+      return { status: "ready", data: { dataset: dataset.data, positions } };
+    } catch (e) {
+      return { status: "error", error: e instanceof Error ? e.message : "Could not value the portfolio", retry: () => {} };
+    }
+  }, [dataset, settings]);
+}
+
+/** What-if simulation on the engine (up to ten years of data); null until the plan is run. */
+export function useWhatIf(body: WhatIfRequest | null): Resource<WhatIf> | null {
+  const key = body ? `whatif:${JSON.stringify(body)}` : null;
+  const resource = useResource(key, () => api.whatIf(body as WhatIfRequest));
+  return body ? resource : null;
 }

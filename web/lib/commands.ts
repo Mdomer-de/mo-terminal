@@ -7,7 +7,16 @@ export interface FunctionCode {
   acceptsTicker: boolean;
   /** Needs two tickers, e.g. PAIR SAP.DE SIE.DE. */
   pair?: boolean;
+  /** Opens a page of its own instead of a panel view. */
+  page?: string;
 }
+
+/** The page a command opens, if it is not a panel view. */
+export const pageFor = (c: PanelCommand): string | undefined => FUNCTION_MAP.get(c.code)?.page;
+
+/** Query parameter that runs a command when the terminal opens, e.g. /?go=DATA%20SAP.DE. */
+export const GO_PARAM = "go";
+export const terminalLink = (c: PanelCommand) => `/?${GO_PARAM}=${encodeURIComponent(commandText(c))}`;
 
 export const FUNCTIONS: FunctionCode[] = [
   { code: "RISK", title: "Risk Overview", description: "KPI strip, performance vs. benchmark, holdings risk", version: "v0.1", available: true, acceptsTicker: true },
@@ -17,10 +26,10 @@ export const FUNCTIONS: FunctionCode[] = [
   { code: "CORR", title: "Correlation", description: "Correlation heatmap and diversification", version: "v0.1", available: true, acceptsTicker: false },
   { code: "PAIR", title: "Pair Analysis", description: "Two holdings: rolling correlation and return scatter with a fitted line", version: "v0.2.3", available: true, acceptsTicker: true, pair: true },
   { code: "DATA", title: "Market Data", description: "Holdings data & quality; with a ticker: price history in local ccy and EUR", version: "v0.1", available: true, acceptsTicker: true },
-  { code: "PF", title: "Portfolio", description: "Edit holdings, upload CSV, set lookback, benchmark, notional", version: "v0.1", available: true, acceptsTicker: false },
+  { code: "PF", title: "Holdings Editor", description: "Edit holdings, upload CSV, set lookback, benchmark, notional (on the Portfolio page)", version: "v0.1", available: true, acceptsTicker: false, page: "/portfolio#holdings" },
   { code: "HELP", title: "Help", description: "All function codes and keyboard shortcuts", version: "v0.1", available: true, acceptsTicker: false },
   { code: "ABOUT", title: "About", description: "Who built M-O Terminal, source code, methodology, license", version: "v0.1", available: true, acceptsTicker: false },
-  { code: "PORT", title: "Portfolio", description: "Allocation, P&L, what-if simulator with Sparplan", version: "v0.2.5", available: false, acceptsTicker: false },
+  { code: "PORT", title: "Portfolio", description: "Positions, P&L, allocation and the what-if savings-plan simulator", version: "v0.2.5", available: true, acceptsTicker: false, page: "/portfolio" },
   { code: "STRS", title: "Stress Testing", description: "Historical replays & custom shocks", version: "v0.3", available: false, acceptsTicker: true },
   { code: "FCTR", title: "Factor Models", description: "Fama-French 5 + momentum, risk decomposition", version: "v0.4", available: false, acceptsTicker: true },
   { code: "OPT", title: "Portfolio Construction", description: "Min-variance, max-Sharpe, risk parity, Black-Litterman", version: "v0.5", available: false, acceptsTicker: false },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BarChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts";
+import { BarChart, HeatmapChart, LineChart, PieChart, ScatterChart } from "echarts/charts";
 import {
   DataZoomComponent,
   GridComponent,
@@ -19,6 +19,7 @@ registerCharts([
   BarChart,
   HeatmapChart,
   ScatterChart,
+  PieChart,
   GridComponent,
   TooltipComponent,
   LegendComponent,
@@ -33,13 +34,13 @@ registerCharts([
  * Chart colours, matching the tokens in app/globals.css.
  * - The subject (portfolio or security) is drawn in ink, the benchmark in grey, dashed.
  * - Other series take `series` slots in this fixed order (checked for colour-blind
- *   separation on the panel colour): blue, magenta, violet, aqua.
+ *   separation on the panel colour): blue, magenta, violet, aqua, orange.
  * - Red is for losses only; amber only marks the selected item.
  */
 export const CHART = {
   ink: "#e6e8eb",
   benchmark: "#9aa1ab",
-  series: ["#338ced", "#e24d8b", "#9887ef", "#00a888"] as const,
+  series: ["#338ced", "#e24d8b", "#9887ef", "#00a888", "#d9782d"] as const,
   amber: "#ffb000",
   fg: "#e6e8eb",
   muted: "#9aa1ab",

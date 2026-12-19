@@ -116,6 +116,13 @@ def monte_carlo(body: schemas.MonteCarloRequest, service: Service) -> schemas.Mo
     return service.monte_carlo(body)
 
 
+@app.post("/api/whatif", response_model=schemas.WhatIfOut, responses=ERRORS)
+def what_if(body: schemas.WhatIfRequest, service: Service) -> schemas.WhatIfOut:
+    """Lump sum and/or monthly savings plan into the portfolio vs the benchmark (up to 10 years),
+    cached by input hash."""
+    return service.whatif(body)
+
+
 @app.get("/api/security/{ticker}", response_model=schemas.SecurityOut, responses=ERRORS)
 def security(
     ticker: str,

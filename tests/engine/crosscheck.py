@@ -6,6 +6,8 @@ engine, this module writes ``tests/fixtures/crosscheck.json`` with:
 - ``dataset``: the five-year demo dataset exactly as ``POST /api/dataset`` serves it, built
   from the frozen price fixture. The TypeScript report built from it must reproduce the
   golden reports in ``regression_v01.json`` (also produced by the engine) to 1e-6.
+- ``positions``: buy-and-hold positions for EUR 1,000,000 invested at the dataset's first
+  date, from ``engine.portfolio.build_positions``. The TypeScript port must match to 1e-6.
 - ``primitives``: reference values from numpy/scipy for the statistical building blocks
   (normal quantile and CDF, chi-square tail, binomial CDF, quantiles, moments, histogram).
 
@@ -23,10 +25,12 @@ import numpy as np
 from scipy import stats
 
 from api.service import dataset_out
+from engine.portfolio import build_positions
 from tests.engine.regression import FIXTURES, frozen_dataset
 
 CROSSCHECK_PATH = FIXTURES / "crosscheck.json"
 FIXED_AS_OF = "2026-11-30T22:15:00+00:00"  # wall-clock stamp replaced so the file is stable
+INVESTED_EUR = 1_000_000.0
 
 NORM_PPF_P = [1e-10, 1e-4, 0.001, 0.01, 0.025, 0.05, 0.1, 0.3, 0.5, 0.7, 0.95, 0.99, 0.999]
 NORM_CDF_X = [-7.5, -5, -3, -2.326, -1.645, -1, -0.5, 0, 0.5, 1, 1.645, 2.326, 3, 5, 7.5]
@@ -63,10 +67,33 @@ def primitives() -> dict[str, Any]:
     }
 
 
+def positions() -> dict[str, Any]:
+    m = frozen_dataset().market
+    p = build_positions(m.prices, m.weights, m.currencies, INVESTED_EUR)
+    return {
+        "inception": p.inception.isoformat(),
+        "as_of": p.as_of.isoformat(),
+        "invested_eur": p.invested_eur,
+        "value_eur": p.value_eur,
+        "pnl_eur": p.pnl_eur,
+        "pnl_pct": p.pnl_pct,
+        "day_change_eur": p.day_change_eur,
+        "day_change_pct": p.day_change_pct,
+        "cagr": p.cagr,
+        "best": p.best.ticker,
+        "worst": p.worst.ticker,
+        "positions": [
+            {f: getattr(pos, f) for f in pos.__dataclass_fields__} for pos in p.positions
+        ],
+        "history_last": float(p.history.iloc[-1]),
+        "history_min": float(p.history.min()),
+    }
+
+
 def crosscheck_payload() -> dict[str, Any]:
     dataset = dataset_out(frozen_dataset()).model_dump(mode="json")
     dataset["as_of"] = FIXED_AS_OF
-    return {"dataset": dataset, "primitives": primitives()}
+    return {"dataset": dataset, "positions": positions(), "primitives": primitives()}
 
 
 def render(payload: dict[str, Any]) -> str:

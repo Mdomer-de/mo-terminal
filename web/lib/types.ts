@@ -138,6 +138,14 @@ export interface LookbackWindow {
   issues: DataIssue[];
 }
 
+/** Name and classification of a holding; tickers outside the curated table are "Unclassified". */
+export interface SecurityInfo {
+  name: string;
+  sector: string;
+  country: string;
+  asset_class: string;
+}
+
 /** Clean EUR closes over five years (POST /api/dataset): the browser computes the rest. */
 export interface Dataset {
   as_of: string;
@@ -152,6 +160,44 @@ export interface Dataset {
   dates: string[];
   prices: Record<string, number[]>;
   windows: LookbackWindow[];
+  /** Absent in snapshots built before v0.2.5: holdings then show as "Unclassified". */
+  securities?: Record<string, SecurityInfo>;
+}
+
+/** One investment path of the what-if simulator (the portfolio or the benchmark). */
+export interface WhatIfOutcome {
+  final_value_eur: number;
+  profit_eur: number;
+  money_weighted_return: number;
+  time_weighted_return: number;
+  max_drawdown: number;
+  worst_month: number;
+  worst_month_label: string;
+  values: number[];
+}
+
+export interface WhatIfRequest extends DatasetRequest {
+  start: string;
+  end?: string | null;
+  lump_sum_eur: number;
+  monthly_eur: number;
+}
+
+/** Lump sum and/or monthly savings plan, simulated on the engine (POST /api/whatif). */
+export interface WhatIf {
+  start: string;
+  end: string;
+  benchmark: string;
+  lump_sum_eur: number;
+  monthly_eur: number;
+  instalments: number;
+  contributed_eur: number;
+  dates: string[];
+  contributed: number[];
+  portfolio: WhatIfOutcome;
+  benchmark_outcome: WhatIfOutcome;
+  contributions: { ticker: string; invested_eur: number; value_eur: number; profit_eur: number }[];
+  issues: DataIssue[];
 }
 
 export interface MonteCarloEstimate {

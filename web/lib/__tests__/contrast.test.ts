@@ -45,6 +45,6 @@ describe("design tokens", () => {
       });
 
   it("chart series stay distinguishable from the panel (3:1 for graphics)", () => {
-    for (const s of ["series-1", "series-2", "series-3", "series-4"]) expect(contrast(t[s], t.panel), s).toBeGreaterThanOrEqual(3);
+    for (const s of ["series-1", "series-2", "series-3", "series-4", "series-5"]) expect(contrast(t[s], t.panel), s).toBeGreaterThanOrEqual(3);
   });
 });

@@ -1,0 +1,65 @@
+ticker,name,sector,country,asset_class
+SAP.DE,SAP,Information Technology,Germany,Equity
+SIE.DE,Siemens,Industrials,Germany,Equity
+ALV.DE,Allianz,Financials,Germany,Equity
+DTE.DE,Deutsche Telekom,Communication Services,Germany,Equity
+MUV2.DE,Munich Re,Financials,Germany,Equity
+BAS.DE,BASF,Materials,Germany,Equity
+BMW.DE,BMW,Consumer Discretionary,Germany,Equity
+MBG.DE,Mercedes-Benz Group,Consumer Discretionary,Germany,Equity
+VOW3.DE,Volkswagen (pref.),Consumer Discretionary,Germany,Equity
+BAYN.DE,Bayer,Health Care,Germany,Equity
+DBK.DE,Deutsche Bank,Financials,Germany,Equity
+DB1.DE,Deutsche Boerse,Financials,Germany,Equity
+ADS.DE,Adidas,Consumer Discretionary,Germany,Equity
+IFX.DE,Infineon Technologies,Information Technology,Germany,Equity
+AIR.DE,Airbus,Industrials,France,Equity
+RWE.DE,RWE,Utilities,Germany,Equity
+EOAN.DE,E.ON,Utilities,Germany,Equity
+HEN3.DE,Henkel (pref.),Consumer Staples,Germany,Equity
+DHL.DE,DHL Group,Industrials,Germany,Equity
+RHM.DE,Rheinmetall,Industrials,Germany,Equity
+ASML.AS,ASML Holding,Information Technology,Netherlands,Equity
+MC.PA,LVMH,Consumer Discretionary,France,Equity
+OR.PA,L'Oreal,Consumer Staples,France,Equity
+TTE.PA,TotalEnergies,Energy,France,Equity
+SAN.PA,Sanofi,Health Care,France,Equity
+NESN.SW,Nestle,Consumer Staples,Switzerland,Equity
+NOVN.SW,Novartis,Health Care,Switzerland,Equity
+ROG.SW,Roche,Health Care,Switzerland,Equity
+SHEL.L,Shell,Energy,United Kingdom,Equity
+AZN.L,AstraZeneca,Health Care,United Kingdom,Equity
+HSBA.L,HSBC Holdings,Financials,United Kingdom,Equity
+AAPL,Apple,Information Technology,United States,Equity
+MSFT,Microsoft,Information Technology,United States,Equity
+NVDA,NVIDIA,Information Technology,United States,Equity
+AVGO,Broadcom,Information Technology,United States,Equity
+AMD,Advanced Micro Devices,Information Technology,United States,Equity
+INTC,Intel,Information Technology,United States,Equity
+ORCL,Oracle,Information Technology,United States,Equity
+ADBE,Adobe,Information Technology,United States,Equity
+CRM,Salesforce,Information Technology,United States,Equity
+AMZN,Amazon.com,Consumer Discretionary,United States,Equity
+TSLA,Tesla,Consumer Discretionary,United States,Equity
+GOOGL,Alphabet (A),Communication Services,United States,Equity
+META,Meta Platforms,Communication Services,United States,Equity
+NFLX,Netflix,Communication Services,United States,Equity
+JPM,JPMorgan Chase,Financials,United States,Equity
+BRK-B,Berkshire Hathaway (B),Financials,United States,Equity
+V,Visa,Financials,United States,Equity
+MA,Mastercard,Financials,United States,Equity
+JNJ,Johnson & Johnson,Health Care,United States,Equity
+LLY,Eli Lilly,Health Care,United States,Equity
+UNH,UnitedHealth Group,Health Care,United States,Equity
+PG,Procter & Gamble,Consumer Staples,United States,Equity
+KO,Coca-Cola,Consumer Staples,United States,Equity
+PEP,PepsiCo,Consumer Staples,United States,Equity
+XOM,Exxon Mobil,Energy,United States,Equity
+SPY,US large-cap index ETF,Diversified,United States,Equity ETF
+QQQ,US tech-heavy index ETF,Diversified,United States,Equity ETF
+EXS1.DE,German large-cap index ETF,Diversified,Germany,Equity ETF
+IWDA.AS,World developed-markets equity ETF,Diversified,Global,Equity ETF
+AGG,US aggregate bond ETF,Fixed Income,United States,Bond ETF
+IEF,US Treasury 7-10 year ETF,Fixed Income,United States,Bond ETF
+TLT,US Treasury 20+ year ETF,Fixed Income,United States,Bond ETF
+GLD,Gold ETF,Commodities,Global,Commodity ETF

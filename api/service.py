@@ -27,6 +27,9 @@ from engine.data.calendar import EXCHANGES, session_status
 from engine.data.dataset import MarketDataset, build_dataset, window_start
 from engine.data.market import MarketData
 from engine.data.providers import CachingProvider, PriceProvider
+from engine.data.securities import classify_all
+from engine.portfolio import whatif
+from engine.portfolio.whatif import Outcome
 from engine.risk import RiskSettings, build_risk_report
 from engine.risk import market_sensitivity as ms
 from engine.risk import performance as perf
@@ -37,6 +40,7 @@ from engine.risk.volatility import annualized_volatility
 DATA_MODE_ENV = "MO_DATA_MODE"  # "live" (default: live with snapshot fallback) or "snapshot"
 CACHE_TTL_SECONDS = 900.0  # matches the price cache: live data is at most 15 minutes old
 CACHE_ENTRIES = 64
+LATE_START_DAYS = 7  # report a simulation that starts more than a week after the requested date
 
 
 class TtlCache[K, V]:
@@ -103,6 +107,62 @@ def dataset_out(ds: MarketDataset) -> schemas.DatasetOut:
             )
             for w in ds.windows.values()
         ],
+        securities={
+            t: schemas.SecurityInfoOut.model_validate(info)
+            for t, info in classify_all(tickers).items()
+        },
+    )
+
+
+def _outcome_out(o: Outcome) -> schemas.OutcomeOut:
+    return schemas.OutcomeOut(
+        final_value_eur=o.final_value_eur,
+        profit_eur=o.profit_eur,
+        money_weighted_return=o.money_weighted_return,
+        time_weighted_return=o.time_weighted_return,
+        max_drawdown=o.max_drawdown,
+        worst_month=o.worst_month,
+        worst_month_label=o.worst_month_label,
+        values=[round(float(v), 2) for v in o.history],
+    )
+
+
+def whatif_out(md: MarketData, request: schemas.WhatIfRequest) -> schemas.WhatIfOut:
+    """Run the savings-plan simulation on cleaned EUR prices and serialise it."""
+    r = whatif.simulate(
+        md.prices, md.benchmark_prices, md.weights, request.lump_sum_eur, request.monthly_eur
+    )
+    issues = [schemas.DataIssueOut.model_validate(i) for i in md.issues]
+    if (r.start - request.start).days > LATE_START_DAYS:
+        issues.append(
+            schemas.DataIssueOut(
+                ticker="PORTFOLIO",
+                severity="warning",
+                message=f"prices for every holding start {r.start}; the plan starts there",
+            )
+        )
+    return schemas.WhatIfOut(
+        start=r.start.isoformat(),
+        end=r.end.isoformat(),
+        benchmark=md.benchmark,
+        lump_sum_eur=r.lump_sum_eur,
+        monthly_eur=r.monthly_eur,
+        instalments=r.instalments,
+        contributed_eur=r.contributed_eur,
+        dates=[_iso(pd.Timestamp(d)) for d in r.contributed.index],
+        contributed=[round(float(v), 2) for v in r.contributed],
+        portfolio=_outcome_out(r.portfolio),
+        benchmark_outcome=_outcome_out(r.benchmark),
+        contributions=[
+            schemas.ContributionOut(
+                ticker=c.ticker,
+                invested_eur=c.invested_eur,
+                value_eur=c.value_eur,
+                profit_eur=c.profit_eur,
+            )
+            for c in r.contributions
+        ],
+        issues=issues,
     )
 
 
@@ -134,6 +194,7 @@ class TerminalService:
         self.data_mode = data_mode
         self._datasets: TtlCache[str, MarketDataset] = TtlCache()
         self._monte_carlo: TtlCache[str, schemas.MonteCarloOut] = TtlCache()
+        self._whatif: TtlCache[str, schemas.WhatIfOut] = TtlCache()
 
     def _dataset(self, holdings: list[schemas.HoldingIn], benchmark: str) -> MarketDataset:
         """The canonical five-year dataset for a portfolio, cached and shared by all endpoints."""
@@ -171,6 +232,21 @@ class TerminalService:
             return monte_carlo_out(ds.lookback(request.lookback_years), request.lookback_years)
 
         return self._monte_carlo.get_or_compute(key, compute)
+
+    def whatif(self, request: schemas.WhatIfRequest) -> schemas.WhatIfOut:
+        """What-if savings plan over up to ten years, cached by a hash of its inputs."""
+        end = request.end or date.today()
+        payload = request.model_dump(mode="json")
+        key = request_hash({**payload, "end": end.isoformat(), "today": date.today().isoformat()})
+
+        def compute() -> schemas.WhatIfOut:
+            portfolio = Portfolio.from_weights({h.ticker: h.weight for h in request.holdings})
+            md = build_market_data(
+                portfolio, self.provider, request.start, end, request.benchmark.upper()
+            )
+            return whatif_out(md, request)
+
+        return self._whatif.get_or_compute(key, compute)
 
     def security(
         self,

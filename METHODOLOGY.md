@@ -47,6 +47,7 @@ were bridged), so they are recorded per lookback. A regression test proves that 
 |---|---|
 | Every metric in sections 2–8 except Monte Carlo VaR | Data download, cleaning and FX (`POST /api/dataset`) |
 | Recomputed on every toggle with no network request | Monte Carlo VaR/CVaR, 50,000 scenarios (`POST /api/mc`), cached by a SHA-256 hash of its inputs |
+| Buy-and-hold positions, P&L and allocation (§9) | What-if savings-plan simulator, up to ten years (`POST /api/whatif`), cached the same way |
 
 The browser downloads the five-year dataset once per portfolio, then recomputes the report for
 any lookback, beta method, notional or risk-free rate locally (about 3–40 ms).
@@ -54,7 +55,8 @@ any lookback, beta method, notional or risk-free rate locally (about 3–40 ms).
 **The Python engine stays the reference.** The TypeScript code is a line-by-line port. A
 cross-check test feeds it the same frozen dataset and requires every output to match the
 engine's golden reports (all KPIs, VaR rows, backtests, holdings, correlations, drawdown,
-histogram and every time series, for 1Y/3Y/5Y × daily/weekly/Dimson). The statistical building
+histogram and every time series, for 1Y/3Y/5Y × daily/weekly/Dimson), and every field of the
+buy-and-hold positions (§9). The statistical building
 blocks (normal quantile and CDF, chi-square tail, binomial CDF, quantiles, moments, histogram)
 are also checked against numpy/scipy reference values.
 
@@ -291,6 +293,79 @@ and 63 days is a short window (standard error of ρ ≈ 0.12 when ρ ≈ 0).
 - The risk-free rate defaults to 0% and can be set in `PF`. A live €STR feed from the ECB is
   planned.
 
+## 9. Portfolio monitoring (`engine/portfolio/`, code `PORT`, v0.2.5)
+
+The Portfolio page answers a different question from the risk pages: *what would an investor who
+bought this portfolio once own today?*
+
+### Buy-and-hold positions (`positions.py`, browser port `web/lib/quant/positions.ts`)
+
+- **Inception** is the first date of the five-year price history. On that day the amount invested
+  (default €1,000,000, editable under *Edit holdings*) is split at the target weights `w_i` and
+  turned into fractional shares at the EUR close: `shares_i = invested · w_i / P_i(0)`.
+- Nothing is rebalanced afterwards. Value `V(t) = Σ shares_i · P_i(t)`; the **drifted weight**
+  `V_i(t) / V(t)` moves away from the target as prices move; **drift** is the difference in
+  percentage points.
+- P&L in € and % per holding and in total; **today** is the change from the previous close.
+- **CAGR** `= (V(T) / invested)^{365/d} − 1` with `d` calendar days since inception (actual/365).
+- The benchmark line and its CAGR buy the benchmark with the same amount on the same day.
+- Prices are dividend-adjusted closes, so dividends count as reinvested in the same holding.
+- The browser computes positions from the same dataset as the risk pages; a cross-check test
+  proves it matches the Python engine to 1e-6 on every field.
+
+**Two portfolio definitions, on purpose.** The risk pages (`RISK`, `VAR`, `DD`, …) model a
+**constant-weight** portfolio, rebalanced to target every day: that describes the *strategy* and
+keeps risk comparable across lookbacks. The Portfolio page models **buy-and-hold**: that describes
+*what an investor actually owns*. Over five years they diverge because winners grow into larger
+weights (NVDA from 7% to about 17% in the demo). Every headline number states its basis:
+`3Y · constant weights · €1.00M notional` on the risk pages, `since <date> · buy-and-hold` here.
+
+### Allocation
+
+Today's value grouped by holding, sector, country, currency or asset class. Classifications come
+from a curated table (`data/securities.csv`: the eleven standard equity sectors; funds as
+Diversified, Fixed Income or Commodities; country of the issuer, or of the index for a fund).
+Tickers outside the table are shown as **Unclassified**, never guessed. The donut colours the five
+largest groups and folds the rest into a grey *Other* slice; the legend lists every group.
+
+### What-if simulator (`whatif.py`, `POST /api/whatif`)
+
+- **Inputs:** a period of up to ten years ending no later than the latest close, a lump sum and/or
+  a monthly amount (a *Sparplan*). It runs on the engine because it may need more history than the
+  browser's five-year dataset.
+- **Cash flows:** the lump sum buys at the first close of the period; the monthly amount buys at
+  the close of the first trading day of every month, starting with the first month. Every purchase
+  splits at today's target weights into fractional shares. No rebalancing, costs or taxes.
+- **Benchmark:** the identical payments, on the identical days, buy the benchmark instead.
+- **Profit by holding:** value today minus the cash that went into that holding; the contributions
+  add up to the total profit.
+- If a holding has no prices at the requested start, the plan starts at the first date with
+  prices for every holding, and the result says so.
+
+**Money-weighted vs time-weighted return.** With payments arriving over time, "the return" has two
+honest answers:
+
+- **Money-weighted (XIRR)** — the investor's experience. The rate `r` solving
+  `Σ_k CF_k / (1 + r)^{(d_k − d_0)/365} = 0`, with payments in as negative flows and the final
+  value as a positive one. It rewards good timing: money that arrived before a rally counts more.
+  With a lump sum only it equals the CAGR. Solved by Newton's method from 10%, falling back to
+  bisection on a bracketed interval when Newton leaves `r > −100%` or stalls; tested against the
+  published spreadsheet XIRR example (37.336%) and an independent root-finder.
+- **Time-weighted** — the portfolio's own performance, independent of the investor's deposits:
+  each day's return `r_t = (V_t − CF_t) / V_{t−1} − 1` removes that day's payment, and the daily
+  returns are chained and annualised. This is the standard used to compare managers (GIPS).
+
+**Max drawdown and worst month** are measured on the time-weighted index, so a large deposit cannot
+hide a fall, and the account's growth from new money is never mistaken for a gain.
+
+**Limitations.** No transaction costs, taxes, FX spreads or cash drag; fractional shares are assumed
+available. Dividends are reinvested in the paying holding (adjusted prices), not in the plan. The
+inception date follows the rolling five-year window, so it moves forward one day each day.
+Today's weights apply to the whole past period, which is look-ahead: the simulator shows how
+*this* portfolio would have done, not what an investor could have chosen then. History before a
+security listed (or before the data starts) is unavailable, and survivorship bias applies: the
+holdings are today's survivors.
+
 ---
 
 ## References
@@ -305,3 +380,5 @@ and 63 days is a short window (standard error of ρ ≈ 0.12 when ρ ≈ 0).
 - Dimson, E. (1979). Risk measurement when shares are subject to infrequent trading. *Journal of Financial Economics*, 7(2).
 - Scholes, M. & Williams, J. (1977). Estimating betas from nonsynchronous data. *Journal of Financial Economics*, 5(3).
 - Acerbi, C. & Tasche, D. (2002). On the coherence of expected shortfall. *Journal of Banking & Finance*, 26(7).
+- Bacon, C. (2008). *Practical Portfolio Performance Measurement and Attribution*, 2nd ed. (time- and money-weighted returns).
+- CFA Institute (2020). *Global Investment Performance Standards (GIPS) for Firms* (time-weighted returns).

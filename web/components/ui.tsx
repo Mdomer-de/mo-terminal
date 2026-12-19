@@ -178,10 +178,23 @@ export function useBasis(ticker?: string): string | null {
   return `${settings.lookbackYears}Y · ${ticker ? `${ticker} only` : "constant weights"} · ${notional}`;
 }
 
-export function KpiStrip({ children, ticker, showBasis = true }: { children: ReactNode; ticker?: string; showBasis?: boolean }) {
+export function KpiStrip({
+  children,
+  ticker,
+  showBasis = true,
+  basis: own,
+  basisTerm = "basis",
+}: {
+  children: ReactNode;
+  ticker?: string;
+  showBasis?: boolean;
+  /** A basis of the page's own (e.g. the Portfolio page's buy-and-hold) instead of the risk pages'. */
+  basis?: string;
+  basisTerm?: Term;
+}) {
   const computed = useBasis(ticker);
-  const basis = showBasis ? computed : null;
-  const definition = useDefinition("basis");
+  const basis = own ?? (showBasis ? computed : null);
+  const definition = useDefinition(basisTerm);
   return (
     <div className="@container border-b border-line bg-line">
       {/* Columns follow the panel's own width, not the window's: a quarter panel gets 2–4. */}
