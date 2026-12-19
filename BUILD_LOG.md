@@ -635,3 +635,16 @@ CI is green on main, Vercel is green, and Render reports 0.2.4. Checked on the l
   - what-if validation and a real engine run;
   - a 375 px phone with no console errors.
 - No risk-page number changed: the v0.1 golden regression tests are unchanged and green.
+
+## 2026-12-19 — v0.2.5 shipped
+Mo approved ("Release v0.2.5"). `main` was fast-forwarded to `v0.2` and tagged `v0.2.5` (70087f2).
+- CI is green on main (all three jobs) and Vercel is green; Render reports 0.2.5.
+- The snapshot workflow was run by hand, so the live snapshot carries the new sector data without
+  waiting for tonight. The site served it about five minutes later, once its cache expired.
+
+Checked on the live site:
+- `/portfolio` loads from the snapshot with the basis `since 2021-12-20 · buy-and-hold`.
+- Sectors are classified and all 12 holdings are listed.
+- A what-if run on the production engine (€10,000 plus €500 a month) returned an XIRR of 18.24%,
+  against 12.87% for the benchmark, matching the local run.
+- The status bar reads v0.2.5, with no console errors.
