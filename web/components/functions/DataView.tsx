@@ -1,42 +1,40 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { base, CHART, EChart, timeAxis, valueAxis } from "@/components/charts/EChart";
-import { IssueList, Kpi, KpiStrip, Load, SectionTitle, TickerLink, useHighlightClass } from "@/components/ui";
+import { IssueList, Kpi, KpiStrip, Load, SectionTitle, Segmented, TickerLink, useHighlightClass } from "@/components/ui";
 import { num, pct, price, tone } from "@/lib/format";
 import { useRiskReport, useSecurity } from "@/lib/store";
 import type { HoldingRisk, Security } from "@/lib/types";
 
-function PriceChart({ sec }: { sec: Security }) {
+function PriceChart({ sec, eurView }: { sec: Security; eurView: boolean }) {
   const option = useMemo(() => {
-    const local = `Close (${sec.currency})`;
-    const showEur = sec.currency !== "EUR";
+    // One currency per chart: two price scales on one plot invite false comparisons.
+    const [currency, close] = eurView ? ["EUR", sec.close_eur] : [sec.currency, sec.close];
     return {
       ...base,
-      legend: { ...base.legend, data: showEur ? [local, "Close (EUR)"] : [local] },
-      grid: { ...base.grid, right: showEur ? 56 : 16 },
+      legend: { show: false },
       xAxis: timeAxis(sec.dates),
-      yAxis: showEur ? [valueAxis(), { ...valueAxis(), splitLine: { show: false } }] : [valueAxis()],
+      yAxis: valueAxis(),
       dataZoom: [{ type: "inside" }],
+      tooltip: { ...base.tooltip, valueFormatter: (v: number) => `${v.toFixed(2)} ${currency}` },
       series: [
-        { name: local, type: "line", data: sec.close, showSymbol: false, lineStyle: { width: 1.3, color: CHART.amber }, itemStyle: { color: CHART.amber }, areaStyle: { color: "rgba(255,168,40,0.06)" } },
-        ...(showEur
-          ? [{ name: "Close (EUR)", type: "line", yAxisIndex: 1, data: sec.close_eur, showSymbol: false, lineStyle: { width: 1, color: CHART.info }, itemStyle: { color: CHART.info } }]
-          : []),
+        { name: `Close (${currency})`, type: "line", data: close, showSymbol: false, lineStyle: { width: 1.5, color: CHART.ink }, itemStyle: { color: CHART.ink } },
       ],
     };
-  }, [sec]);
+  }, [sec, eurView]);
   return <EChart option={option} />;
 }
 
 function SecurityData({ ticker }: { ticker: string }) {
   const resource = useSecurity(ticker);
+  const [eurView, setEurView] = useState(false);
   return (
     <Load resource={resource}>
       {(s) => (
         <div className="flex h-full flex-col">
           <KpiStrip showBasis={false}>
-            <Kpi label={`Last (${s.currency})`} value={price(s.last_price)} className="text-amber" />
+            <Kpi label={`Last (${s.currency})`} value={price(s.last_price)} />
             <Kpi label="Last (EUR)" value={price(s.last_price_eur)} />
             <Kpi label="1D" value={pct(s.day_change, 2, true)} className={tone(s.day_change)} />
             <Kpi label="Period return" value={pct(s.period_return, 1, true)} className={tone(s.period_return)} sub="in EUR" />
@@ -45,9 +43,30 @@ function SecurityData({ ticker }: { ticker: string }) {
             <Kpi label="Volatility" value={pct(s.annualized_volatility, 1)} sub="annualised, EUR" />
             <Kpi label="Beta" value={num(s.beta)} sub={s.source === "live" ? "LIVE data" : "SNAPSHOT data"} />
           </KpiStrip>
-          <SectionTitle right={`${s.dates[0]} → ${s.dates[s.dates.length - 1]} · scroll to zoom`}>{s.ticker} price history</SectionTitle>
+          <SectionTitle
+            right={
+              <span className="flex items-center gap-2">
+                {s.currency !== "EUR" && (
+                  <Segmented
+                    label="Price currency"
+                    options={[
+                      { id: "local", label: s.currency },
+                      { id: "eur", label: "EUR" },
+                    ]}
+                    value={eurView ? "eur" : "local"}
+                    onChange={(v) => setEurView(v === "eur")}
+                  />
+                )}
+                <span>
+                  {s.dates[0]} → {s.dates[s.dates.length - 1]}, scroll to zoom
+                </span>
+              </span>
+            }
+          >
+            {s.ticker} price history
+          </SectionTitle>
           <div className="min-h-32 flex-1">
-            <PriceChart sec={s} />
+            <PriceChart sec={s} eurView={eurView && s.currency !== "EUR"} />
           </div>
           <SectionTitle>Data quality</SectionTitle>
           <div className="max-h-28 overflow-auto">
@@ -66,7 +85,7 @@ function PortfolioData() {
       {(r) => (
         <div className="flex h-full flex-col overflow-auto">
           <KpiStrip showBasis={false}>
-            <Kpi label="Source" value={r.data_source} className={r.data_source === "LIVE" ? "text-up" : "text-amber"} />
+            <Kpi label="Source" value={r.data_source} className={r.data_source === "LIVE" ? "text-up" : "text-fg"} />
             <Kpi label="Window" value={`${r.start}`} sub={`to ${r.end}`} />
             <Kpi label="Observations" value={String(r.observations)} sub="common trading days" />
             <Kpi label="Base ccy" value={r.base_currency} sub="daily FX conversion" />
@@ -102,7 +121,7 @@ function HoldingDataRow({ h }: { h: HoldingRisk }) {
       <td className="text-muted">{h.currency === "EUR" ? "—" : `EUR${h.currency.toUpperCase()}=X`}</td>
       <td>{price(h.last_price_eur)}</td>
       <td className={tone(h.day_change)}>{pct(h.day_change, 2, true)}</td>
-      <td className={h.source === "live" ? "text-fg" : "text-amber"}>{h.source.toUpperCase()}</td>
+      <td className={h.source === "live" ? "text-fg" : "text-muted"}>{h.source}</td>
     </tr>
   );
 }

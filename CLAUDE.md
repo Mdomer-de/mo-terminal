@@ -28,7 +28,7 @@ Implications for Claude Code:
   so he can discuss it in an interview.
 - Never claim something works until tests pass and it has been run.
 - **Effort follows the task.** At the start of each phase Claude Code sets its own effort level
-  and says so in one line: High for new quantitative models (e.g. v0.2.4 Portfolio page) and
+  and says so in one line: High for new quantitative models (e.g. v0.2.5 Portfolio page) and
   hard-to-find bugs; Medium for features, hosting and design; Low–Medium for docs and small
   fixes. Mo can override at any time.
 
@@ -104,8 +104,8 @@ mo-terminal/
       against the engine), market-clock hosting with nightly snapshots, clickable tabs,
       command palette, linked views; Portfolio page (allocation, P&L, what-if simulator with
       Sparplan); €STR risk-free rate; premium design pass. Ships phase by phase:
-      v0.2.1 data & speed · v0.2.2 hosting · v0.2.3 interactivity · v0.2.4 Portfolio page ·
-      v0.2.5 €STR · v0.2.6 design (completes v0.2).
+      v0.2.1 data & speed · v0.2.2 hosting · v0.2.3 interactivity · v0.2.4 design ·
+      v0.2.5 Portfolio page · v0.2.6 €STR (completes v0.2). Design moved ahead of the Portfolio page (Mo, 2026-12-19).
 - [ ] **v0.3 — Stress testing:** historical replays (2008 GFC, COVID crash 2020, 2022 rate
       shock) and custom multi-factor shocks (equities, rates, FX).
 - [ ] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk

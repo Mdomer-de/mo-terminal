@@ -7,7 +7,9 @@ workspace, computed in EUR with daily FX conversion.
 **Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
 the first load after a quiet spell can take 30–60 s while the free-tier risk engine wakes up).
 
-![M-O Terminal v0.1](docs/terminal-v0.1.png)
+![M-O Terminal v0.2.4: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.2.4.png)
+
+<img src="docs/terminal-v0.2.4-phone.png" alt="M-O Terminal on a phone: one panel with function tabs" width="260">
 
 > Educational tool. **Not investment advice.** Not affiliated with any company or platform.
 
@@ -57,10 +59,21 @@ correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to
 - **Explanations:** hover or focus a KPI label for a one-line definition. Each KPI strip states its
   basis, e.g. `3Y · constant weights · €1.00M notional`.
 
+**Design (v0.2.4):**
+- **Colour has jobs, not decoration.** Amber marks only where you are: the prompt, the active
+  panel, the selected tab or chip and the figure it selects, and keyboard focus. Green and red mean
+  gain and loss. Chart series use a fixed order (blue, magenta, violet, aqua) checked for
+  colour-blind separation; the portfolio is drawn in white, the benchmark in grey, dashed.
+- **Type:** IBM Plex Sans for words, IBM Plex Mono for numbers, codes and tickers. Every
+  text/background pair meets WCAG AA contrast (a unit test reads the stylesheet).
+- **Any screen:** four panels on a desktop, two on a tablet, one on a phone with the function
+  tabs. KPI tiles adapt to their panel's width. A value that changes flashes once; reduced-motion
+  settings turn that off.
+
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
-**Coming next:** `PORT` Portfolio page & what-if simulator (v0.2.4) · `STRS` stress testing (v0.3) ·
+**Coming next:** `PORT` Portfolio page & what-if simulator (v0.2.5) · `STRS` stress testing (v0.3) ·
 `FCTR` factor models (v0.4) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
 reports (v0.7) · `INTL` AI risk briefing (v0.8).
 

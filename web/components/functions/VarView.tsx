@@ -40,32 +40,37 @@ function Distribution({ report, selected }: { report: RiskReport; selected: VarR
     const v95 = -report.kpis.var_95;
     const v99 = -report.kpis.var_99;
     const sel = selected && selected.var_1d != null && !selected.method.startsWith("Historical") ? selected : null;
+    const histSelected = selected?.method.startsWith("Historical") ? selected.confidence : null;
+    const marker = (on: boolean) => ({ lineStyle: { color: on ? CHART.amber : CHART.muted }, label: { color: on ? CHART.amber : CHART.muted } });
     return {
       ...base,
       grid: { ...base.grid, left: 40 },
       legend: { ...base.legend, data: ["Daily returns", "Normal fit"] },
-      xAxis: { type: "category", data: labels, axisLabel: { color: CHART.muted, fontSize: 10, interval: 9 }, axisLine: { lineStyle: { color: CHART.line } }, axisTick: { show: false } },
-      yAxis: { type: "value", axisLabel: { color: CHART.muted, fontSize: 10 }, splitLine: { lineStyle: { color: "#171a1f" } } },
+      // Bars are day counts; the normal fit is scaled to the same count axis.
+      tooltip: { ...base.tooltip, valueFormatter: (v: number) => (Number.isInteger(v) ? `${v} days` : v.toFixed(1)) },
+      xAxis: { type: "category", data: labels, axisLabel: { color: CHART.muted, fontSize: 11, interval: 9 }, axisLine: { lineStyle: { color: CHART.line } }, axisTick: { show: false } },
+      yAxis: { type: "value", axisLabel: { color: CHART.muted, fontSize: 11 }, splitLine: { lineStyle: { color: CHART.grid } } },
       series: [
         {
           name: "Daily returns",
           type: "bar",
           barCategoryGap: "8%",
-          data: counts.map((c, i) => ({ value: c, itemStyle: { color: mids[i] <= v95 ? CHART.down : mids[i] < 0 ? "#8a5a12" : "#3a4048" } })),
+          data: counts.map((c, i) => ({ value: c, itemStyle: { color: mids[i] <= v95 ? CHART.down : CHART.neutral } })),
           markLine: {
             symbol: "none",
-            label: { color: CHART.fg, fontSize: 10, formatter: "{b}" },
+            label: { color: CHART.fg, fontSize: 11, formatter: "{b}" },
             lineStyle: { type: "dashed" },
             data: [
-              { name: `VaR95 ${pct(report.kpis.var_95)}`, xAxis: nearest(v95), lineStyle: { color: CHART.amber }, label: { position: "insideEndTop", color: CHART.amber } },
-              { name: `VaR99 ${pct(report.kpis.var_99)}`, xAxis: nearest(v99), lineStyle: { color: CHART.down }, label: { position: "insideEndBottom", color: CHART.down } },
+              // Amber marks the VaR the chips select; the historical references stay grey.
+              { name: `VaR95 ${pct(report.kpis.var_95)}`, xAxis: nearest(v95), ...marker(histSelected === 0.95), label: { position: "insideEndTop", ...marker(histSelected === 0.95).label } },
+              { name: `VaR99 ${pct(report.kpis.var_99)}`, xAxis: nearest(v99), ...marker(histSelected === 0.99), label: { position: "insideEndBottom", ...marker(histSelected === 0.99).label } },
               ...(sel && sel.var_1d != null
-                ? [{ name: `${sel.method.split(" ")[0]} ${pct(sel.confidence, 0)} ${pct(sel.var_1d)}`, xAxis: nearest(-sel.var_1d), lineStyle: { color: CHART.violet }, label: { position: "insideEndTop", color: CHART.violet } }]
+                ? [{ name: `${sel.method.split(" ")[0]} ${pct(sel.confidence, 0)} ${pct(sel.var_1d)}`, xAxis: nearest(-sel.var_1d), lineStyle: { color: CHART.amber }, label: { position: "insideEndTop", color: CHART.amber } }]
                 : []),
             ],
           },
         },
-        { name: "Normal fit", type: "line", data: normal_density, showSymbol: false, smooth: true, lineStyle: { color: CHART.info, width: 1 }, itemStyle: { color: CHART.info } },
+        { name: "Normal fit", type: "line", data: normal_density, showSymbol: false, smooth: true, lineStyle: { color: CHART.series[0], width: 1.5 }, itemStyle: { color: CHART.series[0] } },
       ],
     };
   }, [report, selected]);
@@ -79,7 +84,7 @@ function SelectedVar({ row, method, horizon, notional }: { row: VarRow | undefin
   if (!row || row.pending) return <Kpi label={`VaR · ${label}`} value="computing…" sub="on the engine" term="var" />;
   const scale = horizon === "10D" ? Math.sqrt(10) : 1;
   const v = row.var_1d != null ? row.var_1d * scale : null;
-  return <Kpi label={`VaR · ${label}`} value={eur(v != null ? v * notional : null)} sub={pct(v)} className="text-amber" term="var" />;
+  return <Kpi label={`VaR · ${label}`} value={eur(v != null ? v * notional : null)} sub={pct(v)} selected term="var" />;
 }
 
 function SelectedCvar({ row, horizon, notional }: { row: VarRow | undefined; horizon: Horizon; notional: number }) {
@@ -139,7 +144,7 @@ export function VarView({ ticker }: { ticker?: string }) {
                       </td>
                     ) : (
                       <>
-                        <td className="text-amber">{pct(v.var_1d)}</td>
+                        <td className="text-fg">{pct(v.var_1d)}</td>
                         <td>{pct(v.cvar_1d)}</td>
                         <td>{pct(v.var_10d)}</td>
                         <td>{eur(v.var_1d_eur)}</td>

@@ -3,6 +3,40 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.2.4] — 2026-12-19 · V2·P6 (design pass)
+
+No change to any risk number. Mo moved the design pass ahead of the Portfolio page, so the
+Portfolio page is now v0.2.5 and the €STR risk-free rate v0.2.6.
+
+### Changed
+- New design tokens: background `#0A0C0F`, panels `#101318`, lines `#1C2128`, amber `#FFB000`
+  reserved for focus and the active or selected item, green/red for gain/loss only. A unit test
+  checks WCAG AA contrast for every text/background pair, read from the stylesheet.
+- Type: IBM Plex Sans for labels and prose, IBM Plex Mono for figures, on an 11/12/14/20/28 px
+  scale. Labels are sentence case. The root size is back at 16 px, so spacing follows a strict
+  4/8 px grid.
+- One chart theme: the subject in white, the benchmark in grey, dashed; other series in a
+  colour-blind-checked order (blue, magenta, violet, aqua); losses in red; the selected VaR in
+  amber. Charts now use the real Plex Mono font (they had silently fallen back to the system
+  monospace).
+- Correlation heatmap: magenta (negative) to grey (zero) to blue (positive), instead of amber.
+- `DATA <ticker>`: the price chart shows one currency at a time with a local/EUR switch, instead of
+  two price scales on one chart.
+- KPI strips size to their panel (2, 4 or 8 tiles), with 20 px figures once the panel is wide.
+- The command bar is taller with a 14 px input; panel headers mark the active panel with an amber
+  rule instead of a filled bar.
+
+### Added
+- Responsive layout: 4 panels at 1280 px and wider, 2 on a tablet, 1 on a phone (the saved layout
+  is kept and shown in full again on a wider screen).
+- A changed figure flashes once; `prefers-reduced-motion` turns this and every transition off.
+- Boot line ("M-O Terminal · loading the latest market snapshot") until the snapshot is ready.
+- Browser tests at 375, 768, 1280 and 1920 px (panel count, no sideways scroll, no console
+  errors), plus boot, reduced motion and amber-only-for-selection checks.
+
+### Fixed
+- The histogram tooltip shows day counts instead of raw floating-point values.
+
 ## [0.2.3] — 2026-12-19 · V2·P3 (interactivity)
 
 No change to any risk number.

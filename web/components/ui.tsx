@@ -22,9 +22,9 @@ export function PanelSkeleton() {
   return (
     <div className="flex h-full flex-col gap-2 p-2" aria-busy="true" aria-label="Loading">
       {slow && (
-        <div role="status" className="border border-amber-dim bg-amber/5 px-2 py-1 text-amber">
-          Waking the risk engine… free hosting sleeps when idle. This can take 30–60 seconds the
-          first time.
+        <div role="status" className="border border-line-strong bg-raised px-2 py-1 text-fg">
+          Waking the risk engine. Free hosting sleeps when idle, so the first request can take
+          30–60 seconds.
         </div>
       )}
       <div className="grid grid-cols-4 gap-2">
@@ -41,15 +41,12 @@ export function PanelSkeleton() {
 export function ErrorBox({ message, retry }: { message: string; retry?: () => void }) {
   return (
     <div className="flex h-full items-center justify-center p-4">
-      <div className="max-w-md border border-down/40 bg-down/5 p-3 text-xs">
-        <div className="mb-1 font-semibold text-down">ERROR</div>
+      <div className="max-w-md border border-line-strong border-l-2 border-l-down bg-panel-2 p-3">
+        <div className="mb-1 font-medium text-down">This view could not load</div>
         <div className="text-fg">{message}</div>
         {retry && (
-          <button
-            onClick={retry}
-            className="mt-2 border border-line-strong px-2 py-0.5 text-amber hover:bg-panel-2"
-          >
-            RETRY
+          <button onClick={retry} className="mt-2 border border-line-strong px-2 py-0.5 text-fg hover:bg-raised">
+            Try again
           </button>
         )}
       </div>
@@ -96,7 +93,7 @@ export function Tooltip({ text, children, className = "" }: { text: string; chil
       onFocus={show}
       onBlur={hide}
       onKeyDown={(e) => e.key === "Escape" && hide()}
-      className={`cursor-help outline-none focus-visible:text-amber ${className}`}
+      className={`cursor-help decoration-dim decoration-dotted underline-offset-2 hover:underline focus-visible:underline ${className}`}
     >
       {children}
       {at && (
@@ -104,7 +101,7 @@ export function Tooltip({ text, children, className = "" }: { text: string; chil
           id={id}
           role="tooltip"
           style={{ left: Math.max(4, at.x), top: at.y }}
-          className="pointer-events-none fixed z-50 block w-72 whitespace-normal border border-line-strong bg-[#12151a] px-2 py-1 text-[11px] normal-case leading-4 tracking-normal text-fg shadow-xl"
+          className="pointer-events-none fixed z-50 block w-72 whitespace-normal border border-line-strong bg-raised px-2 py-1.5 font-sans text-xs font-normal normal-case tracking-normal text-fg shadow-xl"
         >
           {text}
         </span>
@@ -125,28 +122,50 @@ export function useDefinition(term: Term | undefined): string | undefined {
   });
 }
 
+/** A placeholder, not a figure: the first real value after it is not a change. */
+const PLACEHOLDER = /^[—–-]?$/;
+
+/** Returns the flash class after `value` changes from one figure to another. */
+function useFlashOnChange(value: string): string {
+  const previous = useRef(value);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (previous.current === value) return;
+    const wasFigure = !PLACEHOLDER.test(previous.current.trim());
+    previous.current = value;
+    if (wasFigure) setTick((t) => t + 1); // restart the CSS animation
+  }, [value]);
+  // Alternating two identical animations restarts the flash on every change.
+  return tick === 0 ? "" : tick % 2 ? "value-flash" : "value-flash-2";
+}
+
 export function Kpi({
   label,
   value,
   className = "text-fg",
   sub,
   term,
+  selected = false,
 }: {
   label: string;
   value: string;
   className?: string;
   sub?: string;
+  /** The figure the chips currently select: shown in amber. */
+  selected?: boolean;
   /** Glossary entry shown as a tooltip on the label. */
   term?: Term;
 }) {
   const definition = useDefinition(term);
+  const flash = useFlashOnChange(value);
   return (
-    <div className="min-w-0 border-r border-line px-2 py-1 last:border-r-0">
-      <div className="truncate text-[10px] uppercase tracking-wider text-muted">
+    <div className="min-w-0 bg-panel-2 px-2 py-1" data-selected={selected || undefined}>
+      <div className="truncate text-2xs text-muted">
         {definition ? <Tooltip text={definition}>{label}</Tooltip> : label}
       </div>
-      <div className={`truncate text-[15px] font-medium leading-5 ${className}`}>{value}</div>
-      {sub && <div className="truncate text-[10px] text-dim">{sub}</div>}
+      {/* 14px figures in a quarter panel, 20px once the panel is wide (maximised or 2-up). */}
+      <div className={`num truncate text-sm font-medium @min-[1000px]:text-lg ${flash} ${selected ? "text-amber" : className}`}>{value}</div>
+      {sub && <div className="truncate text-2xs text-dim">{sub}</div>}
     </div>
   );
 }
@@ -164,10 +183,11 @@ export function KpiStrip({ children, ticker, showBasis = true }: { children: Rea
   const basis = showBasis ? computed : null;
   const definition = useDefinition("basis");
   return (
-    <div className="border-b border-line bg-panel-2">
-      <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-8">{children}</div>
+    <div className="@container border-b border-line bg-line">
+      {/* Columns follow the panel's own width, not the window's: a quarter panel gets 2–4. */}
+      <div className="grid grid-cols-2 gap-px @min-[320px]:grid-cols-4 @min-[600px]:grid-cols-8">{children}</div>
       {basis && (
-        <div className="border-t border-line px-2 text-right text-[10px] leading-4 text-dim" data-testid="basis">
+        <div className="mt-px bg-panel-2 px-2 text-right text-2xs text-dim" data-testid="basis">
           {definition ? <Tooltip text={definition}>{basis}</Tooltip> : basis}
         </div>
       )}
@@ -177,16 +197,16 @@ export function KpiStrip({ children, ticker, showBasis = true }: { children: Rea
 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between border-b border-line px-2 py-1 text-[10px] uppercase tracking-wider text-amber">
-      <span>{children}</span>
-      {right && <span className="normal-case tracking-normal text-muted">{right}</span>}
+    <div className="flex min-h-7 items-center justify-between gap-3 border-b border-line px-2 py-1">
+      <span className="truncate text-xs font-medium text-fg">{children}</span>
+      {right && <span className="flex min-w-0 shrink items-center truncate text-2xs text-muted">{right}</span>}
     </div>
   );
 }
 
 const SEVERITY: Record<DataIssue["severity"], string> = {
   error: "text-down",
-  warning: "text-amber",
+  warning: "text-fg",
   info: "text-muted",
 };
 
@@ -197,8 +217,8 @@ export function IssueList({ issues }: { issues: DataIssue[] }) {
     <ul className="divide-y divide-line">
       {issues.map((i, k) => (
         <li key={k} className="flex gap-2 px-2 py-1">
-          <span className={`w-14 shrink-0 uppercase ${SEVERITY[i.severity]}`}>{i.severity}</span>
-          <span className="w-28 shrink-0 truncate text-fg">{i.ticker}</span>
+          <span className={`w-14 shrink-0 ${SEVERITY[i.severity]}`}>{i.severity}</span>
+          <span className="num w-28 shrink-0 truncate text-fg">{i.ticker}</span>
           <span className="text-muted">{i.message}</span>
         </li>
       ))}
@@ -208,17 +228,16 @@ export function IssueList({ issues }: { issues: DataIssue[] }) {
 
 export function SubjectNote({ ticker, report }: { ticker?: string; report: { start: string; end: string; observations: number; benchmark: string } }) {
   return (
-    <span>
-      {ticker ?? "PORTFOLIO"} · {report.start} → {report.end} · {report.observations} trading days · vs{" "}
-      {report.benchmark} · EUR
+    <span className="hidden truncate @min-[760px]/panel:inline" title={`${ticker ?? "Portfolio"}, ${report.start} to ${report.end}, ${report.observations} trading days, vs ${report.benchmark}, in EUR`}>
+      {ticker ?? "Portfolio"} · {report.start} → {report.end} · {report.observations} trading days · vs {report.benchmark}
     </span>
   );
 }
 
 export const BETA_METHODS: { id: BetaMethod; label: string; title: string }[] = [
-  { id: "daily", label: "DAILY", title: "OLS on daily returns. Biased towards zero when markets close at different times." },
-  { id: "weekly", label: "WEEKLY", title: "OLS on Friday-to-Friday returns. Default: removes most of the closing-time bias." },
-  { id: "dimson", label: "DIMSON", title: "Daily returns with one lead and one lag of the benchmark (Dimson 1979)." },
+  { id: "daily", label: "Daily", title: "OLS on daily returns. Biased towards zero when markets close at different times." },
+  { id: "weekly", label: "Weekly", title: "OLS on Friday-to-Friday returns. Default: removes most of the closing-time bias." },
+  { id: "dimson", label: "Dimson", title: "Daily returns with one lead and one lag of the benchmark (Dimson 1979)." },
 ];
 
 export const betaMethodLabel = (m: BetaMethod) => BETA_METHODS.find((b) => b.id === m)?.label.toLowerCase() ?? m;
@@ -254,7 +273,7 @@ export function Segmented<T extends string | number>({
     refs.current[next]?.focus();
   };
   return (
-    <span role="radiogroup" aria-label={label} className="inline-flex border border-line-strong">
+    <span role="radiogroup" aria-label={label} className="inline-flex shrink-0 border border-line-strong">
       {options.map((o, i) => {
         const on = o.id === value;
         return (
@@ -269,7 +288,7 @@ export function Segmented<T extends string | number>({
             title={o.title}
             onClick={() => onChange(o.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`px-1.5 text-[10px] leading-4 outline-none focus-visible:ring-1 focus-visible:ring-amber ${on ? "bg-amber text-black" : "text-muted hover:text-amber"}`}
+            className={`num px-1.5 text-2xs ${on ? "bg-raised text-amber shadow-[inset_0_-1px_0_var(--amber)]" : "text-muted hover:text-fg"}`}
           >
             {o.label}
           </button>
@@ -322,7 +341,7 @@ export function TickerLink({ ticker, code = "DATA", className = "" }: { ticker: 
       onFocus={() => setHighlight(ticker)}
       onBlur={() => setHighlight(null)}
       title={`${code} ${ticker} in the next panel`}
-      className={`text-amber underline-offset-2 outline-none hover:underline focus-visible:underline ${highlight === ticker ? "underline" : ""} ${className}`}
+      className={`num text-fg decoration-amber underline-offset-2 hover:underline ${highlight === ticker ? "underline" : ""} ${className}`}
     >
       {ticker}
     </button>

@@ -5,13 +5,14 @@ export function ComingSoonView({ code }: { code: string }) {
   const fn = FUNCTION_MAP.get(code);
   return (
     <div className="flex h-full items-center justify-center p-4">
-      <div className="max-w-sm border border-line-strong p-4 text-center">
-        <div className="mb-1 text-[10px] uppercase tracking-widest text-muted">arrives in {fn?.version ?? "a later version"}</div>
-        <div className="mb-2 text-lg text-amber">
-          {code} · {fn?.title ?? code}
+      <div className="max-w-sm border border-line-strong bg-panel-2 p-6">
+        <div className="mb-2 text-lg">
+          <span className="num font-semibold text-fg">{code}</span> <span className="text-muted">{fn?.title ?? code}</span>
         </div>
-        <div className="text-muted">{fn?.description}</div>
-        <div className="mt-3 text-[10px] text-dim">See the roadmap in the README.</div>
+        <div className="text-fg">{fn?.description}</div>
+        <div className="mt-4 text-2xs text-muted">
+          Arrives in <span className="num">{fn?.version ?? "a later version"}</span>. See the roadmap in the README.
+        </div>
       </div>
     </div>
   );

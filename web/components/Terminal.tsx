@@ -13,6 +13,40 @@ import { LOOKBACKS, PortfolioProvider, useHolidays, usePortfolio, useRiskReport 
 import { AUTHOR, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
 import { WorkspaceContext, type WorkspaceLinks } from "@/lib/workspace";
 
+const VERSION = process.env.NEXT_PUBLIC_APP_VERSION;
+
+/** How many panels fit side by side: 4 on desktop, 2 on a tablet, 1 on a phone. */
+function useMaxPanels(): number {
+  const [max, setMax] = useState(4);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const tablet = window.matchMedia("(min-width: 768px)");
+    const update = () => setMax(desktop.matches ? 4 : tablet.matches ? 2 : 1);
+    update();
+    desktop.addEventListener("change", update);
+    tablet.addEventListener("change", update);
+    return () => {
+      desktop.removeEventListener("change", update);
+      tablet.removeEventListener("change", update);
+    };
+  }, []);
+  return max;
+}
+
+/** Shown only until the portfolio and snapshot are ready, never longer. */
+function Boot() {
+  return (
+    <div className="flex flex-1 items-center justify-center bg-panel" role="status" aria-live="polite">
+      <div className="num px-4">
+        <div className="text-2xl font-semibold text-fg">
+          M-O Terminal<span className="cursor-blink text-amber">▍</span>
+        </div>
+        <div className="mt-2 font-sans text-xs text-muted">v{VERSION} · loading the latest market snapshot</div>
+      </div>
+    </div>
+  );
+}
+
 const EXTRA_TICKERS = ["IWDA.AS", "^GDAXI", "^STOXX50E", "^GSPC", "BMW.DE", "BAS.DE", "AMZN", "GOOGL", "META"];
 
 function Clock() {
@@ -25,7 +59,7 @@ function Clock() {
   }, []);
   if (!now) return <span className="w-40" />;
   return (
-    <span className="text-muted">
+    <span className="num hidden text-muted sm:inline">
       {now.toISOString().slice(0, 10)} <span className="text-fg">{now.toTimeString().slice(0, 8)}</span>
     </span>
   );
@@ -41,6 +75,7 @@ function Workspace() {
   const portfolioReport = useRiskReport();
   const holidays = useHolidays();
   const { active, size } = layout;
+  const maxPanels = useMaxPanels();
 
   // Restore the saved layout once, then save every change (private mode: memory only).
   // Saving waits for the restore, so the default layout never overwrites a saved one.
@@ -70,7 +105,10 @@ function Workspace() {
     [settings],
   );
 
-  const visible = maximised !== null ? [maximised] : Array.from({ length: size }, (_, i) => i);
+  // A narrow screen shows the active panel (or its pair) of the saved layout; the layout itself is kept.
+  const shown = Math.min(size, maxPanels);
+  const first = shown === size ? 0 : shown === 1 ? active : active - (active % 2);
+  const visible = maximised !== null ? [maximised] : Array.from({ length: shown }, (_, i) => first + i);
 
   const run = useCallback((cmd: PanelCommand) => setLayout((s) => show(s, s.active, cmd)), []);
   const setActive = useCallback((i: number) => setLayout((s) => (s.active === i ? s : { ...s, active: i })), []);
@@ -110,7 +148,7 @@ function Workspace() {
   const actions = useMemo<PaletteAction[]>(
     () => [
       ...LOOKBACKS.map((y) => ({ id: `lookback-${y}`, label: `LOOKBACK ${y}Y`, hint: `Risk lookback: ${y} year${y > 1 ? "s" : ""}`, run: () => update({ lookbackYears: y }) })),
-      ...BETA_METHODS.map((m) => ({ id: `beta-${m.id}`, label: `BETA ${m.label}`, hint: "Beta and correlation estimator", run: () => update({ betaMethod: m.id }) })),
+      ...BETA_METHODS.map((m) => ({ id: `beta-${m.id}`, label: `BETA ${m.label.toUpperCase()}`, hint: "Beta and correlation estimator", run: () => update({ betaMethod: m.id }) })),
       ...LAYOUTS.map((n) => ({
         id: `layout-${n}`,
         label: `LAYOUT ${n}`,
@@ -167,28 +205,30 @@ function Workspace() {
 
   const grid =
     visible.length === 4
-      ? "grid-cols-1 lg:grid-cols-2 lg:grid-rows-[minmax(380px,1fr)_minmax(380px,1fr)]"
+      ? "grid-cols-2 grid-rows-[minmax(320px,1fr)_minmax(320px,1fr)]"
       : visible.length === 2
-        ? "grid-cols-1 lg:grid-cols-2 lg:grid-rows-[minmax(380px,1fr)]"
-        : "grid-cols-1 grid-rows-[minmax(380px,1fr)]";
+        ? "grid-cols-2 grid-rows-[minmax(360px,1fr)]"
+        : "grid-cols-1 grid-rows-[minmax(440px,1fr)]";
 
   return (
     <WorkspaceContext.Provider value={links}>
       <div className="flex h-full flex-col">
-        <header className="flex h-7 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-b border-line bg-bg px-2">
-          <span className="shrink-0 font-semibold tracking-widest text-amber">M-O</span>
-          <span className="text-muted">TERMINAL</span>
-          <span className="hidden text-dim sm:inline">portfolio risk &amp; analytics</span>
-          <span className="hidden text-dim md:inline">
-            · {settings ? `${settings.holdings.length} holdings · ${settings.lookbackYears}Y · vs ${settings.benchmark} · €${(settings.notionalEur / 1e6).toFixed(2)}M` : "loading portfolio…"}
-          </span>
-          <span className="ml-auto flex items-center gap-3">
-            <button onClick={() => run({ code: "PF" })} className="text-muted hover:text-amber">PF</button>
-            <button onClick={() => run({ code: "HELP" })} className="text-muted hover:text-amber">HELP</button>
-            <button onClick={() => setPaletteOpen(true)} className="text-muted hover:text-amber" title="Command palette (Ctrl+K)">
+        <header className="flex h-8 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-b border-line bg-bg px-3">
+          <span className="num shrink-0 font-semibold tracking-wider text-fg">M-O</span>
+          <span className="text-muted">Terminal</span>
+          <span className="hidden text-dim lg:inline">Portfolio risk and analytics</span>
+          {settings && (
+            <span className="num hidden text-dim xl:inline">
+              {settings.holdings.length} holdings · {settings.lookbackYears}Y · vs {settings.benchmark} · €{(settings.notionalEur / 1e6).toFixed(2)}M
+            </span>
+          )}
+          <span className="num ml-auto flex items-center gap-4 text-2xs">
+            <button onClick={() => run({ code: "PF" })} className="text-muted hover:text-fg" title="Edit holdings">PF</button>
+            <button onClick={() => run({ code: "HELP" })} className="text-muted hover:text-fg">HELP</button>
+            <button onClick={() => setPaletteOpen(true)} className="text-muted hover:text-fg" title="Command palette (Ctrl+K)">
               ⌘K
             </button>
-            <button onClick={cycleLayout} className="hidden text-muted hover:text-amber lg:inline" title="Alt+L">
+            <button onClick={cycleLayout} className="hidden text-muted hover:text-fg xl:inline" title="Alt+L">
               LAYOUT {size}
             </button>
             <Clock />
@@ -208,16 +248,20 @@ function Workspace() {
         />
         {loadError && !settings ? (
           <div className="flex flex-1 items-center justify-center">
-            <div className="max-w-md border border-down/40 p-4">
-              <div className="mb-1 font-semibold text-down">RISK ENGINE UNREACHABLE</div>
+            <div className="max-w-md border border-line-strong border-l-2 border-l-down bg-panel-2 p-4">
+              <div className="mb-1 font-medium text-down">The risk engine is unreachable</div>
               <div className="mb-2 text-muted">{loadError}</div>
-              <button onClick={() => void resetToDemo()} className="border border-line-strong px-2 text-amber">RETRY</button>
+              <button onClick={() => void resetToDemo()} className="border border-line-strong px-2 py-0.5 text-fg hover:bg-raised">
+                Try again
+              </button>
             </div>
           </div>
+        ) : !settings ? (
+          <Boot />
         ) : (
           <main className={`grid min-h-0 flex-1 gap-px overflow-auto bg-line p-px ${grid}`}>
             {visible.map((i) => (
-              <div key={i} className="min-h-[420px] lg:min-h-0 flex">
+              <div key={i} className="flex min-h-0">
                 <div className="flex min-w-0 flex-1 flex-col [&>section]:flex-1">
                   <Panel
                     index={i}
@@ -236,15 +280,15 @@ function Workspace() {
           </main>
         )}
         <StatusBar report={portfolioReport.status === "ready" ? portfolioReport.data : null} holidays={holidays} />
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-t border-line bg-bg px-2 py-0.5 text-[10px] leading-4 text-dim">
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-t border-line bg-bg px-3 py-1 text-2xs text-dim">
           <span>Educational tool. Not investment advice.</span>
           <span>
             Built by {AUTHOR} · Built with Claude Code ·{" "}
-            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-amber">
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg">
               GitHub
             </a>{" "}
             ·{" "}
-            <a href={METHODOLOGY_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-amber">
+            <a href={METHODOLOGY_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg">
               Methodology
             </a>
           </span>

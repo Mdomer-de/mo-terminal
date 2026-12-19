@@ -78,7 +78,7 @@ export function define(term: Term, c: GlossaryContext): string {
     case "kupiec":
       return "Kupiec test: are VaR breaches as frequent as the confidence level implies? p < 0.05 = model rejected.";
     case "basis":
-      return "Risk pages: constant target weights (rebalanced daily) on a €1M-style notional. The Portfolio page (v0.2.4) uses buy-and-hold instead.";
+      return "Risk pages: constant target weights (rebalanced daily) on a €1M-style notional. The Portfolio page (v0.2.5) uses buy-and-hold instead.";
     case "pairCorrelation":
       return `Correlation of the two holdings' daily EUR returns over the ${window}.`;
     case "pairBeta":

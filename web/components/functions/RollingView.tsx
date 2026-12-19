@@ -48,12 +48,12 @@ function RollingCharts({ report, ticker }: { report: RiskReport; ticker?: string
       ],
       tooltip: { ...base.tooltip, valueFormatter: (v: number) => (v == null ? "—" : Math.abs(v) < 5 ? v.toFixed(4) : v.toFixed(2)) },
       series: [
-        { name: `Vol ${s.rolling_vol_window}d`, type: "line", data: series.rolling_vol, showSymbol: false, xAxisIndex: 0, yAxisIndex: 0, lineStyle: { width: 1.2, color: CHART.amber }, itemStyle: { color: CHART.amber } },
-        { name: `EWMA λ=${s.ewma_lambda}`, type: "line", data: series.ewma_vol, showSymbol: false, xAxisIndex: 0, yAxisIndex: 0, lineStyle: { width: 1, color: CHART.info }, itemStyle: { color: CHART.info } },
-        { name: `VaR95 ${s.rolling_var_window}d`, type: "line", data: series.rolling_var_95, showSymbol: false, xAxisIndex: 1, yAxisIndex: 1, lineStyle: { width: 1, color: CHART.down }, itemStyle: { color: CHART.down } },
+        { name: `Vol ${s.rolling_vol_window}d`, type: "line", data: series.rolling_vol, showSymbol: false, xAxisIndex: 0, yAxisIndex: 0, lineStyle: { width: 1.5, color: CHART.series[0] }, itemStyle: { color: CHART.series[0] } },
+        { name: `EWMA λ=${s.ewma_lambda}`, type: "line", data: series.ewma_vol, showSymbol: false, xAxisIndex: 0, yAxisIndex: 0, lineStyle: { width: 1.5, color: CHART.series[1] }, itemStyle: { color: CHART.series[1] } },
+        { name: `VaR95 ${s.rolling_var_window}d`, type: "line", data: series.rolling_var_95, showSymbol: false, xAxisIndex: 1, yAxisIndex: 1, lineStyle: { width: 1.5, color: CHART.series[2] }, itemStyle: { color: CHART.series[2] } },
         {
           name: `Beta ${s.rolling_beta_window}d`, type: "line", data: series.rolling_beta, showSymbol: false, xAxisIndex: 2, yAxisIndex: 2,
-          lineStyle: { width: 1, color: CHART.violet }, itemStyle: { color: CHART.violet },
+          lineStyle: { width: 1.5, color: CHART.series[3] }, itemStyle: { color: CHART.series[3] },
           markLine: { symbol: "none", silent: true, label: { show: false }, lineStyle: { color: CHART.dim, type: "dashed" }, data: [{ yAxis: 1 }] },
         },
       ],
@@ -75,7 +75,7 @@ export function RollingView({ ticker }: { ticker?: string }) {
             <KpiStrip ticker={ticker}>
               <Kpi label="Full-period vol" value={pct(r.kpis.annualized_volatility, 1)} term="volatility" />
               <Kpi label={`Vol ${r.settings.rolling_vol_window}d`} value={pct(vol, 1)} />
-              <Kpi term="ewma" label="EWMA vol" value={pct(ewma, 1)} className={ewma != null && ewma > r.kpis.annualized_volatility ? "text-amber" : "text-fg"} sub={ewma != null && ewma > r.kpis.annualized_volatility ? "above long-run" : "below long-run"} />
+              <Kpi term="ewma" label="EWMA vol" value={pct(ewma, 1)} className="text-fg" sub={ewma != null && ewma > r.kpis.annualized_volatility ? "above long-run" : "below long-run"} />
               <Kpi label="Vol min" value={pct(Math.min(...(s.rolling_vol.filter((x) => x != null) as number[])), 1)} />
               <Kpi label="Vol max" value={pct(Math.max(...(s.rolling_vol.filter((x) => x != null) as number[])), 1)} />
               <Kpi label={`VaR95 ${r.settings.rolling_var_window}d`} value={pct(last(s.rolling_var_95))} />

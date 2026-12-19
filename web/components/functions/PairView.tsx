@@ -39,12 +39,12 @@ function RollingChart({ d }: { d: PairData }) {
           type: "line",
           data: d.stats.rolling,
           showSymbol: false,
-          lineStyle: { width: 1.2, color: CHART.amber },
-          itemStyle: { color: CHART.amber },
+          lineStyle: { width: 1.5, color: CHART.series[0] },
+          itemStyle: { color: CHART.series[0] },
           markLine: {
             symbol: "none",
             silent: true,
-            label: { color: CHART.muted, fontSize: 10, position: "insideStartTop", formatter: "full period {c}" },
+            label: { color: CHART.muted, fontSize: 11, position: "insideStartTop", formatter: "full period {c}" },
             lineStyle: { color: CHART.dim, type: "dashed" },
             data: [{ yAxis: Number(d.stats.correlation.toFixed(2)) }],
           },
@@ -64,7 +64,7 @@ function ScatterChart({ d, ta, tb }: { d: PairData; ta: string; tb: string }) {
     const pctAxis = (name: string) => ({
       ...valueAxis((v: number) => `${(v * 100).toFixed(0)}%`),
       name,
-      nameTextStyle: { color: CHART.muted, fontSize: 10 },
+      nameTextStyle: { color: CHART.muted, fontSize: 11 },
     });
     return {
       ...base,
@@ -80,8 +80,8 @@ function ScatterChart({ d, ta, tb }: { d: PairData; ta: string; tb: string }) {
             : `fitted: ${ta} = ${num(d.stats.beta)} × ${tb}`,
       },
       series: [
-        { type: "scatter", data: pts, symbolSize: 3, itemStyle: { color: CHART.info, opacity: 0.55 } },
-        { type: "line", data: fit, showSymbol: false, lineStyle: { color: CHART.amber, width: 1.5 } },
+        { type: "scatter", data: pts, symbolSize: 4, itemStyle: { color: CHART.series[0], opacity: 0.5 } },
+        { type: "line", data: fit, showSymbol: false, lineStyle: { color: CHART.ink, width: 1.5 } },
       ],
     };
   }, [d, ta, tb]);

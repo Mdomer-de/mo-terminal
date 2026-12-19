@@ -78,11 +78,13 @@ export const CommandBar = forwardRef<
   };
 
   return (
-    <div className="relative z-20 flex h-8 shrink-0 items-center gap-2 border-b border-line bg-panel-2 px-2">
-      <span className="bg-amber px-1.5 font-semibold text-black" title="Commands run in the active panel">
+    <div className="num relative z-20 flex h-10 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
+      <span className="border border-amber px-1.5 text-xs font-semibold text-amber" title="Commands run in the active panel">
         P{activePanel + 1}
       </span>
-      <span className="text-amber">&gt;</span>
+      <span className="text-sm font-semibold text-amber" aria-hidden>
+        &gt;
+      </span>
       <input
         ref={inputRef}
         autoFocus
@@ -92,7 +94,7 @@ export const CommandBar = forwardRef<
         role="combobox"
         aria-expanded={open}
         aria-controls="command-suggestions"
-        placeholder="RISK · VAR SAP.DE · DD · ROLL · CORR · DATA AAPL · PF · HELP   then <GO> (Enter)"
+        placeholder="Type a function, e.g. VAR SAP.DE, then Enter   ·   HELP lists them all"
         value={value}
         onChange={(e) => {
           setValue(e.target.value.toUpperCase());
@@ -105,18 +107,18 @@ export const CommandBar = forwardRef<
           const el = document.activeElement;
           if (!el || el === document.body) inputRef.current?.focus();
         }, 0)}
-        className="h-full min-w-0 flex-1 bg-transparent font-medium tracking-wide text-fg outline-none placeholder:text-dim"
+        className="h-full min-w-0 flex-1 bg-transparent text-sm font-medium tracking-wide text-fg caret-amber outline-none placeholder:text-dim focus-visible:outline-none"
       />
-      <button onClick={() => run(value)} className="border border-amber-dim px-2 text-amber hover:bg-amber hover:text-black" aria-label="Go">
+      <button onClick={() => run(value)} className="border border-line-strong px-2 py-0.5 text-xs text-muted hover:border-amber hover:text-amber" aria-label="Go">
         &lt;GO&gt;
       </button>
       {error && (
-        <div role="alert" className="absolute left-0 right-0 top-8 border-b border-down/50 bg-[#1a0d0d] px-3 py-1 text-down">
+        <div role="alert" className="absolute left-0 right-0 top-10 border-b border-l-2 border-line-strong border-l-down bg-raised px-3 py-1.5 font-sans text-fg">
           {error}
         </div>
       )}
       {open && !error && (
-        <ul id="command-suggestions" role="listbox" className="absolute left-14 top-8 w-96 max-w-[calc(100vw-4rem)] border border-line-strong bg-panel-2 shadow-xl">
+        <ul id="command-suggestions" role="listbox" className="absolute left-16 top-10 w-96 max-w-[calc(100vw-4rem)] border border-line-strong bg-raised shadow-xl">
           {items.map((s, i) => (
             <li
               key={s.value}
@@ -126,10 +128,10 @@ export const CommandBar = forwardRef<
                 e.preventDefault();
                 run(s.value);
               }}
-              className={`flex cursor-pointer justify-between px-2 py-1 ${i === selected ? "bg-amber text-black" : "hover:bg-panel"}`}
+              className={`flex cursor-pointer justify-between gap-3 border-l-2 px-2 py-1 ${i === selected ? "border-amber bg-panel-2 text-amber" : "border-transparent hover:bg-panel-2"}`}
             >
               <span className="font-medium">{s.label}</span>
-              <span className={i === selected ? "text-black/70" : "text-muted"}>{s.hint}</span>
+              <span className="truncate font-sans text-muted">{s.hint}</span>
             </li>
           ))}
         </ul>

@@ -16,7 +16,7 @@ export function AboutView() {
       <SectionTitle right="v0.1">About M-O Terminal</SectionTitle>
       <div className="space-y-2 p-2 leading-relaxed">
         <p>
-          <span className="text-amber">M-O Terminal</span> is an open-source, institutional-style portfolio risk and
+          <span className="font-medium text-fg">M-O Terminal</span> is an open-source, institutional-style portfolio risk and
           analytics terminal: market data, volatility, beta, Value at Risk, drawdowns, rolling metrics and correlation,
           computed in EUR with daily FX conversion. {live} function codes are live; stress testing, factor models,
           portfolio construction, backtesting, reporting and intelligence follow on the roadmap.
@@ -33,7 +33,7 @@ export function AboutView() {
           {LINKS.map(([label, href, note]) => (
             <tr key={label}>
               <td className="!text-left">
-                <a href={href} target="_blank" rel="noopener noreferrer" className="text-amber underline-offset-2 hover:underline">
+                <a href={href} target="_blank" rel="noopener noreferrer" className="text-fg underline decoration-dim underline-offset-2 hover:decoration-fg">
                   {label}
                 </a>
               </td>
@@ -42,7 +42,7 @@ export function AboutView() {
           ))}
         </tbody>
       </table>
-      <div className="p-2 text-[10px] text-dim">
+      <div className="p-2 text-2xs text-dim">
         Educational tool. Not investment advice. Not affiliated with any company or platform. Data may be delayed or
         incomplete.
       </div>

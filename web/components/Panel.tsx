@@ -83,7 +83,7 @@ export function Panel({
       }}
       aria-label={`Panel ${index + 1}: ${fn?.title ?? command.code}`}
       data-testid={`panel-${index + 1}`}
-      className={`flex min-h-0 min-w-0 flex-col border bg-panel ${dropTarget ? "border-amber" : active ? "border-amber-dim" : "border-line"}`}
+      className={`flex min-h-0 min-w-0 flex-col border bg-panel ${dropTarget ? "border-amber" : "border-transparent"}`}
     >
       <header
         draggable
@@ -92,28 +92,28 @@ export function Panel({
           e.dataTransfer.effectAllowed = "move";
         }}
         title="Drag to move this panel (or Alt+Shift+← / →)"
-        className={`flex h-6 shrink-0 cursor-grab items-center gap-2 px-2 active:cursor-grabbing ${active ? "bg-amber text-black" : "bg-panel-2 text-muted"}`}
+        className={`flex h-7 shrink-0 cursor-grab items-center gap-2 border-b border-line bg-panel-2 px-2 active:cursor-grabbing ${active ? "shadow-[inset_0_2px_0_var(--amber)]" : ""}`}
       >
         {canGoBack && (
-          <button onClick={onBack} title="Back (Alt+B)" aria-label="Back to the previous view" className="px-0.5 hover:opacity-70">
+          <button onClick={onBack} title="Back (Alt+B)" aria-label="Back to the previous view" className="px-0.5 text-sm text-muted hover:text-fg">
             ‹
           </button>
         )}
-        <span className="font-semibold">{index + 1}</span>
-        <span className="font-semibold">{command.code}</span>
-        {command.ticker && <span>{command.ticker}</span>}
-        {command.ticker2 && <span>{command.ticker2}</span>}
-        <span className={`truncate ${active ? "text-black/70" : "text-dim"}`}>{fn?.title}</span>
+        <span className="num text-dim">{index + 1}</span>
+        <span className={`num font-semibold ${active ? "text-amber" : "text-fg"}`}>{command.code}</span>
+        {command.ticker && <span className="num text-fg">{command.ticker}</span>}
+        {command.ticker2 && <span className="num text-fg">{command.ticker2}</span>}
+        <span className="truncate text-muted">{fn?.title}</span>
         <button
           onClick={onToggleMax}
           title={maximised ? "Restore (Alt+Enter)" : "Maximise (Alt+Enter)"}
           aria-label={maximised ? "Restore panel" : "Maximise panel"}
-          className="ml-auto px-1 hover:opacity-70"
+          className="ml-auto px-1 text-muted hover:text-fg"
         >
           {maximised ? "▣" : "□"}
         </button>
       </header>
-      <div className="min-h-0 flex-1 overflow-hidden">{render(command)}</div>
+      <div className="@container/panel min-h-0 flex-1 overflow-hidden">{render(command)}</div>
     </section>
   );
 }

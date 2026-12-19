@@ -16,8 +16,8 @@ function PerformanceChart({ report, ticker }: { report: RiskReport; ticker?: str
       xAxis: timeAxis(dates),
       yAxis: valueAxis((v: number) => v.toFixed(0)),
       series: [
-        { name: "Portfolio", type: "line", data: series.portfolio, showSymbol: false, lineStyle: { width: 1.5, color: CHART.amber }, itemStyle: { color: CHART.amber } },
-        { name: report.benchmark, type: "line", data: series.benchmark, showSymbol: false, lineStyle: { width: 1, color: CHART.info }, itemStyle: { color: CHART.info } },
+        { name: "Portfolio", type: "line", data: series.portfolio, showSymbol: false, lineStyle: { width: 1.5, color: CHART.ink }, itemStyle: { color: CHART.ink } },
+        { name: report.benchmark, type: "line", data: series.benchmark, showSymbol: false, lineStyle: { width: 1, color: CHART.benchmark, type: "dashed" }, itemStyle: { color: CHART.benchmark } },
       ],
       tooltip: { ...base.tooltip, valueFormatter: (v: number) => v?.toFixed(2) },
     };

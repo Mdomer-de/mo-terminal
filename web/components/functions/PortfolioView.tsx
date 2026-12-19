@@ -87,8 +87,8 @@ function PortfolioEditor({
     <div className="flex h-full flex-col overflow-auto">
       <SectionTitle right={`${rows.length} rows · total ${total.toFixed(2)}% (normalised on apply)`}>Holdings</SectionTitle>
       <div className="grid grid-cols-[1fr_96px_28px] gap-x-2 gap-y-1 p-2">
-        <div className="text-[10px] uppercase text-muted">Ticker</div>
-        <div className="text-right text-[10px] uppercase text-muted">Weight %</div>
+        <div className="text-2xs text-muted">Ticker</div>
+        <div className="text-right text-2xs text-muted">Weight %</div>
         <div />
         {rows.map((r, i) => (
           <div key={i} className="contents">
@@ -121,7 +121,7 @@ function PortfolioEditor({
       <SectionTitle>Analysis settings</SectionTitle>
       <div className="grid grid-cols-2 gap-2 p-2 sm:grid-cols-4">
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase text-muted">Lookback</span>
+          <span className="text-2xs text-muted">Lookback</span>
           <select className={input} value={lookback} onChange={(e) => setLookback(toLookback(Number(e.target.value)))}>
             {LOOKBACKS.map((y) => (
               <option key={y} value={y}>{y} year{y > 1 ? "s" : ""}</option>
@@ -129,25 +129,25 @@ function PortfolioEditor({
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase text-muted">Benchmark</span>
+          <span className="text-2xs text-muted">Benchmark</span>
           <input className={input} value={benchmark} onChange={(e) => setBenchmark(e.target.value.toUpperCase())} />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase text-muted">Notional (EUR)</span>
+          <span className="text-2xs text-muted">Notional (EUR)</span>
           <input className={`${input} text-right`} inputMode="numeric" value={notional} onChange={(e) => setNotional(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase text-muted">Risk-free % p.a.</span>
+          <span className="text-2xs text-muted">Risk-free % p.a.</span>
           <input className={`${input} text-right`} inputMode="decimal" value={rf} onChange={(e) => setRf(e.target.value)} />
         </label>
       </div>
       <div className="flex items-center gap-3 px-2 pb-2">
-        <button onClick={apply} className="bg-amber px-3 py-1 font-semibold text-black hover:brightness-110">
+        <button onClick={apply} className="bg-fg px-3 py-1 font-medium text-bg hover:bg-muted">
           APPLY
         </button>
         {message && <span className={message.kind === "ok" ? "text-fg" : "text-down"}>{message.text}</span>}
       </div>
-      <div className="px-2 pb-2 text-[10px] text-dim">
+      <div className="px-2 pb-2 text-2xs text-dim">
         CSV format: <span className="text-muted">ticker,weight</span> — weights as fractions or percentages. Yahoo-style tickers
         (SAP.DE, AAPL, IWDA.AS). Current weights: {initial.map((h) => `${h.ticker} ${pct(h.weight, 0)}`).join(" · ")}
       </div>
@@ -157,7 +157,7 @@ function PortfolioEditor({
 
 function Btn({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <button onClick={onClick} disabled={disabled} className="border border-line-strong px-2 py-0.5 text-amber hover:bg-panel-2 disabled:cursor-not-allowed disabled:opacity-40">
+    <button onClick={onClick} disabled={disabled} className="border border-line-strong px-2 py-0.5 text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40">
       {children}
     </button>
   );

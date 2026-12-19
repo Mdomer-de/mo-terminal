@@ -29,29 +29,43 @@ registerCharts([
   CanvasRenderer,
 ]);
 
+/**
+ * Chart colours, matching the tokens in app/globals.css.
+ * - The subject (portfolio or security) is drawn in ink, the benchmark in grey, dashed.
+ * - Other series take `series` slots in this fixed order (checked for colour-blind
+ *   separation on the panel colour): blue, magenta, violet, aqua.
+ * - Red is for losses only; amber only marks the selected item.
+ */
 export const CHART = {
-  amber: "#ffa828",
-  fg: "#d6d9de",
-  muted: "#7c838e",
-  dim: "#4b515b",
-  line: "#20242b",
-  up: "#2fd17c",
-  down: "#ff5552",
-  info: "#6aa9ff",
-  violet: "#b48cff",
-  font: "IBM Plex Mono, ui-monospace, monospace",
+  ink: "#e6e8eb",
+  benchmark: "#9aa1ab",
+  series: ["#338ced", "#e24d8b", "#9887ef", "#00a888"] as const,
+  amber: "#ffb000",
+  fg: "#e6e8eb",
+  muted: "#9aa1ab",
+  dim: "#868d97",
+  line: "#2a313a",
+  grid: "#1c2128",
+  panel: "#101318",
+  raised: "#181c23",
+  neutral: "#3a424d",
+  up: "#3dd68c",
+  down: "#ff5c5c",
+  /** Replaced at runtime with the loaded Plex Mono family (see applyOption). */
+  font: "ui-monospace, monospace",
 };
 
 /** Shared axis/tooltip styling so every chart reads as part of one terminal. */
 export const base = {
   backgroundColor: "transparent",
   animation: false,
-  textStyle: { fontFamily: CHART.font, color: CHART.muted, fontSize: 10 },
-  grid: { left: 48, right: 16, top: 24, bottom: 24, containLabel: false },
+  textStyle: { fontFamily: CHART.font, color: CHART.muted, fontSize: 11 },
+  grid: { left: 48, right: 16, top: 28, bottom: 24, containLabel: false },
   tooltip: {
     trigger: "axis",
-    backgroundColor: "#12151a",
-    borderColor: "#2d323b",
+    backgroundColor: CHART.raised,
+    borderColor: CHART.line,
+    padding: [6, 8],
     textStyle: { color: CHART.fg, fontFamily: CHART.font, fontSize: 11 },
     axisPointer: { lineStyle: { color: CHART.dim }, crossStyle: { color: CHART.dim } },
   },
@@ -60,7 +74,8 @@ export const base = {
     right: 8,
     itemWidth: 12,
     itemHeight: 2,
-    textStyle: { color: CHART.muted, fontSize: 10 },
+    itemGap: 12,
+    textStyle: { color: CHART.muted, fontSize: 11 },
   },
 };
 
@@ -70,7 +85,7 @@ export const timeAxis = (dates: string[]) => ({
   boundaryGap: false,
   axisLine: { lineStyle: { color: CHART.line } },
   axisTick: { show: false },
-  axisLabel: { color: CHART.muted, fontSize: 10, hideOverlap: true },
+  axisLabel: { color: CHART.muted, fontSize: 11, hideOverlap: true },
   splitLine: { show: false },
 });
 
@@ -78,8 +93,8 @@ export const valueAxis = (format?: (v: number) => string) => ({
   type: "value" as const,
   scale: true,
   axisLine: { show: false },
-  axisLabel: { color: CHART.muted, fontSize: 10, formatter: format },
-  splitLine: { lineStyle: { color: "#171a1f" } },
+  axisLabel: { color: CHART.muted, fontSize: 11, formatter: format },
+  splitLine: { lineStyle: { color: CHART.grid } },
 });
 
 export interface ChartSize {
@@ -90,10 +105,29 @@ export interface ChartSize {
 /** A static option, or one built from the chart's current size (re-applied on resize). */
 export type ChartOption = EChartsCoreOption | ((size: ChartSize) => EChartsCoreOption);
 
+/** The font family next/font registered for Plex Mono (its real name is generated). */
+let monoFamily: string | null = null;
+function chartFont(): string {
+  if (monoFamily === null) {
+    const loaded = getComputedStyle(document.documentElement).getPropertyValue("--font-plex-mono").trim();
+    monoFamily = loaded ? `${loaded}, ${CHART.font}` : CHART.font;
+  }
+  return monoFamily;
+}
+
+type WithText = { textStyle?: Record<string, unknown>; tooltip?: { textStyle?: Record<string, unknown> } };
+
 function applyOption(instance: ECharts, el: HTMLElement, option: ChartOption) {
-  const resolved =
-    typeof option === "function" ? option({ width: el.clientWidth, height: el.clientHeight }) : option;
-  instance.setOption(resolved, { notMerge: true });
+  const resolved = (
+    typeof option === "function" ? option({ width: el.clientWidth, height: el.clientHeight }) : option
+  ) as EChartsCoreOption & WithText;
+  const font = chartFont();
+  const themed = {
+    ...resolved,
+    textStyle: { ...resolved.textStyle, fontFamily: font },
+    ...(resolved.tooltip && { tooltip: { ...resolved.tooltip, textStyle: { ...resolved.tooltip.textStyle, fontFamily: font } } }),
+  };
+  instance.setOption(themed, { notMerge: true });
 }
 
 /** Charts that share a time axis: the crosshair moves across all of them together. */

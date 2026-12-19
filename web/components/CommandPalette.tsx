@@ -87,7 +87,7 @@ export function CommandPalette({
         aria-modal="true"
         aria-label="Command palette"
         onMouseDown={(e) => e.stopPropagation()}
-        className="w-[560px] max-w-[calc(100vw-2rem)] border border-amber-dim bg-panel-2 shadow-2xl"
+        className="w-[560px] max-w-[calc(100vw-2rem)] border border-line-strong bg-raised shadow-2xl"
       >
         <div className="flex items-center gap-2 border-b border-line px-2">
           <span className="text-amber">⌘</span>
@@ -107,9 +107,9 @@ export function CommandPalette({
               setSelected(0);
             }}
             onKeyDown={onKeyDown}
-            className="h-9 min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-dim"
+            className="num h-10 min-w-0 flex-1 bg-transparent text-sm text-fg caret-amber outline-none placeholder:font-sans placeholder:text-dim focus-visible:outline-none"
           />
-          <span className="text-[10px] text-dim">Esc</span>
+          <span className="text-2xs text-dim">Esc</span>
         </div>
         <ul id="palette-results" role="listbox" aria-label="Results" className="max-h-[50vh] overflow-auto py-1">
           {results.length === 0 && <li className="px-3 py-2 text-muted">No match.</li>}
@@ -124,14 +124,14 @@ export function CommandPalette({
                 e.preventDefault();
                 choose(a);
               }}
-              className={`flex cursor-pointer justify-between gap-4 px-3 py-1 ${i === selected ? "bg-amber text-black" : ""}`}
+              className={`flex cursor-pointer justify-between gap-4 px-3 py-1 ${i === selected ? "bg-panel-2 text-amber shadow-[inset_2px_0_0_var(--amber)]" : ""}`}
             >
-              <span className="font-medium">{a.label}</span>
-              <span className={`truncate ${i === selected ? "text-black/70" : "text-muted"}`}>{a.hint}</span>
+              <span className="num font-medium">{a.label}</span>
+              <span className="truncate font-sans text-muted">{a.hint}</span>
             </li>
           ))}
         </ul>
-        <div className="border-t border-line px-3 py-1 text-[10px] text-dim">↑ ↓ to move · Enter to run in the active panel · Esc to close</div>
+        <div className="border-t border-line px-3 py-1 text-2xs text-dim">↑ ↓ to move · Enter to run in the active panel · Esc to close</div>
       </div>
     </div>
   );

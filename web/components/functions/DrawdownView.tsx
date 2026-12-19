@@ -25,19 +25,19 @@ export function DrawdownView({ ticker }: { ticker?: string }) {
           type: "line",
           data: series.drawdown,
           showSymbol: false,
-          lineStyle: { width: 1.2, color: CHART.down },
+          lineStyle: { width: 1.5, color: CHART.down },
           itemStyle: { color: CHART.down },
-          areaStyle: { color: "rgba(255,85,82,0.18)" },
+          areaStyle: { color: "rgba(255,92,92,0.14)" },
           markArea:
             d.peak_date && d.trough_date
               ? {
                   silent: true,
-                  itemStyle: { color: "rgba(255,168,40,0.07)" },
+                  itemStyle: { color: "rgba(230,232,235,0.05)" },
                   data: [[{ xAxis: d.peak_date }, { xAxis: d.recovery_date ?? dates[dates.length - 1] }]],
                 }
               : undefined,
         },
-        { name: report.benchmark, type: "line", data: series.benchmark_drawdown, showSymbol: false, lineStyle: { width: 1, color: CHART.info, opacity: 0.8 }, itemStyle: { color: CHART.info } },
+        { name: report.benchmark, type: "line", data: series.benchmark_drawdown, showSymbol: false, lineStyle: { width: 1, color: CHART.benchmark, type: "dashed" }, itemStyle: { color: CHART.benchmark } },
       ],
     };
   }, [report]);
@@ -53,7 +53,7 @@ export function DrawdownView({ ticker }: { ticker?: string }) {
               <Kpi label="Current DD" value={pct(d.current_drawdown, 1)} className={d.current_drawdown < 0 ? "text-down" : "text-fg"} />
               <Kpi label="Peak" value={d.peak_date ?? "start"} />
               <Kpi label="Trough" value={d.trough_date ?? "—"} />
-              <Kpi label="Recovered" value={d.recovery_date ?? "not yet"} className={d.recovery_date ? "text-fg" : "text-amber"} />
+              <Kpi label="Recovered" value={d.recovery_date ?? "not yet"} className="text-fg" />
               <Kpi label="Duration" value={d.duration_days != null ? `${d.duration_days}d` : "open"} sub="peak → recovery, calendar" />
               <Kpi label="Calmar" value={d.max_drawdown < 0 ? (r.kpis.annualized_return / -d.max_drawdown).toFixed(2) : "—"} sub="ann. return / |MDD|" term="calmar" />
               <Kpi label="Bench. MDD" value={pct(Math.min(...(r.timeseries.series.benchmark_drawdown.filter((x) => x != null) as number[])), 1)} className="text-down" sub={r.benchmark} />

@@ -517,3 +517,55 @@ and the site now serves it at `/data/snapshot.json`. Checked on the live site on
 - one request, for the snapshot;
 - engine on STANDBY;
 - status bar reads `SNAPSHOT · markets closed`.
+
+## 2026-12-19 — Release v0.2.4 (V2·P6): design pass
+**Mo asked for:** the design pass (Phase 6) before the Portfolio page, at Medium effort.
+
+**Decisions Mo made**
+- **Design before the Portfolio page.** The Portfolio page is then built in the final style
+  once, not restyled later. The order is renumbered: v0.2.4 design, v0.2.5 Portfolio page,
+  v0.2.6 €STR. CLAUDE.md, the plan and the PORT tab label were updated.
+- **Effort: Medium** for design, per the effort rule in CLAUDE.md.
+
+**Design choices** (within the brief's fixed colours and fonts)
+- **Amber means "you are here".** It marks the prompt, the active panel, the selected tab, chip
+  or VaR figure, and keyboard focus, and nothing else. A browser test fails if amber text
+  appears anywhere else. Section titles, heatmap cells, histogram bars and table figures were
+  amber before.
+- **The command bar is the one bold element:** taller, a 14 px input, an amber prompt and cursor.
+  The rest stays quiet.
+- **Words and numbers.** Labels are IBM Plex Sans in sentence case; figures, codes and tickers
+  are IBM Plex Mono.
+- **Chart colours do jobs.**
+  - The subject is white and the benchmark grey, dashed.
+  - Other series use a fixed order (blue, magenta, violet, aqua). It was chosen by running a
+    colour-blindness validator: the first order tried failed, because magenta and aqua look the
+    same to deuteranopes.
+  - Red means a loss.
+  - The correlation heatmap runs magenta (negative) to grey (zero) to blue (positive).
+- **One axis per chart.** The `DATA` price chart had two price scales (local and EUR) on one
+  plot. It now shows one at a time, with a switch.
+
+**Problems found and solved**
+- **The 4/8 px grid was off by 25%.** The page set the root font size to 12 px, so every Tailwind
+  spacing and breakpoint was 75% of its name (`p-2` = 6 px, "1024 px" breakpoint = 768 px). The
+  root is back at 16 px; the 12 px text size moved to `body`.
+- **Charts never used Plex Mono.** Next.js registers the font under a generated name, so
+  `"IBM Plex Mono"` silently fell back to the system font. The chart wrapper now reads the
+  real name at runtime.
+- **The global focus ring beat Tailwind's `outline-none`.** CSS outside a layer wins over
+  Tailwind's utility layer. It is now in the base layer.
+- **Stale test build.** Turbopack's build reused an old `globals.css` while the dev server shared
+  the `.next` folder, so the browser tests ran against the old colours. The new amber test caught
+  it. Fixed by clearing `.next` before building; worth remembering when tests "pass" on old styles.
+- **The first figure flashed.** A KPI changing from "—" to its first value counted as a change.
+  Only a change from one figure to another flashes now.
+
+**Tests**
+- Vitest 63: 31 new contrast checks (every text token on every surface ≥ 4.5:1, series ≥ 3:1).
+- Playwright 25, 7 new:
+  - 375 / 768 / 1280 / 1920 px: 1, 2, 4 and 4 panels, no sideways scroll, no console errors;
+  - the boot line;
+  - reduced motion;
+  - amber only where something is selected.
+- No risk number changed. The Python suite is unchanged and green.

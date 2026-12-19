@@ -36,8 +36,8 @@ function EngineStatus() {
   const [label, cls] =
     state === "busy"
       ? elapsed >= WAKING_AFTER_S
-        ? [`◌ WAKING ENGINE… ${elapsed}s`, "text-amber"]
-        : ["● WORKING", "text-amber"]
+        ? [`◌ WAKING ENGINE… ${elapsed}s`, "text-fg"]
+        : ["● WORKING", "text-fg"]
       : state === "online"
         ? ["● ONLINE", "text-up"]
         : state === "offline"
@@ -45,7 +45,7 @@ function EngineStatus() {
           : ["○ STANDBY", "text-muted"];
   return (
     <span title="The risk engine sleeps when idle; the terminal wakes it only for live data and custom portfolios.">
-      <span className="text-muted">ENGINE </span>
+      <span className="text-dim">ENGINE </span>
       <span className={cls} role="status">
         {label}
       </span>
@@ -69,34 +69,34 @@ export function StatusBar({
   const sessions = now ? marketSessions(now, holidays) : [];
   const anyOpen = sessions.some((s) => s.open);
   const source = report?.data_source ?? "—";
-  const sourceClass = source === "LIVE" ? "text-up" : source === "—" ? "text-muted" : "text-amber";
+  const sourceClass = source === "LIVE" ? "text-up" : source === "—" ? "text-muted" : "text-fg";
 
   return (
-    <footer data-testid="status-bar" className="flex h-6 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t border-line bg-panel-2 px-2 text-[11px]">
+    <footer data-testid="status-bar" className="num flex h-6 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t border-line bg-panel-2 px-2 text-2xs">
       <EngineStatus />
       <span className="flex items-center gap-1">
-        <span className="text-muted">LOOKBACK</span>
+        <span className="hidden text-dim sm:inline">LOOKBACK</span>
         <LookbackToggle />
       </span>
       <span>
-        <span className="text-muted">DATA </span>
+        <span className="text-dim">DATA </span>
         <span className={sourceClass}>{source}</span>
         {report && (
-          <span className="text-dim">
+          <span className="hidden text-muted md:inline">
             {" "}
             · {now && !anyOpen && source !== "LIVE" ? "markets closed · " : ""}as of {fmtStamp(report.as_of)}
           </span>
         )}
       </span>
       {sessions.map((m) => (
-        <span key={m.code}>
-          <span className="text-muted">{m.code} </span>
+        <span key={m.code} className="hidden lg:inline">
+          <span className="text-dim">{m.code} </span>
           <span className={m.open ? "text-up" : "text-muted"}>{m.open ? "OPEN" : m.holiday ? "HOLIDAY" : "CLOSED"}</span>
-          <span className="text-dim"> {m.localTime}</span>
+          <span className="hidden text-dim 2xl:inline"> {m.localTime}</span>
         </span>
       ))}
-      <span className="ml-auto text-muted">
-        M-O TERMINAL <span className="text-amber">v{VERSION}</span>
+      <span className="ml-auto hidden text-dim sm:inline">
+        M-O TERMINAL <span className="text-muted">v{VERSION}</span>
       </span>
     </footer>
   );

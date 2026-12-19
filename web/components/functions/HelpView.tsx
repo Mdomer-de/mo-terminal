@@ -4,7 +4,7 @@ import { FUNCTIONS } from "@/lib/commands";
 const KEYS: [string, string][] = [
   ["<CODE> [TICKER] Enter", "Run a function in the active panel (Enter = <GO>)"],
   ["Ctrl+K / Cmd+K", "Command palette: functions, tickers, lookback, beta method, layout"],
-  ["F1 … F7", "Function tabs: RISK, VAR, DD, ROLL, CORR, STRS (v0.3), PORT (v0.2.4)"],
+  ["F1 … F7", "Function tabs: RISK, VAR, DD, ROLL, CORR, STRS (v0.3), PORT (v0.2.5)"],
   ["Click a ticker", "Opens it in the next panel; hovering highlights it everywhere"],
   ["Click a correlation cell", "PAIR view of the two holdings in the next panel"],
   ["Tab", "Accept autocomplete suggestion"],
@@ -29,7 +29,7 @@ export function HelpView() {
         <tbody>
           {FUNCTIONS.map((f) => (
             <tr key={f.code} className={f.available ? "" : "text-dim"}>
-              <td className={f.available ? "text-amber" : ""}>{f.code}</td>
+              <td className={f.available ? "text-fg" : "text-dim"}>{f.code}</td>
               <td className="!text-left">{f.title}</td>
               <td className="!text-left whitespace-normal">{f.description}</td>
               <td>{f.acceptsTicker ? "yes" : "—"}</td>
@@ -43,13 +43,13 @@ export function HelpView() {
         <tbody>
           {KEYS.map(([k, d]) => (
             <tr key={k}>
-              <td className="text-amber">{k}</td>
+              <td className="text-fg">{k}</td>
               <td className="!text-left">{d}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="p-2 text-[10px] text-dim">
+      <div className="p-2 text-2xs text-dim">
         Examples: <span className="text-muted">RISK</span> · <span className="text-muted">VAR SAP.DE</span> ·{" "}
         <span className="text-muted">DD NVDA</span> · <span className="text-muted">DATA AAPL</span> · <span className="text-muted">PAIR SAP.DE SIE.DE</span> ·{" "}
         <span className="text-muted">PF</span>

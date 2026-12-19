@@ -18,6 +18,8 @@ function Heatmap({ report }: { report: RiskReport }) {
       row.map((v, j) => ({
         value: [j, i, Number(v.toFixed(2))],
         itemStyle: h >= 0 && i !== h && j !== h ? { opacity: 0.25 } : undefined,
+        // Dark figures on the strongest cells, light ones elsewhere, to keep both readable.
+        label: { color: Math.abs(v) >= 0.8 ? CHART.panel : CHART.fg },
       })),
     );
     return {
@@ -29,20 +31,21 @@ function Heatmap({ report }: { report: RiskReport }) {
           `${labels[p.value[1]]} × ${labels[p.value[0]]}<br/><b>${p.value[2].toFixed(2)}</b>${p.value[0] !== p.value[1] ? "<br/>click: PAIR in next panel" : ""}`,
       },
       grid: { left: 64, right: 56, top: 8, bottom: 56 },
-      xAxis: { type: "category", data: labels, axisLabel: { color: CHART.muted, fontSize: 10, rotate: 45, interval: 0 }, axisLine: { show: false }, axisTick: { show: false }, splitArea: { show: false } },
-      yAxis: { type: "category", data: labels, inverse: true, axisLabel: { color: CHART.muted, fontSize: 10, interval: 0 }, axisLine: { show: false }, axisTick: { show: false } },
+      xAxis: { type: "category", data: labels, axisLabel: { color: CHART.muted, fontSize: 11, rotate: 45, interval: 0 }, axisLine: { show: false }, axisTick: { show: false }, splitArea: { show: false } },
+      yAxis: { type: "category", data: labels, inverse: true, axisLabel: { color: CHART.muted, fontSize: 11, interval: 0 }, axisLine: { show: false }, axisTick: { show: false } },
       visualMap: {
         min: -1, max: 1, calculable: false, orient: "vertical", right: 4, top: "middle", itemHeight: 140, itemWidth: 10,
-        textStyle: { color: CHART.muted, fontSize: 10 },
-        // Diverging scale: negative = blue, zero = neutral, positive = amber (no red/green: those mean up/down)
-        inRange: { color: ["#2f6fd1", "#1b2a40", "#15181d", "#4a3212", "#ffa828"] },
+        textStyle: { color: CHART.muted, fontSize: 11 },
+        // Diverging scale: negative = magenta, zero = grey, positive = blue. Not red/green
+        // (they mean up/down) and not amber (it marks the selection).
+        inRange: { color: [CHART.series[1], "#6e2d4c", "#232931", "#1d4a80", CHART.series[0]] },
       },
       series: [
         {
           type: "heatmap",
           data,
-          label: { show: labels.length <= 14, color: "#e8eaed", fontSize: 9, formatter: (p: { value: number[] }) => p.value[2].toFixed(2) },
-          itemStyle: { borderColor: "#07080a", borderWidth: 1 },
+          label: { show: labels.length <= 14, fontSize: 11, formatter: (p: { value: number[] }) => p.value[2].toFixed(2) },
+          itemStyle: { borderColor: CHART.panel, borderWidth: 2 },
           emphasis: { itemStyle: { borderColor: CHART.amber, borderWidth: 1 } },
         },
       ],
