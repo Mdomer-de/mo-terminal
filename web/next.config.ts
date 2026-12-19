@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
-import { version } from "./package.json";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+// Read by absolute path: the config may be loaded from the repo root (`next dev web`).
+const { version } = JSON.parse(readFileSync(path.join(__dirname, "package.json"), "utf-8")) as { version: string };
 
 const nextConfig: NextConfig = {
   devIndicators: false,
