@@ -63,8 +63,9 @@ engine/   Pure Python quant engine. Typed (mypy --strict), framework-free, fully
   risk/   volatility, beta, VaR/CVaR + backtest, drawdown, rolling, correlation, report
 api/      FastAPI: pydantic schemas at the boundary, clear 422/503 errors, gzip, CORS
 web/      Next.js + TypeScript + Tailwind terminal UI, ECharts (Apache-2.0) for charts
+  lib/quant/  browser port of the risk maths, cross-checked against the engine at 1e-6
 data/     demo portfolio, bundled offline price snapshot
-tests/    pytest (engine + api, 98% coverage) · Playwright smoke tests (web)
+tests/    pytest (engine + api, 98% coverage) · Vitest cross-check · Playwright smoke tests
 ```
 
 **Bad data is handled deliberately.** Missing tickers are retried, then filled from the offline
@@ -97,7 +98,8 @@ Set `MO_DATA_MODE=snapshot` to run fully offline. See [`.env.example`](.env.exam
 
 ```bash
 ruff check . && ruff format --check . && mypy && pytest      # engine + API
-cd web && npm run lint && npm run typecheck && npm run test:e2e
+cd web && npm run lint && npm run typecheck && npm run test:unit && npm run test:e2e
+python -m tests.engine.crosscheck --update                     # after an engine change
 python -m scripts.build_snapshot                              # refresh offline data
 ```
 

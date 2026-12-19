@@ -11,6 +11,7 @@ from engine.data.portfolio import MAX_HOLDINGS
 MAX_CSV_BYTES = 100 * 1024
 
 BetaMethod = Literal["daily", "weekly", "dimson"]
+LookbackYears = Literal[1, 3, 5]
 
 
 class Schema(BaseModel):
@@ -25,9 +26,20 @@ class HoldingIn(Schema):
     weight: float = Field(ge=0, examples=[0.12])
 
 
+class DatasetRequest(Schema):
+    """A portfolio (processed in memory only: never stored or logged) and its benchmark."""
+
+    holdings: list[HoldingIn] = Field(min_length=1, max_length=MAX_HOLDINGS)
+    benchmark: str = Field(default="IWDA.AS", max_length=20)
+
+
+class MonteCarloRequest(DatasetRequest):
+    lookback_years: LookbackYears = 3
+
+
 class RiskRequest(Schema):
     holdings: list[HoldingIn] = Field(min_length=1, max_length=MAX_HOLDINGS)
-    lookback_years: int = Field(default=3, ge=1, le=5)
+    lookback_years: LookbackYears = 3
     benchmark: str = Field(default="IWDA.AS", max_length=20)
     notional_eur: float = Field(default=1_000_000.0, gt=0, le=1e12)
     risk_free_annual: float = Field(default=0.0, ge=-0.05, le=0.2)
@@ -193,6 +205,44 @@ class SecurityOut(Schema):
     close: list[float]
     close_eur: list[float]
     issues: list[DataIssueOut]
+
+
+class LookbackWindowOut(Schema):
+    years: int
+    start: str  # first price date; returns start the next trading day
+    issues: list[DataIssueOut]
+
+
+class DatasetOut(Schema):
+    """Clean EUR closes over the longest lookback: everything the browser needs to compute
+    the light risk metrics for any lookback, method, confidence or horizon."""
+
+    as_of: str
+    end: str
+    benchmark: str
+    base_currency: str
+    data_source: str
+    tickers: list[str]  # holdings, in portfolio order (benchmark excluded)
+    weights: dict[str, float]
+    currencies: dict[str, str]
+    sources: dict[str, str]
+    dates: list[str]
+    prices: dict[str, list[float]]  # holdings and benchmark, EUR
+    windows: list[LookbackWindowOut]
+
+
+class MonteCarloEstimateOut(Schema):
+    confidence: float
+    var_1d: float
+    cvar_1d: float
+
+
+class MonteCarloOut(Schema):
+    lookback_years: int
+    simulations: int
+    distribution: str
+    dof: float
+    estimates: list[MonteCarloEstimateOut]
 
 
 class MarketSessionOut(Schema):

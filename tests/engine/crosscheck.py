@@ -1,0 +1,90 @@
+"""Inputs and reference values for the browser maths cross-check (web/lib/quant).
+
+The browser recomputes the light risk metrics in TypeScript. To prove it matches the Python
+engine, this module writes ``tests/fixtures/crosscheck.json`` with:
+
+- ``dataset``: the five-year demo dataset exactly as ``POST /api/dataset`` serves it, built
+  from the frozen price fixture. The TypeScript report built from it must reproduce the
+  golden reports in ``regression_v01.json`` (also produced by the engine) to 1e-6.
+- ``primitives``: reference values from numpy/scipy for the statistical building blocks
+  (normal quantile and CDF, chi-square tail, binomial CDF, quantiles, moments, histogram).
+
+A pytest check fails if the file is stale. Regenerate with:
+    python -m tests.engine.crosscheck --update
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from typing import Any
+
+import numpy as np
+from scipy import stats
+
+from api.service import dataset_out
+from tests.engine.regression import FIXTURES, frozen_dataset
+
+CROSSCHECK_PATH = FIXTURES / "crosscheck.json"
+FIXED_AS_OF = "2026-11-30T22:15:00+00:00"  # wall-clock stamp replaced so the file is stable
+
+NORM_PPF_P = [1e-10, 1e-4, 0.001, 0.01, 0.025, 0.05, 0.1, 0.3, 0.5, 0.7, 0.95, 0.99, 0.999]
+NORM_CDF_X = [-7.5, -5, -3, -2.326, -1.645, -1, -0.5, 0, 0.5, 1, 1.645, 2.326, 3, 5, 7.5]
+CHI2_X = [0, 0.1, 1, 3.841, 6.635, 10, 25]
+BINOM_CASES = [(0, 250, 0.05), (4, 250, 0.01), (9, 250, 0.01), (12, 500, 0.05), (30, 500, 0.05),
+               (1, 10, 0.5), (10, 1000, 0.01), (25, 528, 0.05)]  # fmt: skip
+QUANTILES = [0.0, 0.01, 0.05, 0.25, 0.5, 0.95, 1.0]
+
+
+def _sample() -> np.ndarray:
+    """Fat-tailed daily-return-like sample (Student-t, 4 df, 1% scale), fixed seed."""
+    return np.random.default_rng(7).standard_t(4, 501) * 0.01
+
+
+def primitives() -> dict[str, Any]:
+    x = _sample()
+    counts, edges = np.histogram(x, bins=60)
+    density = np.diff(stats.norm.cdf(edges, x.mean(), x.std(ddof=1))) * x.size
+    return {
+        "norm_ppf": [[p, float(stats.norm.ppf(p))] for p in NORM_PPF_P],
+        "norm_cdf": [[v, float(stats.norm.cdf(v))] for v in NORM_CDF_X],
+        "chi2_sf1": [[v, float(stats.chi2.sf(v, 1))] for v in CHI2_X],
+        "binom_cdf": [[k, n, p, float(stats.binom.cdf(k, n, p))] for k, n, p in BINOM_CASES],
+        "sample": x.tolist(),
+        "quantile": [[q, float(np.quantile(x, q))] for q in QUANTILES],
+        "std": float(x.std(ddof=1)),
+        "skewness": float(stats.skew(x)),
+        "excess_kurtosis": float(stats.kurtosis(x)),
+        "histogram": {
+            "edges": edges.tolist(),
+            "counts": counts.tolist(),
+            "normal_density": density.tolist(),
+        },
+    }
+
+
+def crosscheck_payload() -> dict[str, Any]:
+    dataset = dataset_out(frozen_dataset()).model_dump(mode="json")
+    dataset["as_of"] = FIXED_AS_OF
+    return {"dataset": dataset, "primitives": primitives()}
+
+
+def render(payload: dict[str, Any]) -> str:
+    return json.dumps(payload, separators=(",", ":")) + "\n"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--update", action="store_true", help="rewrite the cross-check file")
+    args = parser.parse_args()
+    text = render(crosscheck_payload())
+    if args.update:
+        CROSSCHECK_PATH.write_text(text, encoding="utf-8", newline="\n")
+        print(f"wrote {CROSSCHECK_PATH} ({len(text) / 1024:.0f} KB)")
+    else:
+        current = CROSSCHECK_PATH.read_text(encoding="utf-8") if CROSSCHECK_PATH.exists() else ""
+        print("up to date" if current == text else "STALE: run with --update")
+
+
+if __name__ == "__main__":
+    main()

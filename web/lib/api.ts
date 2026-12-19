@@ -1,9 +1,20 @@
-import type { BetaMethod, Holding, RiskReport, RiskRequest, Security, Status } from "./types";
+import type {
+  BetaMethod,
+  Dataset,
+  DatasetRequest,
+  Holding,
+  LookbackYears,
+  MonteCarlo,
+  Security,
+  Status,
+} from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
   /\/$/,
   "",
 );
+
+const ENGINE_UPDATING = "The risk engine is being updated. Retrying automatically…";
 
 export class ApiError extends Error {
   constructor(
@@ -40,6 +51,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* keep default message */
     }
+    // A missing endpoint means the engine is still deploying an older version (the web app
+    // deploys faster than the API); the store retries this automatically.
+    if (res.status === 404 && detail === "Not Found") detail = ENGINE_UPDATING;
     throw new ApiError(detail, res.status);
   }
   return (await res.json()) as T;
@@ -53,8 +67,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ csv }),
     }),
-  risk: (body: RiskRequest) =>
-    request<RiskReport>("/api/risk", { method: "POST", body: JSON.stringify(body) }),
+  dataset: (body: DatasetRequest) =>
+    request<Dataset>("/api/dataset", { method: "POST", body: JSON.stringify(body) }),
+  monteCarlo: (body: DatasetRequest & { lookback_years: LookbackYears }) =>
+    request<MonteCarlo>("/api/mc", { method: "POST", body: JSON.stringify(body) }),
   security: (ticker: string, lookbackYears: number, benchmark: string, betaMethod: BetaMethod) =>
     request<Security>(
       `/api/security/${encodeURIComponent(ticker)}?lookback_years=${lookbackYears}&benchmark=${encodeURIComponent(benchmark)}&beta_method=${betaMethod}`,

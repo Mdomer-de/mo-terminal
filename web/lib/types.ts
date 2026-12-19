@@ -42,11 +42,13 @@ export interface Kpis {
 export interface VarRow {
   method: string;
   confidence: number;
-  var_1d: number;
+  /** null while the Monte Carlo row is still being computed on the server. */
+  var_1d: number | null;
   cvar_1d: number | null;
-  var_10d: number;
-  var_1d_eur: number;
+  var_10d: number | null;
+  var_1d_eur: number | null;
   cvar_1d_eur: number | null;
+  pending?: boolean;
 }
 
 export interface Backtest {
@@ -133,11 +135,48 @@ export interface Status {
   markets: { code: string; is_open: boolean; local_time: string }[];
 }
 
-export interface RiskRequest {
-  holdings: Holding[];
-  lookback_years: number;
+/** Lookback windows offered everywhere (years). */
+export type LookbackYears = 1 | 3 | 5;
+
+export interface LookbackWindow {
+  years: LookbackYears;
+  /** First price date; returns start the next trading day. */
+  start: string;
+  issues: DataIssue[];
+}
+
+/** Clean EUR closes over five years (POST /api/dataset): the browser computes the rest. */
+export interface Dataset {
+  as_of: string;
+  end: string;
   benchmark: string;
-  notional_eur: number;
-  risk_free_annual: number;
-  beta_method: BetaMethod;
+  base_currency: string;
+  data_source: string;
+  tickers: string[];
+  weights: Record<string, number>;
+  currencies: Record<string, string>;
+  sources: Record<string, string>;
+  dates: string[];
+  prices: Record<string, number[]>;
+  windows: LookbackWindow[];
+}
+
+export interface MonteCarloEstimate {
+  confidence: number;
+  var_1d: number;
+  cvar_1d: number;
+}
+
+/** Monte Carlo VaR/CVaR (POST /api/mc): the one VaR method computed on the server. */
+export interface MonteCarlo {
+  lookback_years: LookbackYears;
+  simulations: number;
+  distribution: string;
+  dof: number;
+  estimates: MonteCarloEstimate[];
+}
+
+export interface DatasetRequest {
+  holdings: Holding[];
+  benchmark: string;
 }
