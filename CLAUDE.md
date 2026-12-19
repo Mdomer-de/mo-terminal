@@ -125,4 +125,4 @@ unfinished features stay hidden (feature flags if needed).
 4. Append the session summary to `BUILD_LOG.md`, labelled e.g. "v0.2.1 (V2·P1)".
 5. Show Mo a summary and a preview, and **wait for his OK** before merging.
 6. Merge to `main`, tag `vX.Y.Z` and push. Confirm the Vercel and Render deploys are green.
-7. Draft a 3–4 line LinkedIn post for Mo about the release.
+7. LinkedIn: no post per release. Mo asks for one project-summary post at milestones.
