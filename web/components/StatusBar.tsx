@@ -60,7 +60,7 @@ export function StatusBar({ report }: { report: Pick<RiskReport, "data_source" |
         </span>
       ))}
       <span className="ml-auto text-muted">
-        M-O TERMINAL <span className="text-amber">v{status?.version ?? "0.1.0"}</span>
+        M-O TERMINAL <span className="text-amber">v{status?.version ?? process.env.NEXT_PUBLIC_APP_VERSION}</span>
       </span>
     </footer>
   );

@@ -3,7 +3,25 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
-## [Unreleased] — v0.1 Foundation & core risk
+## [0.1.1] — 2026-12-19 · V2·P0 (groundwork for v0.2)
+
+No change to any risk number.
+
+### Added
+- Regression lock: every v0.1 output (KPIs, VaR table, backtests, holdings, correlations,
+  drawdown, histogram, all time series) for 1Y/3Y/5Y × daily/weekly/Dimson beta is compared
+  with a golden file on frozen prices at 1e-6, so later releases cannot move a number by accident.
+- Test that the engine, `pyproject.toml` and the web app carry the same version.
+
+### Changed
+- Roadmap renumbered: v0.2 adds the Portfolio page (`PORT`, arriving in v0.2.4); stress
+  testing moves to v0.3, factor models v0.4, portfolio construction (`OPT`) v0.5,
+  backtesting v0.6, reporting v0.7, intelligence v0.8.
+- v0.2 ships phase by phase as v0.2.1 – v0.2.6.
+- Status bar version falls back to the web app's own version while the engine is loading.
+- Browser test server gets a higher rate limit (production limit is unchanged and tested).
+
+## [0.1.0] — 2026-11-30 — v0.1 Foundation & core risk
 
 ### Security
 - Rate limiting (slowapi): 30 requests/minute per visitor IP across the API, keyed on Cloudflare's

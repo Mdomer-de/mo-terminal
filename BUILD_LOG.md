@@ -312,3 +312,26 @@ v0.1 risk numbers must not change unless a fix says so.
   A deliberate 2-in-a-million change to VaR is caught.
 - Roadmap renumbered in CLAUDE.md, README, METHODOLOGY and the terminal's function list.
 - Tests: 103 Python (97.5% coverage), 6 browser tests, lint and strict types: all pass.
+
+### Release v0.1.1 (V2·P0) — release strategy changed
+Mo changed the release strategy: instead of one v0.2.0 release at the end, **each phase ships
+to production on its own** once its checks pass and he has approved a summary and preview.
+
+| Phase | Version |
+|---|---|
+| Phase 0 — groundwork | v0.1.1 |
+| Phase 1 — speed & data architecture | v0.2.1 |
+| Phase 2 — market-clock hosting | v0.2.2 |
+| Phase 3 — interactivity | v0.2.3 |
+| Phase 4 — Portfolio page | v0.2.4 |
+| Phase 5 — €STR risk-free rate | v0.2.5 |
+| Phase 6 — design pass (completes v0.2) | v0.2.6 |
+
+Rules Mo set: each release is self-contained (no half-built feature visible in production;
+feature flags where needed); version bumped in the status bar, `pyproject.toml` and
+`package.json`; a CHANGELOG entry and a BUILD_LOG entry labelled "vX (V2·Pn)" per release.
+Stress testing starts at v0.3.0.
+
+What went into v0.1.1: the Phase 0 work above, plus the version bump, a test that keeps the
+three version numbers in step, the `PORT` label set to "arrives in v0.2.4", and the status bar's
+fallback version now read from the web app instead of being hard-coded.
