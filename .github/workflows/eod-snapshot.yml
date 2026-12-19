@@ -1,0 +1,83 @@
+name: End-of-day snapshot
+
+# At 22:15 Berlin time on weekdays, after both XETRA and NYSE have closed, build the web
+# snapshot (five years of demo prices, Monte Carlo VaR, upcoming exchange holidays) and
+# publish it as the only commit on the data-only branch `snapshot-data`. The website serves it
+# at /data/snapshot.json (see web/vercel.json), so visitors outside market hours never wait
+# for the sleeping API.
+#
+# Cron runs in UTC and GitHub often starts scheduled runs 5-20 minutes late. Two triggers
+# cover winter (21:15 UTC) and summer (20:15 UTC) time; only the run that lands in the
+# 22:00-22:59 Berlin hour proceeds. The job is idempotent: if today's snapshot is already
+# published, it stops.
+on:
+  schedule:
+    - cron: "15 20,21 * * 1-5"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: eod-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # push the snapshot-data branch; the only write permission in CI
+    steps:
+      - name: Is this the 22:xx Berlin run?
+        id: gate
+        run: |
+          hour=$(TZ=Europe/Berlin date +%H)
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$hour" = "22" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Berlin hour is $hour, not 22: the other trigger handles today."
+          fi
+
+      - name: Already published today?
+        if: steps.gate.outputs.go == 'true'
+        id: fresh
+        run: |
+          today=$(TZ=Europe/Berlin date +%F)
+          url="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/snapshot-data/snapshot.json"
+          as_of=$(curl --silent --fail "$url" | python3 -c "import json,sys; print(json.load(sys.stdin)['as_of'])" || true)
+          published=$( [ -n "$as_of" ] && TZ=Europe/Berlin date -d "$as_of" +%F || echo none )
+          echo "Published snapshot: ${as_of:-none} (Berlin date $published), today: $today"
+          if [ "$published" = "$today" ] && [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; then
+            echo "Today's snapshot is already published."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.fresh.outputs.build == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.fresh.outputs.build == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Build and validate the snapshot
+        if: steps.fresh.outputs.build == 'true'
+        run: |
+          pip install -e ".[snapshot]"
+          python -m scripts.build_snapshot --json "$RUNNER_TEMP/out/snapshot.json"
+
+      - name: Publish to the snapshot-data branch
+        if: steps.fresh.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          # Vercel reads vercel.json from the commit it would deploy: tell it not to.
+          mkdir -p web && echo '{"git":{"deploymentEnabled":false}}' > web/vercel.json
+          git init --quiet --initial-branch snapshot-data
+          git add snapshot.json web/vercel.json
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Snapshot $(date -u +%FT%TZ)"
+          git push --force --quiet "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" snapshot-data
+          echo "Published $(du -h snapshot.json | cut -f1) snapshot."

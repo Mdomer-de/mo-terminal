@@ -71,9 +71,15 @@ test("Monte Carlo VaR arrives from the engine and fills its rows", async ({ page
 test("method toggles recompute in the browser in under 100 ms, with no request", async ({ page }) => {
   const panel = page.getByTestId("panel-1");
   await expect(panel).toContainText("Beta · weekly", { ignoreCase: true, timeout: 45_000 });
+  // Let the background requests (dataset, then Monte Carlo) settle before measuring.
+  await expect
+    .poll(() => page.evaluate(() => performance.getEntriesByType("resource").some((e) => e.name.includes("/api/mc"))), {
+      timeout: 45_000,
+    })
+    .toBe(true);
   const apiCalls: string[] = [];
   page.on("request", (r) => {
-    if (/\/api\/(?!status)/.test(r.url())) apiCalls.push(r.url());
+    if (r.url().includes("/api/")) apiCalls.push(r.url());
   });
   await page.evaluate(() => performance.clearMeasures("mo:recompute"));
   for (const method of ["DIMSON", "DAILY", "WEEKLY"]) {

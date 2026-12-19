@@ -7,7 +7,7 @@ const { version } = JSON.parse(readFileSync(path.join(__dirname, "package.json")
 
 const nextConfig: NextConfig = {
   devIndicators: false,
-  // App version for the status bar while the engine's /api/status is still loading.
+  // App version for the status bar (the terminal no longer polls the engine for it).
   env: { NEXT_PUBLIC_APP_VERSION: version },
   cacheComponents: true,
   partialPrefetching: true,

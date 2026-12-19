@@ -11,8 +11,20 @@ import {
   type ReactNode,
 } from "react";
 import { api, ApiError } from "./api";
+import { anyMarketOpen } from "./marketClock";
 import { buildRiskReport } from "./quant/report";
-import type { BetaMethod, Dataset, DatasetRequest, Holding, LookbackYears, MonteCarlo, RiskReport, Security } from "./types";
+import { isDemoPortfolio, isStale, loadSnapshot } from "./snapshot";
+import type {
+  BetaMethod,
+  Dataset,
+  DatasetRequest,
+  Holding,
+  LookbackYears,
+  MonteCarlo,
+  RiskReport,
+  Security,
+  Snapshot,
+} from "./types";
 
 // ---------------------------------------------------------------------------------------
 // Portfolio settings (persisted per browser)
@@ -68,7 +80,10 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
 
   const resetToDemo = useCallback(async () => {
     try {
-      const { holdings } = await api.demoPortfolio();
+      // The snapshot carries the demo portfolio, so a first visit never waits for the engine.
+      const holdings = await loadSnapshot()
+        .then((snap) => snap.demo.holdings)
+        .catch(async () => (await api.demoPortfolio()).holdings);
       setSettings({ ...DEFAULTS, holdings });
       setLoadError(null);
     } catch (e) {
@@ -219,6 +234,36 @@ function useDataset(body: DatasetRequest | null): Resource<Dataset> {
   return useResource(key, () => api.dataset(body as DatasetRequest));
 }
 
+/** The nightly snapshot (or the committed fallback): loaded once per page. */
+function useSnapshot(): Resource<Snapshot> {
+  return useResource("snapshot", loadSnapshot);
+}
+
+/** Upcoming exchange holidays from the snapshot (undefined until it has loaded). */
+export function useHolidays(): Snapshot["holidays"] | undefined {
+  const snapshot = useSnapshot();
+  return snapshot.status === "ready" ? snapshot.data.holidays : undefined;
+}
+
+const MINUTE_MS = 60_000;
+
+/** Does the browser need live data? Yes while XETRA or NYSE is in session or when the
+ *  snapshot is out of date; re-checked every minute. Null until the page has mounted. */
+function useLiveDataWanted(snap: Snapshot | null): boolean | null {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = setInterval(tick, MINUTE_MS);
+    return () => clearInterval(id);
+  }, []);
+  return useMemo(() => {
+    if (now == null) return null;
+    const at = new Date(now);
+    return anyMarketOpen(at, snap?.holidays) || (!!snap && isStale(snap, at));
+  }, [now, snap]);
+}
+
 /** Monte Carlo VaR: the one heavy job left on the server, requested once the data is in. */
 function useMonteCarlo(body: DatasetRequest | null, years: LookbackYears): Resource<MonteCarlo> {
   const key = body ? `mc:${JSON.stringify({ ...body, lookback_years: years })}` : null;
@@ -264,11 +309,27 @@ export function useRiskReport(ticker?: string): Resource<RiskReport> {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- body identity follows its content
     [holdingsKey, settings?.benchmark],
   );
-  const dataset = useDataset(body);
-  const ready = dataset.status === "ready";
-  const mc = useMonteCarlo(ready ? body : null, settings?.lookbackYears ?? DEFAULTS.lookbackYears);
+  const years = settings?.lookbackYears ?? DEFAULTS.lookbackYears;
+
+  // The demo portfolio opens from the snapshot. Live data is fetched only while a market is
+  // open (or the snapshot is out of date); any other portfolio always comes from the engine.
+  const snapshot = useSnapshot();
+  const snap = snapshot.status === "ready" ? snapshot.data : null;
+  const liveWanted = useLiveDataWanted(snap);
+  const settled = snapshot.status !== "loading" && liveWanted != null;
+  const demo = !!snap && !!body && !ticker && isDemoPortfolio(snap, body.holdings, body.benchmark);
+  const wantLive = settled && (!demo || !!liveWanted);
+
+  const live = useDataset(wantLive ? body : null);
+  const liveReady = live.status === "ready";
+  const liveMc = useMonteCarlo(liveReady ? body : null, years);
+
+  const fromSnapshot = demo && !liveReady;
 
   return useMemo<Resource<RiskReport>>(() => {
+    const snapMc = fromSnapshot ? snap?.monte_carlo.find((m) => m.lookback_years === years) : undefined;
+    const dataset: Resource<Dataset> = fromSnapshot && snap ? { status: "ready", data: snap.dataset } : live;
+    const mc: Resource<MonteCarlo> = snapMc ? { status: "ready", data: snapMc } : liveMc;
     if (dataset.status !== "ready" || !settings) return dataset.status === "error" ? dataset : { status: "loading" };
     try {
       const mcData = mc.status === "ready" ? mc.data : null;
@@ -276,7 +337,7 @@ export function useRiskReport(ticker?: string): Resource<RiskReport> {
     } catch (e) {
       return { status: "error", error: e instanceof Error ? e.message : "Could not compute the report", retry: () => {} };
     }
-  }, [dataset, mc, settings]);
+  }, [fromSnapshot, snap, years, live, liveMc, settings]);
 }
 
 export function useSecurity(ticker: string): Resource<Security> {

@@ -6,8 +6,8 @@ import type {
   LookbackYears,
   MonteCarlo,
   Security,
-  Status,
 } from "./types";
+import { trackEngineRequest } from "./engine";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
   /\/$/,
@@ -33,6 +33,10 @@ function validationMessage(errors: unknown[]): string {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return trackEngineRequest(() => send<T>(path, init));
+}
+
+async function send<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -60,7 +64,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  status: () => request<Status>("/api/status"),
   demoPortfolio: () => request<{ holdings: Holding[] }>("/api/portfolio/demo"),
   parseCsv: (csv: string) =>
     request<{ holdings: Holding[] }>("/api/portfolio/parse", {

@@ -29,7 +29,8 @@ limitations, and references. Conventions used throughout:
 Closing times differ (Frankfurt 17:30 CET vs. New York 16:00 ET), so a US move after Europe
 closes shows up in European stocks the *next* day. This *asynchronous trading* biases
 cross-region correlations and betas toward zero (see §3 for the estimators that correct it). Currency inference by suffix is a
-heuristic. Market open/closed status uses regular hours only, not public holidays.
+heuristic. Market open/closed status uses regular session hours and the published XETRA and
+NYSE holidays (from the nightly snapshot); early closes are not modelled.
 
 ### One dataset, sliced per lookback (v0.2)
 
@@ -61,6 +62,16 @@ are also checked against numpy/scipy reference values.
 one in a million, with an absolute floor of 10⁻⁹ for values close to zero, where a relative
 test is meaningless. Remaining differences come from floating-point summation order and
 from solving the small Dimson regression with normal equations instead of an SVD.
+
+### Snapshot or live data (v0.2)
+
+Outside market hours prices do not move, so the demo portfolio is served from a snapshot built
+at 22:15 Berlin time each weekday, after both XETRA (17:30) and NYSE (22:00 Berlin) have closed.
+It contains the same five-year dataset the engine would return, plus the engine's Monte Carlo
+results, so every number equals what a live request would have produced at that moment. While
+either exchange is open the terminal fetches live data and labels it `LIVE`; a snapshot is
+labelled `SNAPSHOT` with its timestamp. A snapshot whose last price is more than four days old
+is treated as stale and live data is fetched instead.
 
 ---
 

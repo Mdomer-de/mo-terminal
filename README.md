@@ -101,6 +101,7 @@ ruff check . && ruff format --check . && mypy && pytest      # engine + API
 cd web && npm run lint && npm run typecheck && npm run test:unit && npm run test:e2e
 python -m tests.engine.crosscheck --update                     # after an engine change
 python -m scripts.build_snapshot                              # refresh offline data
+python -m scripts.build_snapshot --json web/public/data/snapshot.json  # local nightly snapshot
 ```
 
 CI (GitHub Actions) runs all of these on every push.
@@ -113,11 +114,33 @@ CI (GitHub Actions) runs all of these on every push.
 |---|---|---|
 | Risk engine (API) | Render, free plan, Frankfurt | `render.yaml` Blueprint; auto-deploys on push to `main` |
 | Web terminal | Vercel, Hobby plan | Root directory `web`; env `NEXT_PUBLIC_API_URL` = the Render URL |
-| Keep-warm | GitHub Actions | `.github/workflows/keep-warm.yml` pings `/api/health` every 10 min on weekdays, 06:00–22:00 UTC (set repo variable `API_URL`) |
+| Keep-warm | GitHub Actions | `.github/workflows/keep-warm.yml` pings `/api/health` every 10 min, Mon–Fri 08:30–22:30 Berlin time |
+| Nightly snapshot | GitHub Actions | `.github/workflows/eod-snapshot.yml` builds `snapshot.json` at 22:15 Berlin on weekdays and publishes it to the data-only branch `snapshot-data` |
 
-Render's free plan sleeps after 15 idle minutes and takes ~30–60 s to wake; the terminal shows a
-"waking the risk engine" notice and reconnects automatically. Measured memory use is ~200 MB,
-within the free plan's 512 MB.
+### Hosting: live in market hours, snapshot otherwise
+
+Render's free plan sleeps after 15 idle minutes and takes ~30–60 s to wake. So the terminal only
+uses the engine when live data is worth having:
+
+| When | What the visitor gets | Engine |
+|---|---|---|
+| XETRA or NYSE open | The nightly snapshot instantly, then live data in the background (status bar switches `SNAPSHOT` → `LIVE`) | Kept warm by the keep-warm job |
+| Both markets closed (evenings, weekends, exchange holidays) | The nightly snapshot only: `DATA SNAPSHOT · markets closed · as of …` | Left asleep (`STANDBY`) |
+| Any time: custom portfolio, single-ticker `DATA`, Monte Carlo on a custom portfolio | Computed live | Woken on demand; the status bar shows `WAKING ENGINE… 12s` |
+
+The snapshot (≈ 320 KB) holds the demo portfolio's five-year EUR prices, Monte Carlo VaR for
+1Y/3Y/5Y, and the next 30 days of XETRA and NYSE holidays. The site serves it at
+`/data/snapshot.json` through a rewrite in `web/vercel.json` (same address, no CORS); Vercel
+never builds the `snapshot-data` branch. If that file is missing (local runs, preview
+deployments, before the first nightly run) the terminal uses the committed fallback
+`web/public/data/snapshot.fallback.json`, built from the frozen test prices. Because the
+fallback is old, the terminal then also fetches live data.
+
+**Limitations.** GitHub starts scheduled jobs late (often 5–20 minutes) and pauses them after
+60 days without repository activity. Scheduled jobs only run from `main`, so the first nightly
+snapshot appears after the release that adds them (or a manual run). Market hours are regular
+sessions only (no early closes such as Christmas Eve on NYSE). Measured engine memory is
+~200 MB, within the free plan's 512 MB.
 
 ### Security
 

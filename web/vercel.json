@@ -1,5 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "snapshot-data": false
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/data/snapshot.json",
+      "destination": "https://raw.githubusercontent.com/Mdomer-de/mo-terminal/snapshot-data/snapshot.json"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -9,6 +20,12 @@
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
+      ]
+    },
+    {
+      "source": "/data/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=300, stale-while-revalidate=3600" }
       ]
     }
   ]

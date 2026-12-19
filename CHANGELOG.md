@@ -3,6 +3,33 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.2.2] — 2026-12-19 · V2·P2 (market-clock hosting & nightly snapshots)
+
+No change to any risk number.
+
+### Added
+- Nightly snapshot: at 22:15 Berlin time each weekday a GitHub Actions job builds the demo
+  portfolio's five-year dataset, Monte Carlo VaR for 1Y/3Y/5Y and the next 30 days of XETRA
+  and NYSE holidays, validates it and publishes it to the data-only branch `snapshot-data`.
+  The site serves it at `/data/snapshot.json`.
+- Market clock in the browser: XETRA and NYSE open/closed/holiday status, computed in each
+  exchange's own time zone.
+- Committed fallback snapshot (`web/public/data/snapshot.fallback.json`), used when the
+  nightly one is unavailable.
+- Engine status in the status bar: `STANDBY`, `WORKING`, `WAKING ENGINE… 12s`, `ONLINE`,
+  `OFFLINE`.
+
+### Changed
+- Outside market hours the demo portfolio opens from the snapshot with no engine request.
+  While a market is open it shows the snapshot instantly and switches to live data when it
+  arrives. Custom portfolios and single-ticker views always use the engine.
+- The status bar no longer polls the engine every 30 seconds (that kept waking it up). The
+  data stamp reads e.g. `SNAPSHOT · markets closed · as of 2026-12-18 21:15 UTC`.
+- Keep-warm runs Mon–Fri 08:30–22:30 Berlin time, correct in summer and winter, with the API
+  address in the workflow (it previously needed a repository variable that was never set, so
+  it never ran).
+- CI skips the `snapshot-data` branch; strict type checks now cover `scripts/`.
+
 ## [0.2.1] — 2026-12-19 · V2·P1 (speed & data architecture)
 
 No change to any risk number (proven by the regression lock).

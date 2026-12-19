@@ -27,6 +27,10 @@ Implications for Claude Code:
   summary of what it measures, why it matters to a portfolio manager, and its limitations —
   so he can discuss it in an interview.
 - Never claim something works until tests pass and it has been run.
+- **Effort follows the task.** At the start of each phase Claude Code sets its own effort level
+  and says so in one line: High for new quantitative models (e.g. v0.2.4 Portfolio page) and
+  hard-to-find bugs; Medium for features, hosting and design; Low–Medium for docs and small
+  fixes. Mo can override at any time.
 
 ## Design principles (the platform model M-O follows)
 Each principle maps to one engine module and one terminal function code.

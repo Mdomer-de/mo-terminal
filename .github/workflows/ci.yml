@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches-ignore: [snapshot-data] # data-only branch, no code
   pull_request:
 
 concurrency:

@@ -128,13 +128,6 @@ export interface Security {
   issues: DataIssue[];
 }
 
-export interface Status {
-  version: string;
-  data_mode: string;
-  last_update: string | null;
-  markets: { code: string; is_open: boolean; local_time: string }[];
-}
-
 /** Lookback windows offered everywhere (years). */
 export type LookbackYears = 1 | 3 | 5;
 
@@ -179,4 +172,17 @@ export interface MonteCarlo {
 export interface DatasetRequest {
   holdings: Holding[];
   benchmark: string;
+}
+
+/** Nightly web snapshot (/data/snapshot.json, or the committed fallback): the demo portfolio's
+ *  dataset, Monte Carlo VaR per lookback and upcoming exchange holidays. */
+export interface Snapshot {
+  schema: 1;
+  kind: "nightly" | "fallback";
+  version: string;
+  as_of: string;
+  demo: { holdings: Holding[]; benchmark: string };
+  dataset: Dataset;
+  monte_carlo: MonteCarlo[];
+  holidays: Partial<Record<"XETRA" | "NYSE", string[]>>;
 }

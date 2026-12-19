@@ -398,3 +398,65 @@ Mo approved both releases ("Release both").
 - **Lesson for the next releases:** Render can fail without telling us why. Each release
   is confirmed by the live API reporting the new version, not by the merge alone. Mo
   will redeploy from the dashboard if Render stalls.
+
+## 2026-12-19 — Release v0.2.2 (V2·P2): market-clock hosting & nightly snapshots
+**Mo asked for:** Phase 2 and Phase 3 in one go, reporting back once both are finished. He
+also approved a standing rule: Claude Code sets its own effort level per phase (Medium here,
+High for the Portfolio page and hard bugs) and says so in one line. The rule is in CLAUDE.md.
+
+**Built**
+- **Nightly snapshot.** A GitHub Actions job runs at 22:15 Berlin time on weekdays. It builds
+  the demo portfolio's five-year dataset, Monte Carlo VaR (1Y/3Y/5Y) and the next 30 days of
+  exchange holidays, validates the file and publishes it as the only commit on the
+  `snapshot-data` branch.
+  - Two cron times (20:15 and 21:15 UTC) cover summer and winter time; only the run that
+    lands in the 22:xx Berlin hour proceeds, as Mo specified.
+  - Idempotent: if today's snapshot is already published, the job stops.
+  - Validation rejects a wrong schema, missing tickers, ragged price series, missing Monte
+    Carlo or holidays, and a last price more than four days old.
+  - Holidays come from `exchange_calendars` (Apache-2.0, licence checked), used only by the
+    builder, so the API's install is unchanged.
+- **Serving.** A Vercel rewrite serves the file at `/data/snapshot.json` on the site's own
+  address. Vercel is told never to build `snapshot-data` (in `vercel.json` and inside the
+  published commit itself); CI skips it too.
+- **Fallback.** `web/public/data/snapshot.fallback.json` is built from the frozen test prices
+  and committed. A test fails if it goes stale.
+- **Browser.**
+  - The market clock computes XETRA/NYSE open, closed or holiday in each exchange's time zone.
+    It is tested for summer time, winter time and the weeks when the US and Europe switch
+    clocks on different dates.
+  - Markets closed: the demo opens from the snapshot with no engine request.
+  - Markets open: the snapshot shows instantly and live data replaces it when it arrives.
+  - Custom portfolios and `DATA <ticker>` always go to the engine.
+- **Status bar.** Shows the engine state (`STANDBY` / `WORKING` / `WAKING ENGINE… 12s` /
+  `ONLINE` / `OFFLINE`), the data stamp ("SNAPSHOT · markets closed · as of …") and
+  `HOLIDAY` on exchange holidays.
+
+**Problems found and solved**
+- **Keep-warm had never run.** It needed a repository variable that was never set. The API
+  address is public, so it now sits in the workflow, with a Berlin-time window (08:30–22:30).
+- **The status bar kept waking the engine.** It polled the engine every 30 seconds for the
+  market status and version, so every visitor woke the free-tier API. Market status is now
+  computed in the browser, and the version is built into the site.
+- **Clock read during server rendering.** The first version of the market-clock hook read
+  the clock during server pre-rendering, which Next.js flags. It now reads the clock after
+  the page loads.
+
+**Measured (local):**
+
+| Path | Requests | Engine |
+|---|---|---|
+| Closed market | One 7 ms request for the snapshot | Stays on STANDBY |
+| Stale fallback | Snapshot first, then live data in 2.1 s and Monte Carlo 56 ms later | Woken |
+
+**Tests**
+- Python: all pass, 98% coverage. 11 new snapshot tests: holidays checked against the
+  published calendars, validation, the fallback staying current, freshness.
+- Vitest: 24 tests (market clock, snapshot, engine status).
+- Playwright: 11 tests, 3 new. Each fixes the browser clock: a closed market makes no engine
+  request; Christmas shows HOLIDAY; an open market fetches live data.
+
+**Limitations (documented in README):**
+- GitHub starts scheduled jobs late and pauses them after 60 days without activity.
+- The first nightly snapshot appears only after release (scheduled jobs run from `main`).
+- Early closes are not modelled.

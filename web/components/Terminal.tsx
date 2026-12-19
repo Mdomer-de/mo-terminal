@@ -5,7 +5,7 @@ import { CommandBar, type CommandBarHandle } from "@/components/CommandBar";
 import { Panel } from "@/components/Panel";
 import { StatusBar } from "@/components/StatusBar";
 import type { PanelCommand } from "@/lib/commands";
-import { PortfolioProvider, usePortfolio, useRiskReport } from "@/lib/store";
+import { PortfolioProvider, useHolidays, usePortfolio, useRiskReport } from "@/lib/store";
 import { AUTHOR, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
 
 const DEFAULT_PANELS: PanelCommand[] = [{ code: "RISK" }, { code: "VAR" }, { code: "ROLL" }, { code: "CORR" }];
@@ -36,6 +36,7 @@ function Workspace() {
   const [maximised, setMaximised] = useState<number | null>(null);
   const bar = useRef<CommandBarHandle>(null);
   const portfolioReport = useRiskReport();
+  const holidays = useHolidays();
 
   const tickers = useMemo(
     () => [...new Set([...(settings?.holdings.map((h) => h.ticker) ?? []), ...EXTRA_TICKERS])].sort(),
@@ -128,7 +129,7 @@ function Workspace() {
           ))}
         </main>
       )}
-      <StatusBar report={portfolioReport.status === "ready" ? portfolioReport.data : null} />
+      <StatusBar report={portfolioReport.status === "ready" ? portfolioReport.data : null} holidays={holidays} />
       <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-t border-line bg-bg px-2 py-0.5 text-[10px] leading-4 text-dim">
         <span>Educational tool. Not investment advice.</span>
         <span>

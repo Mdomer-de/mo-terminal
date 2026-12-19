@@ -1,23 +1,116 @@
-"""Refresh the bundled offline price snapshot (data/snapshot/prices.csv).
+"""Build the offline price snapshot (CSV) or the nightly web snapshot (JSON).
 
-Run: python -m scripts.build_snapshot
-Covers the demo portfolio, the default benchmark, common extra tickers and the FX pairs
-they need, over the last five years.
+    python -m scripts.build_snapshot                 # refresh data/snapshot/prices.csv
+    python -m scripts.build_snapshot --json out.json # nightly web snapshot (live data)
+    python -m scripts.build_snapshot --json web/public/data/snapshot.fallback.json \\
+        --prices tests/fixtures/prices_2026-11-30.csv --end 2026-11-30 --kind fallback
+
+The web snapshot holds everything the terminal needs to open the demo portfolio without
+waking the API: five years of clean EUR prices, Monte Carlo VaR for every lookback, and the
+upcoming XETRA and NYSE holidays (so the market clock knows when exchanges are closed).
 """
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+import argparse
+import json
+import sys
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Any
 
+from api.service import dataset_out, monte_carlo_out
+from engine import __version__
 from engine.data.currency import fx_ticker, infer_currency
+from engine.data.dataset import LOOKBACK_YEARS, build_dataset
 from engine.data.market import DEFAULT_BENCHMARK
 from engine.data.portfolio import load_demo_portfolio
-from engine.data.providers import SNAPSHOT_PATH, YFinanceProvider
+from engine.data.providers import (
+    SNAPSHOT_PATH,
+    FallbackProvider,
+    PriceProvider,
+    SnapshotProvider,
+    YFinanceProvider,
+)
 
 EXTRA_TICKERS = ["^GDAXI", "^STOXX50E", "^GSPC", "BMW.DE", "BAS.DE", "AMZN", "GOOGL", "META"]
+SCHEMA_VERSION = 1
+HOLIDAY_DAYS = 30  # nightly: the next 30 days, as Mo specified
+FALLBACK_HOLIDAY_DAYS = 400  # committed fallback: long enough to outlive a release cycle
+MAX_AGE_DAYS = 4  # a nightly snapshot older than this is rejected (weekend + a holiday)
+EXCHANGE_CALENDARS = {"XETRA": "XETR", "NYSE": "XNYS"}
 
 
-def main() -> None:
+def exchange_holidays(start: date, days: int) -> dict[str, list[str]]:
+    """Weekdays in [start, start + days) on which each exchange has no regular session."""
+    import exchange_calendars as xcals  # build-time only; the API does not need it
+
+    end = start + timedelta(days=days - 1)
+    out: dict[str, list[str]] = {}
+    for code, mic in EXCHANGE_CALENDARS.items():
+        cal = xcals.get_calendar(mic, start=start - timedelta(days=7), end=end + timedelta(days=7))
+        sessions = {d.date() for d in cal.sessions_in_range(start, end)}
+        weekdays = (start + timedelta(days=i) for i in range(days))
+        out[code] = [d.isoformat() for d in weekdays if d.weekday() < 5 and d not in sessions]
+    return out
+
+
+def build_payload(
+    provider: PriceProvider, end: date, kind: str, as_of: str, holiday_days: int
+) -> dict[str, Any]:
+    demo = load_demo_portfolio()
+    ds = build_dataset(demo, provider, end, DEFAULT_BENCHMARK)
+    dataset = dataset_out(ds).model_dump(mode="json")
+    dataset["as_of"] = as_of
+    return {
+        "schema": SCHEMA_VERSION,
+        "kind": kind,
+        "version": __version__,
+        "as_of": as_of,
+        "demo": {
+            "holdings": [{"ticker": h.ticker, "weight": h.weight} for h in demo.holdings],
+            "benchmark": DEFAULT_BENCHMARK,
+        },
+        "dataset": dataset,
+        "monte_carlo": [
+            monte_carlo_out(ds.lookback(y), y).model_dump(mode="json")
+            for y in LOOKBACK_YEARS
+            if y in ds.windows
+        ],
+        "holidays": exchange_holidays(end + timedelta(days=1), holiday_days),
+    }
+
+
+def validate(payload: dict[str, Any], now: datetime | None = None) -> list[str]:
+    """Problems that must stop a snapshot from being published (empty list = valid)."""
+    problems: list[str] = []
+    if payload.get("schema") != SCHEMA_VERSION:
+        problems.append(f"schema {payload.get('schema')!r} != {SCHEMA_VERSION}")
+    ds = payload.get("dataset", {})
+    demo = [h["ticker"] for h in payload.get("demo", {}).get("holdings", [])]
+    if not demo or ds.get("tickers") != demo:
+        problems.append(f"dataset tickers {ds.get('tickers')} != demo holdings {demo}")
+    n = len(ds.get("dates", []))
+    if n < 250:
+        problems.append(f"only {n} price dates")
+    if any(len(v) != n for v in ds.get("prices", {}).values()):
+        problems.append("price series lengths differ from the date index")
+    if ds.get("benchmark") not in ds.get("prices", {}):
+        problems.append("benchmark prices missing")
+    years = sorted(m["lookback_years"] for m in payload.get("monte_carlo", []))
+    if years != sorted(w["years"] for w in ds.get("windows", [])):
+        problems.append(f"Monte Carlo lookbacks {years} do not match the dataset windows")
+    if set(payload.get("holidays", {})) != set(EXCHANGE_CALENDARS):
+        problems.append("holiday calendars missing")
+    if payload.get("kind") == "nightly":
+        now = now or datetime.now(UTC)
+        last = date.fromisoformat(ds.get("end", "1970-01-01"))
+        if (now.date() - last).days > MAX_AGE_DAYS:
+            problems.append(f"last price date {last} is more than {MAX_AGE_DAYS} days old")
+    return problems
+
+
+def write_csv() -> None:
     tickers = list(
         dict.fromkeys([*load_demo_portfolio().tickers, DEFAULT_BENCHMARK, *EXTRA_TICKERS])
     )
@@ -29,6 +122,45 @@ def main() -> None:
     SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
     fetch.prices.round(6).to_csv(SNAPSHOT_PATH, index_label="date")
     print(f"Wrote {fetch.prices.shape} to {SNAPSHOT_PATH}")
+
+
+def write_json(out: Path, prices: Path | None, end: date | None, kind: str) -> int:
+    if prices is None:
+        provider: PriceProvider = FallbackProvider(YFinanceProvider(), SnapshotProvider())
+        as_of = datetime.now(UTC).isoformat(timespec="seconds")
+    else:
+        provider = SnapshotProvider(prices)
+        as_of = f"{end}T22:15:00+00:00"  # frozen data: a fixed stamp keeps the file stable
+    payload = build_payload(
+        provider,
+        end or date.today(),
+        kind,
+        as_of,
+        FALLBACK_HOLIDAY_DAYS if kind == "fallback" else HOLIDAY_DAYS,
+    )
+    problems = validate(payload)
+    if problems:
+        print("Snapshot rejected:", *problems, sep="\n  ", file=sys.stderr)
+        return 1
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(payload, separators=(",", ":")) + "\n", "utf-8", newline="\n")
+    print(f"Wrote {kind} snapshot to {out} ({out.stat().st_size / 1024:.0f} KB, as of {as_of})")
+    return 0
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", type=Path, help="write the web snapshot here")
+    parser.add_argument("--prices", type=Path, help="price CSV instead of live data")
+    parser.add_argument("--end", type=date.fromisoformat, help="last day (with --prices)")
+    parser.add_argument("--kind", choices=["nightly", "fallback"], default="nightly")
+    args = parser.parse_args()
+    if args.json is None:
+        write_csv()
+        return
+    if (args.prices is None) != (args.end is None):
+        parser.error("--prices and --end go together")
+    sys.exit(write_json(args.json, args.prices, args.end, args.kind))
 
 
 if __name__ == "__main__":

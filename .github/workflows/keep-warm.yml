@@ -1,18 +1,30 @@
 name: Keep API warm
 
-# Render's free tier sleeps after 15 idle minutes and takes ~30-60 s to wake.
-# Ping the health endpoint every 10 minutes during European/US market hours.
-# Set the repository variable API_URL (Settings → Secrets and variables → Actions → Variables),
-# e.g. https://mo-terminal-api.onrender.com
+# The free API host sleeps after 15 idle minutes and takes 30-60 s to wake. During market
+# hours the terminal fetches live data, so ping the engine every 10 minutes from 08:30 to
+# 22:30 Berlin time on weekdays. Cron runs in UTC; the Berlin check below makes the window
+# correct in both winter (CET) and summer (CEST) time.
 on:
   schedule:
     - cron: "*/10 6-21 * * 1-5"
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   ping:
     runs-on: ubuntu-latest
-    if: ${{ vars.API_URL != '' }}
+    timeout-minutes: 5
     steps:
+      - name: Inside the Berlin market window?
+        id: window
+        run: |
+          now=$(TZ=Europe/Berlin date +%H%M); dow=$(TZ=Europe/Berlin date +%u)
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || { [ "$dow" -le 5 ] && [ "$now" -ge 0830 ] && [ "$now" -le 2230 ]; }; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Berlin $now (day $dow) is outside 08:30-22:30 Mon-Fri: no ping."
+          fi
       - name: Ping health endpoint
-        run: curl --fail --silent --show-error --max-time 120 --retry 2 "${{ vars.API_URL }}/api/health"
+        if: steps.window.outputs.go == 'true'
+        run: curl --fail --silent --show-error --max-time 90 --retry 3 --retry-delay 10 --retry-all-errors https://mo-terminal-api.onrender.com/api/health

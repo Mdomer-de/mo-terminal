@@ -17,3 +17,6 @@ web/playwright-report/
 !.env.example
 *.egg-info/
 .claude/settings.local.json
+
+# Local copy of the nightly snapshot for testing (production serves it via a rewrite)
+web/public/data/snapshot.json

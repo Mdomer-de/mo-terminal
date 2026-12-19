@@ -25,6 +25,7 @@ from engine.data import (
 )
 from engine.data.calendar import EXCHANGES, session_status
 from engine.data.dataset import MarketDataset, build_dataset, window_start
+from engine.data.market import MarketData
 from engine.data.providers import CachingProvider, PriceProvider
 from engine.risk import RiskSettings, build_risk_report
 from engine.risk import market_sensitivity as ms
@@ -105,6 +106,28 @@ def dataset_out(ds: MarketDataset) -> schemas.DatasetOut:
     )
 
 
+def monte_carlo_out(md: MarketData, lookback_years: int) -> schemas.MonteCarloOut:
+    """Monte Carlo VaR/CVaR at 95/99% with the report's default settings (seeded)."""
+    settings = RiskSettings()
+    mc = var_mod.monte_carlo_simulation(
+        md.returns,
+        md.weights,
+        n_sims=settings.mc_simulations,
+        distribution="t",
+        dof=settings.mc_dof,
+    )
+    return schemas.MonteCarloOut(
+        lookback_years=lookback_years,
+        simulations=settings.mc_simulations,
+        distribution="t",
+        dof=settings.mc_dof,
+        estimates=[
+            schemas.MonteCarloEstimateOut(confidence=c, var_1d=mc.var(c), cvar_1d=mc.cvar(c))
+            for c in CONFIDENCES
+        ],
+    )
+
+
 class TerminalService:
     def __init__(self, provider: PriceProvider, data_mode: str) -> None:
         self.provider = CachingProvider(provider)
@@ -141,30 +164,11 @@ class TerminalService:
 
     def monte_carlo(self, request: schemas.MonteCarloRequest) -> schemas.MonteCarloOut:
         """Monte Carlo VaR/CVaR (the heavy job), cached by a hash of its inputs."""
-        settings = RiskSettings()
         key = request_hash({**request.model_dump(), "end": date.today().isoformat()})
 
         def compute() -> schemas.MonteCarloOut:
-            md = self._dataset(request.holdings, request.benchmark).lookback(request.lookback_years)
-            mc = var_mod.monte_carlo_simulation(
-                md.returns,
-                md.weights,
-                n_sims=settings.mc_simulations,
-                distribution="t",
-                dof=settings.mc_dof,
-            )
-            return schemas.MonteCarloOut(
-                lookback_years=request.lookback_years,
-                simulations=settings.mc_simulations,
-                distribution="t",
-                dof=settings.mc_dof,
-                estimates=[
-                    schemas.MonteCarloEstimateOut(
-                        confidence=c, var_1d=mc.var(c), cvar_1d=mc.cvar(c)
-                    )
-                    for c in CONFIDENCES
-                ],
-            )
+            ds = self._dataset(request.holdings, request.benchmark)
+            return monte_carlo_out(ds.lookback(request.lookback_years), request.lookback_years)
 
         return self._monte_carlo.get_or_compute(key, compute)
 
