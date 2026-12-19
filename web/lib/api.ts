@@ -1,4 +1,13 @@
-import type { BetaMethod, Holding, RiskReport, RiskRequest, Security, Status } from "./types";
+import type {
+  BetaMethod,
+  Dataset,
+  DatasetRequest,
+  Holding,
+  LookbackYears,
+  MonteCarlo,
+  Security,
+  Status,
+} from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
   /\/$/,
@@ -53,8 +62,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ csv }),
     }),
-  risk: (body: RiskRequest) =>
-    request<RiskReport>("/api/risk", { method: "POST", body: JSON.stringify(body) }),
+  dataset: (body: DatasetRequest) =>
+    request<Dataset>("/api/dataset", { method: "POST", body: JSON.stringify(body) }),
+  monteCarlo: (body: DatasetRequest & { lookback_years: LookbackYears }) =>
+    request<MonteCarlo>("/api/mc", { method: "POST", body: JSON.stringify(body) }),
   security: (ticker: string, lookbackYears: number, benchmark: string, betaMethod: BetaMethod) =>
     request<Security>(
       `/api/security/${encodeURIComponent(ticker)}?lookback_years=${lookbackYears}&benchmark=${encodeURIComponent(benchmark)}&beta_method=${betaMethod}`,

@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from tests.engine.regression import GOLDEN_PATH, frozen_report
+from tests.engine.regression import GOLDEN_PATH, Pipeline, frozen_report
 
 REL_TOL = 1e-6
 ABS_TOL = 1e-10
@@ -64,8 +64,19 @@ def _mismatches(expected: Any, actual: Any, path: str = "") -> list[str]:
 GOLDEN: dict[str, dict[str, Any]] = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
 
 
+@pytest.mark.parametrize("via", ["direct", "dataset"])
 @pytest.mark.parametrize("case", sorted(GOLDEN))
-def test_report_matches_golden(case: str) -> None:
+def test_report_matches_golden(case: str, via: Pipeline) -> None:
+    """Both v0.1's per-lookback pipeline and v0.2's sliced dataset reproduce every value."""
     years, method = case.split("Y-")
-    mismatches = _mismatches(GOLDEN[case], frozen_report(int(years), method), case)
+    mismatches = _mismatches(GOLDEN[case], frozen_report(int(years), method, via), case)
     assert not mismatches, f"{len(mismatches)} changed value(s), first: {mismatches[:5]}"
+
+
+def test_crosscheck_fixture_is_current() -> None:
+    """The browser cross-check inputs (tests/fixtures/crosscheck.json) match the engine."""
+    from tests.engine.crosscheck import CROSSCHECK_PATH, crosscheck_payload, render
+
+    assert CROSSCHECK_PATH.read_text(encoding="utf-8") == render(crosscheck_payload()), (
+        "crosscheck.json is stale: run python -m tests.engine.crosscheck --update"
+    )

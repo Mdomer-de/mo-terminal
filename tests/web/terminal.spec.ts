@@ -60,3 +60,29 @@ test("beta method toggle defaults to weekly and switches every view", async ({ p
   await expect(panel).toContainText("Beta · dimson", { ignoreCase: true, timeout: 45_000 });
   await expect(page.getByRole("radio", { name: "DIMSON", checked: true })).toHaveCount(3);
 });
+
+test("Monte Carlo VaR arrives from the engine and fills its rows", async ({ page }) => {
+  const panel = page.getByTestId("panel-2");
+  const mcRow = panel.getByRole("row", { name: /Monte Carlo .* 99% .*\d\.\d\d%.*€/ });
+  await expect(mcRow).toBeVisible({ timeout: 45_000 });
+  await expect(panel).not.toContainText("computing");
+});
+
+test("method toggles recompute in the browser in under 100 ms, with no request", async ({ page }) => {
+  const panel = page.getByTestId("panel-1");
+  await expect(panel).toContainText("Beta · weekly", { ignoreCase: true, timeout: 45_000 });
+  const apiCalls: string[] = [];
+  page.on("request", (r) => {
+    if (/\/api\/(?!status)/.test(r.url())) apiCalls.push(r.url());
+  });
+  await page.evaluate(() => performance.clearMeasures("mo:recompute"));
+  for (const method of ["DIMSON", "DAILY", "WEEKLY"]) {
+    await panel.getByRole("radio", { name: method }).click();
+    await expect(panel).toContainText(`Beta · ${method}`, { ignoreCase: true });
+  }
+  const durations = await page.evaluate(() => performance.getEntriesByName("mo:recompute").map((e) => e.duration));
+  console.log(`browser recompute (ms): ${durations.map((d) => d.toFixed(1)).join(", ")}`);
+  expect(durations.length).toBeGreaterThan(0);
+  expect(Math.max(...durations)).toBeLessThan(100);
+  expect(apiCalls).toEqual([]);
+});

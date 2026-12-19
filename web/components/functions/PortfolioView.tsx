@@ -4,8 +4,8 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { SectionTitle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { pct } from "@/lib/format";
-import { usePortfolio } from "@/lib/store";
-import type { Holding } from "@/lib/types";
+import { LOOKBACKS, toLookback, usePortfolio } from "@/lib/store";
+import type { Holding, LookbackYears } from "@/lib/types";
 
 // Mirror the engine's limits so users get instant feedback (the API enforces them too).
 const MAX_HOLDINGS = 50;
@@ -36,7 +36,7 @@ function PortfolioEditor({
   onReset,
 }: {
   initial: Holding[];
-  initialSettings: { lookbackYears: number; benchmark: string; notionalEur: number; riskFreeAnnual: number };
+  initialSettings: { lookbackYears: LookbackYears; benchmark: string; notionalEur: number; riskFreeAnnual: number };
   onApply: ReturnType<typeof usePortfolio>["update"];
   onReset: () => Promise<void>;
 }) {
@@ -122,8 +122,8 @@ function PortfolioEditor({
       <div className="grid grid-cols-2 gap-2 p-2 sm:grid-cols-4">
         <label className="flex flex-col gap-1">
           <span className="text-[10px] uppercase text-muted">Lookback</span>
-          <select className={input} value={lookback} onChange={(e) => setLookback(Number(e.target.value))}>
-            {[1, 2, 3, 4, 5].map((y) => (
+          <select className={input} value={lookback} onChange={(e) => setLookback(toLookback(Number(e.target.value)))}>
+            {LOOKBACKS.map((y) => (
               <option key={y} value={y}>{y} year{y > 1 ? "s" : ""}</option>
             ))}
           </select>

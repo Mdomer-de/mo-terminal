@@ -31,6 +31,37 @@ closes shows up in European stocks the *next* day. This *asynchronous trading* b
 cross-region correlations and betas toward zero (see §3 for the estimators that correct it). Currency inference by suffix is a
 heuristic. Market open/closed status uses regular hours only, not public holidays.
 
+### One dataset, sliced per lookback (v0.2)
+
+The engine cleans and FX-converts a portfolio **once** over the longest lookback (5 years) and
+builds the 1Y and 3Y views by slicing that panel from each window's start date
+(`engine/data/dataset.py`). Lookback windows are `years × 365.25` calendar days back from
+today. Only the data-quality notes depend on the window (for example, how many holiday gaps
+were bridged), so they are recorded per lookback. A regression test proves that slicing gives
+**exactly** the v0.1 per-lookback results on frozen data, for every output.
+
+### Where each number is computed (v0.2)
+
+| Computed in the browser (TypeScript, `web/lib/quant/`) | Computed on the server (Python engine) |
+|---|---|
+| Every metric in sections 2–8 except Monte Carlo VaR | Data download, cleaning and FX (`POST /api/dataset`) |
+| Recomputed on every toggle with no network request | Monte Carlo VaR/CVaR, 50,000 scenarios (`POST /api/mc`), cached by a SHA-256 hash of its inputs |
+
+The browser downloads the five-year dataset once per portfolio, then recomputes the report for
+any lookback, beta method, notional or risk-free rate locally (about 3–40 ms).
+
+**The Python engine stays the reference.** The TypeScript code is a line-by-line port. A
+cross-check test feeds it the same frozen dataset and requires every output to match the
+engine's golden reports (all KPIs, VaR rows, backtests, holdings, correlations, drawdown,
+histogram and every time series, for 1Y/3Y/5Y × daily/weekly/Dimson). The statistical building
+blocks (normal quantile and CDF, chi-square tail, binomial CDF, quantiles, moments, histogram)
+are also checked against numpy/scipy reference values.
+
+**Tolerance:** `|ts − py| ≤ max(10⁻⁶ · max(|ts|, |py|), 10⁻⁹)`, i.e. a relative difference of
+one in a million, with an absolute floor of 10⁻⁹ for values close to zero, where a relative
+test is meaningless. Remaining differences come from floating-point summation order and
+from solving the small Dimson regression with normal equations instead of an SVD.
+
 ---
 
 ## 2. Volatility (`engine/risk/volatility.py`)

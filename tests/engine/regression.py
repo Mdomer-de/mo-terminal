@@ -14,10 +14,13 @@ import dataclasses
 import json
 import math
 from datetime import date
+from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from engine.data import SnapshotProvider, build_market_data, load_demo_portfolio
+from engine.data.dataset import LOOKBACK_YEARS, MarketDataset, build_dataset, window_start
+from engine.data.market import MarketData
 from engine.risk import RiskSettings, build_risk_report
 from engine.risk.market_sensitivity import BETA_METHODS
 
@@ -25,14 +28,28 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FROZEN_PRICES = FIXTURES / "prices_2026-11-30.csv"
 GOLDEN_PATH = FIXTURES / "regression_v01.json"
 FROZEN_END = date(2026, 11, 30)
-LOOKBACK_YEARS = (1, 3, 5)
 FULL_SERIES_METHOD = "weekly"  # default method: keep every time series
 SIGNIFICANT_DIGITS = 12
 
+# "direct": v0.1's pipeline, one download per lookback. "dataset": v0.2's canonical dataset,
+# cleaned once over five years and sliced per lookback (what the browser does).
+Pipeline = Literal["direct", "dataset"]
 
-def window_start(years: int, end: date = FROZEN_END) -> date:
-    """Same window rule as the API service: `years` x 365.25 calendar days back."""
-    return date.fromordinal(end.toordinal() - round(365.25 * years))
+
+@cache
+def frozen_dataset() -> MarketDataset:
+    return build_dataset(load_demo_portfolio(), SnapshotProvider(FROZEN_PRICES), FROZEN_END)
+
+
+def frozen_market_data(years: int, via: Pipeline = "direct") -> MarketData:
+    if via == "dataset":
+        return frozen_dataset().lookback(years)
+    return build_market_data(
+        load_demo_portfolio(),
+        SnapshotProvider(FROZEN_PRICES),
+        window_start(FROZEN_END, years),
+        FROZEN_END,
+    )
 
 
 def _clean(value: Any) -> Any:
@@ -45,11 +62,9 @@ def _clean(value: Any) -> Any:
     return value
 
 
-def frozen_report(years: int, method: str) -> dict[str, Any]:
-    """One v0.1 risk report for the demo portfolio, as plain JSON-ready data."""
-    md = build_market_data(
-        load_demo_portfolio(), SnapshotProvider(FROZEN_PRICES), window_start(years), FROZEN_END
-    )
+def frozen_report(years: int, method: str, via: Pipeline = "direct") -> dict[str, Any]:
+    """One risk report for the demo portfolio on the frozen data, as plain JSON-ready data."""
+    md = frozen_market_data(years, via)
     report = dataclasses.asdict(build_risk_report(md, RiskSettings(beta_method=method)))
     report.pop("as_of")  # wall-clock timestamp, not a risk number
     if method != FULL_SERIES_METHOD:  # only rolling beta depends on the beta method

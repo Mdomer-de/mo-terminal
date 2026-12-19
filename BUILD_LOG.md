@@ -312,3 +312,39 @@ v0.1 risk numbers must not change unless a fix says so.
   A deliberate 2-in-a-million change to VaR is caught.
 - Roadmap renumbered in CLAUDE.md, README, METHODOLOGY and the terminal's function list.
 - Tests: 103 Python (97.5% coverage), 6 browser tests, lint and strict types: all pass.
+
+### Phase 1 — speed and data architecture (what was built)
+- **One canonical dataset.** `engine/data/dataset.py` downloads and cleans a portfolio once
+  over five years, then slices it for 1Y/3Y/5Y. The regression lock now runs every golden case
+  twice, through the v0.1 pipeline and through the sliced dataset: all 18 match exactly.
+- **New API endpoints.** `POST /api/dataset` returns the clean EUR prices at full precision.
+  `POST /api/mc` runs Monte Carlo VaR, the one heavy job left on the server. Both share one
+  cached dataset per portfolio (15-minute TTL, LRU), and Monte Carlo results are cached by a
+  SHA-256 hash of the request. Same caps as before (≤ 50 holdings, body size, rate limit);
+  lookbacks are now limited to 1/3/5 years; portfolios are never logged (tested).
+- **Risk maths in the browser.** `web/lib/quant/` is a TypeScript port of every v0.1 metric
+  except Monte Carlo. The web app downloads the dataset once and recomputes the report locally.
+  Toggles make **no network request**, and the Monte Carlo rows show "computing…" until the
+  server answers.
+- **Cross-check.** Vitest (MIT licence) compares the browser report with the engine's golden
+  reports: every value, 9 lookback × method cases, plus numpy/scipy reference values for the
+  statistical building blocks. Tolerance: 1e-6 relative with a 1e-9 absolute floor, documented
+  in METHODOLOGY.md. Deliberately breaking the quantile formula fails 10 of 16 tests.
+  `tests/engine/crosscheck.py` writes the shared input file, and pytest fails if it is stale.
+  CI now runs the cross-check on every push.
+- **Speed.**
+  - The first port took 150–190 ms per five-year report, over the 100 ms budget. The rolling
+    VaR and the backtests re-sorted 250 days for every day. They now use one sliding sorted
+    window, which is mathematically identical.
+  - Now 3–38 ms per report (default 3Y weekly: 25 ms). In the browser, measured by the new
+    Playwright test: 23–26 ms per toggle.
+  - First live load (5-year download from the data source): about 9 s locally. Phase 2's
+    nightly snapshot removes this wait outside market hours.
+- **Small changes.**
+  - The lookback setting offers 1/3/5 years, as the brief specifies; v0.1 also allowed 2 and
+    4. A saved 2 or 4 moves to the next offered value (3 or 5).
+  - `@types/node` aligned with CI's Node 22, which Vitest requires.
+- **Tests.**
+  - 127 Python tests, 98% coverage; 16 cross-check tests; 8 browser tests, including the new
+    speed test and a Monte Carlo test.
+  - Lint and strict types pass.

@@ -78,11 +78,20 @@ export function VarView({ ticker }: { ticker?: string }) {
                   <tr key={`${v.method}-${v.confidence}`}>
                     <td>{v.method}</td>
                     <td className="text-muted">{pct(v.confidence, 0)}</td>
-                    <td className="text-amber">{pct(v.var_1d)}</td>
-                    <td>{pct(v.cvar_1d)}</td>
-                    <td>{pct(v.var_10d)}</td>
-                    <td>{eur(v.var_1d_eur)}</td>
-                    <td>{eur(v.cvar_1d_eur)}</td>
+                    {v.pending ? (
+                      <td colSpan={5} className="text-muted" aria-busy="true">
+                        <span className="skeleton inline-block h-2 w-10 align-middle" /> computing{" "}
+                        {r.settings.mc_simulations.toLocaleString("en-US")} scenarios on the engine…
+                      </td>
+                    ) : (
+                      <>
+                        <td className="text-amber">{pct(v.var_1d)}</td>
+                        <td>{pct(v.cvar_1d)}</td>
+                        <td>{pct(v.var_10d)}</td>
+                        <td>{eur(v.var_1d_eur)}</td>
+                        <td>{eur(v.cvar_1d_eur)}</td>
+                      </>
+                    )}
                   </tr>
                 ))}
               </tbody>

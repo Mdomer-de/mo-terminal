@@ -104,6 +104,18 @@ def risk(body: schemas.RiskRequest, service: Service) -> schemas.RiskReportOut:
     return service.risk(body)
 
 
+@app.post("/api/dataset", response_model=schemas.DatasetOut, responses=ERRORS)
+def dataset(body: schemas.DatasetRequest, service: Service) -> schemas.DatasetOut:
+    """Clean EUR prices for a portfolio over five years; the browser computes the rest."""
+    return service.dataset(body)
+
+
+@app.post("/api/mc", response_model=schemas.MonteCarloOut, responses=ERRORS)
+def monte_carlo(body: schemas.MonteCarloRequest, service: Service) -> schemas.MonteCarloOut:
+    """Monte Carlo VaR/CVaR (50,000 Student-t scenarios), cached by input hash."""
+    return service.monte_carlo(body)
+
+
 @app.get("/api/security/{ticker}", response_model=schemas.SecurityOut, responses=ERRORS)
 def security(
     ticker: str,

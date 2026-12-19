@@ -11,7 +11,8 @@ import {
   type ReactNode,
 } from "react";
 import { api, ApiError } from "./api";
-import type { BetaMethod, Holding, RiskReport, RiskRequest, Security } from "./types";
+import { buildRiskReport } from "./quant/report";
+import type { BetaMethod, Dataset, DatasetRequest, Holding, LookbackYears, MonteCarlo, RiskReport, Security } from "./types";
 
 // ---------------------------------------------------------------------------------------
 // Portfolio settings (persisted per browser)
@@ -19,7 +20,7 @@ import type { BetaMethod, Holding, RiskReport, RiskRequest, Security } from "./t
 
 export interface PortfolioSettings {
   holdings: Holding[];
-  lookbackYears: number;
+  lookbackYears: LookbackYears;
   benchmark: string;
   notionalEur: number;
   riskFreeAnnual: number;
@@ -27,6 +28,11 @@ export interface PortfolioSettings {
 }
 
 const STORAGE_KEY = "mo-terminal.portfolio.v1";
+
+export const LOOKBACKS: readonly LookbackYears[] = [1, 3, 5];
+
+/** Map any stored lookback (v0.1 allowed 1-5 years) onto the offered 1Y / 3Y / 5Y. */
+export const toLookback = (years: number): LookbackYears => (years <= 1 ? 1 : years <= 3 ? 3 : 5);
 
 const DEFAULTS: Omit<PortfolioSettings, "holdings"> = {
   lookbackYears: 3,
@@ -74,7 +80,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     const stored = readStored();
     if (stored) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from browser storage once
-      setSettings({ ...DEFAULTS, ...stored });
+      setSettings({ ...DEFAULTS, ...stored, lookbackYears: toLookback(stored.lookbackYears) });
     } else {
       void resetToDemo();
     }
@@ -201,21 +207,75 @@ function useResource<T>(key: string | null, fetcher: () => Promise<T>): Resource
   return { status: "ready", data: entry.data };
 }
 
+// ---------------------------------------------------------------------------------------
+// Risk reports: computed in the browser from one dataset download
+// ---------------------------------------------------------------------------------------
+
+/** Five years of clean EUR prices for a portfolio: fetched once, then every lookback,
+ *  method, notional and risk-free setting is computed locally. */
+function useDataset(body: DatasetRequest | null): Resource<Dataset> {
+  const key = body ? `dataset:${JSON.stringify(body)}` : null;
+  return useResource(key, () => api.dataset(body as DatasetRequest));
+}
+
+/** Monte Carlo VaR: the one heavy job left on the server, requested once the data is in. */
+function useMonteCarlo(body: DatasetRequest | null, years: LookbackYears): Resource<MonteCarlo> {
+  const key = body ? `mc:${JSON.stringify({ ...body, lookback_years: years })}` : null;
+  return useResource(key, () => api.monteCarlo({ ...(body as DatasetRequest), lookback_years: years }));
+}
+
+/** Name of the performance measure around each browser recompute (read by the speed test). */
+export const RECOMPUTE_MEASURE = "mo:recompute";
+const REPORT_CACHE_SIZE = 24;
+const reportCache = new WeakMap<Dataset, Map<string, RiskReport>>();
+
+function deriveReport(
+  ds: Dataset,
+  settings: PortfolioSettings,
+  mc: MonteCarlo | null,
+  mcPending: boolean,
+): RiskReport {
+  const s = {
+    lookbackYears: settings.lookbackYears,
+    betaMethod: settings.betaMethod,
+    notionalEur: settings.notionalEur,
+    riskFreeAnnual: settings.riskFreeAnnual,
+  };
+  const key = JSON.stringify([s, mc ? "mc" : mcPending ? "pending" : "none"]);
+  let byKey = reportCache.get(ds);
+  if (!byKey) reportCache.set(ds, (byKey = new Map()));
+  const hit = byKey.get(key);
+  if (hit) return hit;
+  performance.mark(`${RECOMPUTE_MEASURE}:start`);
+  const report = buildRiskReport(ds, s, mc, mcPending);
+  performance.measure(RECOMPUTE_MEASURE, `${RECOMPUTE_MEASURE}:start`);
+  byKey.set(key, report);
+  if (byKey.size > REPORT_CACHE_SIZE) byKey.delete(byKey.keys().next().value as string);
+  return report;
+}
+
 /** Risk report for the portfolio, or for a single ticker when `ticker` is given. */
 export function useRiskReport(ticker?: string): Resource<RiskReport> {
   const { settings } = usePortfolio();
-  const body: RiskRequest | null = settings
-    ? {
-        holdings: ticker ? [{ ticker, weight: 1 }] : settings.holdings,
-        lookback_years: settings.lookbackYears,
-        benchmark: settings.benchmark,
-        notional_eur: settings.notionalEur,
-        risk_free_annual: settings.riskFreeAnnual,
-        beta_method: settings.betaMethod,
-      }
-    : null;
-  const key = body ? `risk:${JSON.stringify(body)}` : null;
-  return useResource(key, () => api.risk(body as RiskRequest));
+  const holdingsKey = settings ? JSON.stringify(ticker ? [{ ticker, weight: 1 }] : settings.holdings) : null;
+  const body = useMemo<DatasetRequest | null>(
+    () => (holdingsKey && settings ? { holdings: JSON.parse(holdingsKey) as Holding[], benchmark: settings.benchmark } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- body identity follows its content
+    [holdingsKey, settings?.benchmark],
+  );
+  const dataset = useDataset(body);
+  const ready = dataset.status === "ready";
+  const mc = useMonteCarlo(ready ? body : null, settings?.lookbackYears ?? DEFAULTS.lookbackYears);
+
+  return useMemo<Resource<RiskReport>>(() => {
+    if (dataset.status !== "ready" || !settings) return dataset.status === "error" ? dataset : { status: "loading" };
+    try {
+      const mcData = mc.status === "ready" ? mc.data : null;
+      return { status: "ready", data: deriveReport(dataset.data, settings, mcData, mc.status === "loading") };
+    } catch (e) {
+      return { status: "error", error: e instanceof Error ? e.message : "Could not compute the report", retry: () => {} };
+    }
+  }, [dataset, mc, settings]);
 }
 
 export function useSecurity(ticker: string): Resource<Security> {
