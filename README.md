@@ -47,8 +47,9 @@ correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
-**Coming next:** `STRS` stress testing (v0.2) · `FCTR` factor models (v0.3) · `PORT` optimisation
-(v0.4) · `BTST` backtesting (v0.5) · `RPT` PDF reports (v0.6) · `INTL` AI risk briefing (v0.7).
+**Coming next:** `PORT` Portfolio page & what-if simulator (v0.2) · `STRS` stress testing (v0.3) ·
+`FCTR` factor models (v0.4) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
+reports (v0.7) · `INTL` AI risk briefing (v0.8).
 
 Every model, with formulas, assumptions and limitations, is in **[METHODOLOGY.md](METHODOLOGY.md)**.
 

@@ -35,12 +35,13 @@ Each principle maps to one engine module and one terminal function code.
 |---|---|---|---|
 | Data management — aggregate, clean, normalize, FX-convert | `engine/data/` | `DATA` | v0.1 |
 | Risk analytics — volatility, beta, VaR/CVaR, drawdown | `engine/risk/` | `RISK` | v0.1 |
-| Stress testing & scenario analysis | `engine/scenarios/` | `STRS` | v0.2 |
-| Factor models & risk decomposition | `engine/factors/` | `FCTR` | v0.3 |
-| Portfolio construction & optimization | `engine/optimize/` | `PORT` | v0.4 |
-| Backtesting | `engine/backtest/` | `BTST` | v0.5 |
-| Reporting | `engine/report/` | `RPT` | v0.6 |
-| Intelligence — NLP sentiment, AI commentary | `engine/intel/` | `INTL` | v0.7 |
+| Portfolio monitoring — positions, P&L, allocation, what-if | `engine/portfolio/` | `PORT` | v0.2 |
+| Stress testing & scenario analysis | `engine/scenarios/` | `STRS` | v0.3 |
+| Factor models & risk decomposition | `engine/factors/` | `FCTR` | v0.4 |
+| Portfolio construction & optimization | `engine/optimize/` | `OPT` | v0.5 |
+| Backtesting | `engine/backtest/` | `BTST` | v0.6 |
+| Reporting | `engine/report/` | `RPT` | v0.7 |
+| Intelligence — NLP sentiment, AI commentary | `engine/intel/` | `INTL` | v0.8 |
 
 Trading/execution is out of scope (a paper-trade blotter may come later).
 
@@ -75,7 +76,7 @@ mo-terminal/
 - **Web:** Next.js, TypeScript, Tailwind, a charting library suited to financial data
   (check its license and attribution requirements before use)
 - **Data:** yfinance (prices), FRED / ECB (rates, FX), Kenneth French data library (factors),
-  a free news API for v0.7 — keys only via environment variables
+  a free news API for v0.8 — keys only via environment variables
 - **Quality:** ruff, mypy, pytest with coverage, ESLint, GitHub Actions CI
 - **Hosting:** web on Vercel; API on a free-tier Python host (check current free-tier
   limits and sleep behaviour before choosing). Every push to `main` auto-deploys.
@@ -92,20 +93,24 @@ mo-terminal/
 - No secrets in the repo. No dead code. Consistent naming.
 
 ## Roadmap
-- [ ] **v0.1 — Foundation & core risk:** monorepo, CI, deployed skeleton, command bar, data
+- [x] **v0.1 — Foundation & core risk:** monorepo, CI, deployed skeleton, command bar, data
       layer with FX; annualized & EWMA volatility, beta, historical / parametric /
       Monte Carlo VaR (95/99%), CVaR, max drawdown, rolling metrics, correlation heatmap.
-- [ ] **v0.2 — Stress testing:** historical replays (2008 GFC, COVID crash 2020, 2022 rate
+- [ ] **v0.2 — Speed, interactivity & Portfolio page:** client-side risk maths (cross-checked
+      against the engine), market-clock hosting with nightly snapshots, clickable tabs,
+      command palette, linked views; Portfolio page (allocation, P&L, what-if simulator with
+      Sparplan); €STR risk-free rate; premium design pass.
+- [ ] **v0.3 — Stress testing:** historical replays (2008 GFC, COVID crash 2020, 2022 rate
       shock) and custom multi-factor shocks (equities, rates, FX).
-- [ ] **v0.3 — Factor models:** Fama-French 5-factor + momentum regressions, risk
+- [ ] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
-- [ ] **v0.4 — Portfolio construction:** min-variance, max-Sharpe, risk parity,
+- [ ] **v0.5 — Portfolio construction:** min-variance, max-Sharpe, risk parity,
       Black-Litterman with user views; constraints (weight caps, sector limits, turnover);
       efficient frontier; current vs. optimized comparison.
-- [ ] **v0.5 — Backtesting:** rebalancing strategies with transaction costs, performance
+- [ ] **v0.6 — Backtesting:** rebalancing strategies with transaction costs, performance
       attribution, benchmark comparison.
-- [ ] **v0.6 — Reporting:** one-click PDF risk report.
-- [ ] **v0.7 — Intelligence:** headline sentiment per holding, volatility regime detection,
+- [ ] **v0.7 — Reporting:** one-click PDF risk report.
+- [ ] **v0.8 — Intelligence:** headline sentiment per holding, volatility regime detection,
       AI-written daily risk briefing.
 
 ## Release routine (every version)

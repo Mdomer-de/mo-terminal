@@ -274,3 +274,41 @@ max-age=63072000; includeSubDomains; preload` (same as Vercel's default, now exp
 - GitHub may keep the old commits reachable by their exact old ID until it garbage-collects
   them; GitHub Support can purge them on request.
 - Anyone who cloned or archived the repository before the rewrite still has the old copy.
+
+---
+
+## Session 5 — 2026-12-19 — v0.2 plan and Phase 0 (regression lock)
+
+### What Mo asked for
+A v0.2.0 brief: make the terminal instant and clickable, add a Portfolio page (allocation,
+P&L, what-if simulator with Sparplan), market-clock hosting (live in trading hours, instant
+snapshot otherwise), a premium design pass and a real risk-free rate in Sharpe/Sortino. Plan
+first, then build phase by phase with tests, a commit and a plain-English summary per phase.
+v0.1 risk numbers must not change unless a fix says so.
+
+### Decisions Mo made
+| Question | Mo's decision |
+|---|---|
+| When is the €1M "invested"? | Fixed inception at the start of the 5-year history (editable), independent of the 1Y/3Y/5Y risk lookback |
+| Whole or fractional shares? | Fractional, bought exactly at target weights; buy-and-hold, so weights drift |
+| Risk-free rate | €STR (ECB Data Portal), period average over the lookback |
+| Where the nightly snapshot lives | Data-only branch overwritten nightly, served under the site's own address; no Vercel deploys for that branch |
+| Roadmap | Shift all later versions by one: v0.3 STRS, v0.4 FCTR, v0.5 OPT (renamed from PORT), v0.6 BTST, v0.7 RPT, v0.8 INTL. `PORT` now opens the Portfolio page |
+| Fonts | IBM Plex Mono for numbers + IBM Plex Sans for labels |
+| Sparplan | Monthly buy at the 1st trading day's close; no costs in v0.2 |
+| Added at approval | Basis label next to every headline number ("3Y · constant weights · €1M notional" vs "since <date> · buy-and-hold"); snapshot job keyed on the Berlin hour and idempotent; committed fallback snapshot so previews work; next 30 days of XETRA/NYSE holidays in the snapshot |
+
+### Phase 0 — what was built
+- Tagged `v0.1.0` (it had never been tagged) and started work on the `v0.2` branch, so the
+  live site stays untouched until release.
+- Froze the test dataset (`tests/fixtures/prices_2026-11-30.csv`, a copy of the snapshot the
+  nightly job will later overwrite).
+- Regression lock: `tests/engine/test_regression_v01.py` rebuilds the v0.1 report on the frozen
+  data for 1Y/3Y/5Y × daily/weekly/Dimson and compares **every** output (KPIs, VaR table incl.
+  seeded Monte Carlo, backtests, holdings, correlations, drawdown, histogram, time series) to a
+  golden file at 1e-6 relative. Headline values asserted explicitly (3Y window 2023-12-01 →
+  2026-11-30): portfolio weekly beta 0.9328 (daily 0.6832, Dimson 0.9742), SPY weekly beta
+  1.0461, historical VaR 95% 1D 1.275%, Sharpe 1.4711 / Sortino 2.1506 at 0% risk-free.
+  A deliberate 2-in-a-million change to VaR is caught.
+- Roadmap renumbered in CLAUDE.md, README, METHODOLOGY and the terminal's function list.
+- Tests: 103 Python (97.5% coverage), 6 browser tests, lint and strict types: all pass.

@@ -45,7 +45,7 @@ on the last ~11 days. It reacts quickly to new turbulence, which is why the term
 vol above the long-run figure.
 
 *Limitations:* the zero-mean assumption; λ is fixed, not estimated (a GARCH model fits it from
-data — planned with the regime work in v0.7); the seed matters for the first few weeks.
+data — planned with the regime work in v0.8); the seed matters for the first few weeks.
 
 *Test reference:* hand-computed recursion for `r = [1%, 2%, −1%]`, `λ = 0.9` →
 `[1.0e-4, 1.3e-4, 1.27e-4]`.
@@ -218,7 +218,7 @@ no look-ahead.
 
 *Limitation:* the diversification ratio uses the daily covariance, so it shares the closing-time
 bias (it overstates diversification between US and European holdings). Correlations are unstable and tend to rise in crises, exactly when
-diversification is needed. Stress testing (v0.2) addresses this.
+diversification is needed. Stress testing (v0.3) addresses this.
 
 ---
 

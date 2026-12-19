@@ -28,14 +28,14 @@ test("unreleased and unknown codes give a clear message", async ({ page }) => {
   const bar = page.getByRole("combobox", { name: "Command" });
   await bar.fill("FCTR");
   await bar.press("Enter");
-  await expect(page.getByRole("alert").filter({ hasText: "FCTR" })).toHaveText(/arrives in v0\.3/);
+  await expect(page.getByRole("alert").filter({ hasText: "FCTR" })).toHaveText(/arrives in v0\.4/);
 });
 
 test("HELP lists every function code", async ({ page }) => {
   const bar = page.getByRole("combobox", { name: "Command" });
   await bar.fill("HELP");
   await bar.press("Enter");
-  for (const code of ["RISK", "VAR", "DD", "ROLL", "CORR", "DATA", "PF", "ABOUT", "STRS", "INTL"]) {
+  for (const code of ["RISK", "VAR", "DD", "ROLL", "CORR", "DATA", "PF", "ABOUT", "PORT", "STRS", "OPT", "INTL"]) {
     await expect(page.getByTestId("panel-1").getByRole("cell", { name: code, exact: true })).toBeVisible();
   }
 });
