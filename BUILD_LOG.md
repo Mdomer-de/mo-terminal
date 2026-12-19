@@ -380,3 +380,21 @@ fallback version now read from the web app instead of being hard-coded.
 - **Release safety.** On merge, Vercel usually finishes deploying before Render, so for a few
   minutes the new website could call an endpoint the old API does not have yet. The website now
   treats that "not found" as "engine is being updated" and retries every 15 seconds.
+
+### Releases shipped — v0.1.1 and v0.2.1 (2026-12-19)
+Mo approved both releases ("Release both").
+- **v0.1.1:** merged and tagged. CI and Vercel were green, but the **Render deploy failed**
+  after 16 minutes, and its email did not include the log. Render kept serving the previous
+  API (0.1.0), so the live site was never down.
+  - Diagnosis: the API code had not changed apart from the version number. A fresh install
+    exactly like Render's (newest library versions) installs, starts in 5 s, passes all 104
+    tests and uses 160 MB of the 512 MB limit, so the cause was outside our code.
+  - Fix: Mo redeployed manually from the Render dashboard, and the API reported 0.1.1 at
+    09:47 UTC.
+- **v0.2.1:** merged and tagged. CI, Vercel and Render all green within 3 minutes; the live
+  API reports 0.2.1. Live check on the production site:
+  - the dataset loaded (8.8 s, live data) and Monte Carlo arrived 3.7 s later;
+  - switching the beta method recomputed in 29 ms with no server request.
+- **Lesson for the next releases:** Render can fail without telling us why. Each release
+  is confirmed by the live API reporting the new version, not by the merge alone. Mo
+  will redeploy from the dashboard if Render stalls.
