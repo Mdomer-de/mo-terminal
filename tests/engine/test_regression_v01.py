@@ -42,21 +42,23 @@ def test_headline_numbers(report_3y_weekly: dict[str, Any]) -> None:
     assert spy["beta"] == pytest.approx(1.0461, abs=5e-5)
 
 
-def _mismatches(expected: Any, actual: Any, path: str = "") -> list[str]:
+def _mismatches(expected: Any, actual: Any, path: str = "", rel_tol: float = REL_TOL) -> list[str]:
     if isinstance(expected, dict) and isinstance(actual, dict):
         if expected.keys() != actual.keys():
             return [f"{path}: keys {sorted(expected)} != {sorted(actual)}"]
-        return [m for k in expected for m in _mismatches(expected[k], actual[k], f"{path}.{k}")]
+        return [
+            m for k in expected for m in _mismatches(expected[k], actual[k], f"{path}.{k}", rel_tol)
+        ]
     if isinstance(expected, list) and isinstance(actual, list):
         if len(expected) != len(actual):
             return [f"{path}: length {len(expected)} != {len(actual)}"]
         return [
             m
             for i, (e, a) in enumerate(zip(expected, actual, strict=True))
-            for m in _mismatches(e, a, f"{path}[{i}]")
+            for m in _mismatches(e, a, f"{path}[{i}]", rel_tol)
         ]
     if isinstance(expected, float) and isinstance(actual, float):
-        ok = math.isclose(expected, actual, rel_tol=REL_TOL, abs_tol=ABS_TOL)
+        ok = math.isclose(expected, actual, rel_tol=rel_tol, abs_tol=ABS_TOL)
         return [] if ok else [f"{path}: {expected!r} != {actual!r}"]
     return [] if expected == actual else [f"{path}: {expected!r} != {actual!r}"]
 
@@ -74,9 +76,15 @@ def test_report_matches_golden(case: str, via: Pipeline) -> None:
 
 
 def test_crosscheck_fixture_is_current() -> None:
-    """The browser cross-check inputs (tests/fixtures/crosscheck.json) match the engine."""
-    from tests.engine.crosscheck import CROSSCHECK_PATH, crosscheck_payload, render
+    """The browser cross-check inputs (tests/fixtures/crosscheck.json) match the engine.
 
-    assert CROSSCHECK_PATH.read_text(encoding="utf-8") == render(crosscheck_payload()), (
-        "crosscheck.json is stale: run python -m tests.engine.crosscheck --update"
-    )
+    The dataset must match exactly. The numpy/scipy reference values may differ in the last
+    binary digit between operating systems, so they are compared at 1e-12 relative.
+    """
+    from tests.engine.crosscheck import CROSSCHECK_PATH, crosscheck_payload
+
+    stored = json.loads(CROSSCHECK_PATH.read_text(encoding="utf-8"))
+    fresh = json.loads(json.dumps(crosscheck_payload()))
+    stale = "crosscheck.json is stale: run python -m tests.engine.crosscheck --update"
+    assert stored["dataset"] == fresh["dataset"], stale
+    assert not _mismatches(stored["primitives"], fresh["primitives"], "primitives", 1e-12), stale
