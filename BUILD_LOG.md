@@ -569,3 +569,11 @@ and the site now serves it at `/data/snapshot.json`. Checked on the live site on
   - reduced motion;
   - amber only where something is selected.
 - No risk number changed. The Python suite is unchanged and green.
+
+## 2026-12-19 — v0.2.4 shipped
+Mo approved ("Release v0.2.4"). `main` fast-forwarded to `v0.2` and tagged `v0.2.4` (2da4b46).
+CI is green on main, Vercel is green, and Render reports 0.2.4. Checked on the live site:
+- the new tokens are live (amber `#FFB000`, background `#0A0C0F`);
+- only the snapshot was requested and the engine stayed on STANDBY;
+- the status bar reads v0.2.4;
+- no console errors.
