@@ -348,3 +348,9 @@ v0.1 risk numbers must not change unless a fix says so.
   - 127 Python tests, 98% coverage; 16 cross-check tests; 8 browser tests, including the new
     speed test and a Monte Carlo test.
   - Lint and strict types pass.
+- **Problem solved in CI.** The check that keeps the cross-check file current first compared it
+  byte for byte. numpy/scipy give results that differ in the last binary digit on Linux (CI)
+  and Windows (local), so it failed in CI. The price data is still compared exactly; the
+  reference values are now compared at one part in a trillion (relative only, so a 1e-9
+  change is still caught).
+- **CI:** all three jobs green. Browser recompute measured in CI: 8–12 ms per toggle.
