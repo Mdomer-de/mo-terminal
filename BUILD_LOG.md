@@ -508,3 +508,12 @@ because it already exists and belongs with the other risk views, so the tabs run
 - Playwright 18, 7 new: tabs and F-keys, palette, ticker link → next panel → reload → back,
   PAIR, VaR chips, panel move, tooltip on keyboard focus.
 - Python suite unchanged and green.
+
+## 2026-12-19 — v0.2.2 and v0.2.3 shipped
+Mo approved both ("Release both"). `main` fast-forwarded to `v0.2` and tagged `v0.2.2` (5ae7980) and
+`v0.2.3` (638dbc8). CI is green on main, Vercel is green, and Render reports 0.2.3. The nightly
+snapshot job was run once by hand. It published `snapshot-data`, which triggered no Vercel deploy,
+and the site now serves it at `/data/snapshot.json`. Checked on the live site on a Saturday:
+- one request, for the snapshot;
+- engine on STANDBY;
+- status bar reads `SNAPSHOT · markets closed`.
