@@ -266,10 +266,9 @@ max-age=63072000; includeSubDomains; preload` (same as Vercel's default, now exp
   New IDs: `4e8cec6` (v0.1), `fe408f9`, `9cfb454`, `44647d0` (security pass), `c8fa23d`.
 - History force-pushed to GitHub; the live site and API redeployed from the rewritten commits.
 
-### Mo's account-level steps (only he can do these)
-- GitHub → Settings → Emails: tick "Keep my email addresses private" and "Block command line
-  pushes that expose my email".
-- Two-factor authentication on GitHub, Vercel, Render and the email account.
+### Mo's account-level steps (done by Mo)
+- GitHub → Settings → Emails: email set to private (done 2026-12-03).
+- Two-factor authentication turned on (done 2026-12-19).
 
 ### Limitations, stated honestly
 - GitHub may keep the old commits reachable by their exact old ID until it garbage-collects
