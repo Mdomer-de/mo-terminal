@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BarChart, HeatmapChart, LineChart } from "echarts/charts";
+import { BarChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts";
 import {
   DataZoomComponent,
   GridComponent,
@@ -11,13 +11,14 @@ import {
   TooltipComponent,
   VisualMapComponent,
 } from "echarts/components";
-import { init, use as registerCharts, type ECharts, type EChartsCoreOption } from "echarts/core";
+import { connect, init, use as registerCharts, type ECharts, type EChartsCoreOption } from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 
 registerCharts([
   LineChart,
   BarChart,
   HeatmapChart,
+  ScatterChart,
   GridComponent,
   TooltipComponent,
   LegendComponent,
@@ -95,7 +96,25 @@ function applyOption(instance: ECharts, el: HTMLElement, option: ChartOption) {
   instance.setOption(resolved, { notMerge: true });
 }
 
-export function EChart({ option, className }: { option: ChartOption; className?: string }) {
+/** Charts that share a time axis: the crosshair moves across all of them together. */
+export const timeGroup = (subject: string | undefined) => `time:${subject ?? "portfolio"}`;
+
+export function EChart({
+  option,
+  className,
+  group,
+  onClick,
+}: {
+  option: ChartOption;
+  className?: string;
+  /** Charts in the same group share their crosshair and tooltip (same dates required). */
+  group?: string;
+  onClick?: (params: { data?: unknown; value?: unknown; seriesType?: string }) => void;
+}) {
+  const clickRef = useRef(onClick);
+  useEffect(() => {
+    clickRef.current = onClick;
+  }, [onClick]);
   const ref = useRef<HTMLDivElement>(null);
   const chart = useRef<ECharts | null>(null);
   const latest = useRef(option);
@@ -105,6 +124,7 @@ export function EChart({ option, className }: { option: ChartOption; className?:
     if (!el) return;
     const instance = init(el, undefined, { renderer: "canvas" });
     chart.current = instance;
+    instance.on("click", (p) => clickRef.current?.(p as Parameters<NonNullable<typeof onClick>>[0]));
     const observer = new ResizeObserver(() => {
       if (typeof latest.current === "function") applyOption(instance, el, latest.current);
       instance.resize();
@@ -116,6 +136,16 @@ export function EChart({ option, className }: { option: ChartOption; className?:
       chart.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const instance = chart.current;
+    if (!instance || !group) return;
+    instance.group = group;
+    connect(group);
+    return () => {
+      instance.group = "";
+    };
+  }, [group]);
 
   useEffect(() => {
     latest.current = option;

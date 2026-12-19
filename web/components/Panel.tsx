@@ -1,18 +1,24 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AboutView } from "@/components/functions/AboutView";
+import { ComingSoonView } from "@/components/functions/ComingSoonView";
 import { CorrelationView } from "@/components/functions/CorrelationView";
 import { DataView } from "@/components/functions/DataView";
 import { DrawdownView } from "@/components/functions/DrawdownView";
 import { HelpView } from "@/components/functions/HelpView";
+import { PairView } from "@/components/functions/PairView";
 import { PortfolioView } from "@/components/functions/PortfolioView";
 import { RiskView } from "@/components/functions/RiskView";
 import { RollingView } from "@/components/functions/RollingView";
 import { VarView } from "@/components/functions/VarView";
 import { FUNCTION_MAP, type PanelCommand } from "@/lib/commands";
 
-function render({ code, ticker }: PanelCommand): ReactNode {
+/** Drag data type for reordering panels. */
+const DRAG_TYPE = "application/x-mo-panel";
+
+function render({ code, ticker, ticker2 }: PanelCommand): ReactNode {
+  if (FUNCTION_MAP.get(code)?.available === false) return <ComingSoonView code={code} />;
   switch (code) {
     case "RISK":
       return <RiskView ticker={ticker} />;
@@ -26,6 +32,8 @@ function render({ code, ticker }: PanelCommand): ReactNode {
       return <CorrelationView />;
     case "DATA":
       return <DataView ticker={ticker} />;
+    case "PAIR":
+      return <PairView ticker={ticker} ticker2={ticker2} />;
     case "PF":
       return <PortfolioView />;
     case "ABOUT":
@@ -40,28 +48,61 @@ export function Panel({
   command,
   active,
   maximised,
+  canGoBack,
   onFocus,
   onToggleMax,
+  onBack,
+  onMove,
 }: {
   index: number;
   command: PanelCommand;
   active: boolean;
   maximised: boolean;
+  canGoBack: boolean;
   onFocus: () => void;
   onToggleMax: () => void;
+  onBack: () => void;
+  /** Move the panel dragged from `from` to this panel's position. */
+  onMove: (from: number) => void;
 }) {
   const fn = FUNCTION_MAP.get(command.code);
+  const [dropTarget, setDropTarget] = useState(false);
   return (
     <section
       onMouseDown={onFocus}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+        e.preventDefault();
+        setDropTarget(true);
+      }}
+      onDragLeave={() => setDropTarget(false)}
+      onDrop={(e) => {
+        setDropTarget(false);
+        const from = Number(e.dataTransfer.getData(DRAG_TYPE));
+        if (Number.isInteger(from) && from !== index) onMove(from);
+      }}
       aria-label={`Panel ${index + 1}: ${fn?.title ?? command.code}`}
       data-testid={`panel-${index + 1}`}
-      className={`flex min-h-0 min-w-0 flex-col border bg-panel ${active ? "border-amber-dim" : "border-line"}`}
+      className={`flex min-h-0 min-w-0 flex-col border bg-panel ${dropTarget ? "border-amber" : active ? "border-amber-dim" : "border-line"}`}
     >
-      <header className={`flex h-6 shrink-0 items-center gap-2 px-2 ${active ? "bg-amber text-black" : "bg-panel-2 text-muted"}`}>
+      <header
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData(DRAG_TYPE, String(index));
+          e.dataTransfer.effectAllowed = "move";
+        }}
+        title="Drag to move this panel (or Alt+Shift+← / →)"
+        className={`flex h-6 shrink-0 cursor-grab items-center gap-2 px-2 active:cursor-grabbing ${active ? "bg-amber text-black" : "bg-panel-2 text-muted"}`}
+      >
+        {canGoBack && (
+          <button onClick={onBack} title="Back (Alt+B)" aria-label="Back to the previous view" className="px-0.5 hover:opacity-70">
+            ‹
+          </button>
+        )}
         <span className="font-semibold">{index + 1}</span>
         <span className="font-semibold">{command.code}</span>
         {command.ticker && <span>{command.ticker}</span>}
+        {command.ticker2 && <span>{command.ticker2}</span>}
         <span className={`truncate ${active ? "text-black/70" : "text-dim"}`}>{fn?.title}</span>
         <button
           onClick={onToggleMax}

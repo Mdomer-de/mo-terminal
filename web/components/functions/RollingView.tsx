@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { base, CHART, EChart, type ChartSize, timeAxis, valueAxis } from "@/components/charts/EChart";
+import { base, CHART, EChart, type ChartSize, timeAxis, timeGroup, valueAxis } from "@/components/charts/EChart";
 import { BetaMethodToggle, betaMethodLabel, Kpi, KpiStrip, Load, SectionTitle, SubjectNote } from "@/components/ui";
 import { num, pct } from "@/lib/format";
 import { useRiskReport } from "@/lib/store";
@@ -9,7 +9,7 @@ import type { RiskReport } from "@/lib/types";
 
 const last = (xs: (number | null)[]) => [...xs].reverse().find((x) => x != null) ?? null;
 
-function RollingCharts({ report }: { report: RiskReport }) {
+function RollingCharts({ report, ticker }: { report: RiskReport; ticker?: string }) {
   const option = useMemo(() => (size: ChartSize) => {
     const { dates, series } = report.timeseries;
     // Narrow panels are also short (the KPI strip wraps): give the VaR and beta sub-charts
@@ -59,7 +59,7 @@ function RollingCharts({ report }: { report: RiskReport }) {
       ],
     };
   }, [report]);
-  return <EChart option={option} />;
+  return <EChart option={option} group={timeGroup(ticker)} />;
 }
 
 export function RollingView({ ticker }: { ticker?: string }) {
@@ -72,19 +72,19 @@ export function RollingView({ ticker }: { ticker?: string }) {
         const ewma = last(s.ewma_vol);
         return (
           <div className="flex h-full flex-col">
-            <KpiStrip>
-              <Kpi label="Full-period vol" value={pct(r.kpis.annualized_volatility, 1)} />
+            <KpiStrip ticker={ticker}>
+              <Kpi label="Full-period vol" value={pct(r.kpis.annualized_volatility, 1)} term="volatility" />
               <Kpi label={`Vol ${r.settings.rolling_vol_window}d`} value={pct(vol, 1)} />
-              <Kpi label="EWMA vol" value={pct(ewma, 1)} className={ewma != null && ewma > r.kpis.annualized_volatility ? "text-amber" : "text-fg"} sub={ewma != null && ewma > r.kpis.annualized_volatility ? "above long-run" : "below long-run"} />
+              <Kpi term="ewma" label="EWMA vol" value={pct(ewma, 1)} className={ewma != null && ewma > r.kpis.annualized_volatility ? "text-amber" : "text-fg"} sub={ewma != null && ewma > r.kpis.annualized_volatility ? "above long-run" : "below long-run"} />
               <Kpi label="Vol min" value={pct(Math.min(...(s.rolling_vol.filter((x) => x != null) as number[])), 1)} />
               <Kpi label="Vol max" value={pct(Math.max(...(s.rolling_vol.filter((x) => x != null) as number[])), 1)} />
               <Kpi label={`VaR95 ${r.settings.rolling_var_window}d`} value={pct(last(s.rolling_var_95))} />
               <Kpi label={`Beta ${r.settings.rolling_beta_window}d`} value={num(last(s.rolling_beta))} />
-              <Kpi label="Full-period beta" value={num(r.kpis.beta)} sub={betaMethodLabel(r.settings.beta_method)} />
+              <Kpi term="beta" label="Full-period beta" value={num(r.kpis.beta)} sub={betaMethodLabel(r.settings.beta_method)} />
             </KpiStrip>
             <SectionTitle right={<span className="flex items-center gap-2"><BetaMethodToggle /><SubjectNote ticker={ticker} report={r} /></span>}>Rolling volatility · rolling VaR · rolling beta</SectionTitle>
             <div className="min-h-48 flex-1">
-              <RollingCharts report={r} />
+              <RollingCharts report={r} ticker={ticker} />
             </div>
           </div>
         );

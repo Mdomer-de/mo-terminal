@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import type { BetaMethod, DataIssue } from "@/lib/types";
-import { usePortfolio, type Resource } from "@/lib/store";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { define, type Term } from "@/lib/glossary";
+import { LOOKBACKS, usePortfolio, type Resource } from "@/lib/store";
+import type { BetaMethod, DataIssue, LookbackYears } from "@/lib/types";
+import { useWorkspace } from "@/lib/workspace";
 
 /** After this long, a load is probably a cold start of the free-tier API host. */
 const SLOW_LOAD_MS = 6000;
@@ -69,32 +71,106 @@ export function Load<T>({
   return <>{children(resource.data)}</>;
 }
 
+// ---------------------------------------------------------------------------------------
+// Tooltips: hover or keyboard focus shows a one-line definition from the glossary
+// ---------------------------------------------------------------------------------------
+
+/** Shows `text` beside `children` on hover and on keyboard focus (fixed position, so a
+ *  panel's scroll area never clips it). */
+export function Tooltip({ text, children, className = "" }: { text: string; children: ReactNode; className?: string }) {
+  const id = useId();
+  const ref = useRef<HTMLSpanElement>(null);
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const show = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (r) setAt({ x: Math.min(r.left, window.innerWidth - 300), y: r.bottom + 4 });
+  };
+  const hide = () => setAt(null);
+  return (
+    <span
+      ref={ref}
+      tabIndex={0}
+      aria-describedby={at ? id : undefined}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
+      onKeyDown={(e) => e.key === "Escape" && hide()}
+      className={`cursor-help outline-none focus-visible:text-amber ${className}`}
+    >
+      {children}
+      {at && (
+        <span
+          id={id}
+          role="tooltip"
+          style={{ left: Math.max(4, at.x), top: at.y }}
+          className="pointer-events-none fixed z-50 block w-72 whitespace-normal border border-line-strong bg-[#12151a] px-2 py-1 text-[11px] normal-case leading-4 tracking-normal text-fg shadow-xl"
+        >
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Glossary definition for `term`, filled in with the current settings. */
+export function useDefinition(term: Term | undefined): string | undefined {
+  const { settings } = usePortfolio();
+  if (!term || !settings) return undefined;
+  return define(term, {
+    lookbackYears: settings.lookbackYears,
+    betaMethod: settings.betaMethod,
+    benchmark: settings.benchmark,
+    riskFreeAnnual: settings.riskFreeAnnual,
+  });
+}
+
 export function Kpi({
   label,
   value,
   className = "text-fg",
   sub,
-  title,
+  term,
 }: {
   label: string;
   value: string;
   className?: string;
   sub?: string;
-  title?: string;
+  /** Glossary entry shown as a tooltip on the label. */
+  term?: Term;
 }) {
+  const definition = useDefinition(term);
   return (
-    <div className="min-w-0 border-r border-line px-2 py-1 last:border-r-0" title={title}>
-      <div className="truncate text-[10px] uppercase tracking-wider text-muted">{label}</div>
+    <div className="min-w-0 border-r border-line px-2 py-1 last:border-r-0">
+      <div className="truncate text-[10px] uppercase tracking-wider text-muted">
+        {definition ? <Tooltip text={definition}>{label}</Tooltip> : label}
+      </div>
       <div className={`truncate text-[15px] font-medium leading-5 ${className}`}>{value}</div>
       {sub && <div className="truncate text-[10px] text-dim">{sub}</div>}
     </div>
   );
 }
 
-export function KpiStrip({ children }: { children: ReactNode }) {
+/** What every headline number on a risk page is based on, e.g. "3Y · constant weights · €1.00M". */
+export function useBasis(ticker?: string): string | null {
+  const { settings } = usePortfolio();
+  if (!settings) return null;
+  const notional = `€${(settings.notionalEur / 1e6).toFixed(2)}M notional`;
+  return `${settings.lookbackYears}Y · ${ticker ? `${ticker} only` : "constant weights"} · ${notional}`;
+}
+
+export function KpiStrip({ children, ticker, showBasis = true }: { children: ReactNode; ticker?: string; showBasis?: boolean }) {
+  const computed = useBasis(ticker);
+  const basis = showBasis ? computed : null;
+  const definition = useDefinition("basis");
   return (
-    <div className="grid grid-cols-3 border-b border-line bg-panel-2 sm:grid-cols-4 xl:grid-cols-8">
-      {children}
+    <div className="border-b border-line bg-panel-2">
+      <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-8">{children}</div>
+      {basis && (
+        <div className="border-t border-line px-2 text-right text-[10px] leading-4 text-dim" data-testid="basis">
+          {definition ? <Tooltip text={definition}>{basis}</Tooltip> : basis}
+        </div>
+      )}
     </div>
   );
 }
@@ -147,27 +223,114 @@ export const BETA_METHODS: { id: BetaMethod; label: string; title: string }[] = 
 
 export const betaMethodLabel = (m: BetaMethod) => BETA_METHODS.find((b) => b.id === m)?.label.toLowerCase() ?? m;
 
-/** Switches the estimator for beta, benchmark correlation, tracking error and the correlation matrix. */
-export function BetaMethodToggle() {
-  const { settings, update } = usePortfolio();
-  if (!settings) return null;
+// ---------------------------------------------------------------------------------------
+// Segmented control: a row of chips, one selected (an accessible radio group)
+// ---------------------------------------------------------------------------------------
+
+export interface SegmentOption<T> {
+  id: T;
+  label: string;
+  title?: string;
+}
+
+export function Segmented<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly SegmentOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!step || e.altKey) return;
+    e.preventDefault();
+    const next = (i + step + options.length) % options.length;
+    onChange(options[next].id);
+    refs.current[next]?.focus();
+  };
   return (
-    <span role="radiogroup" aria-label="Beta method" className="inline-flex border border-line-strong">
-      {BETA_METHODS.map((m) => {
-        const on = settings.betaMethod === m.id;
+    <span role="radiogroup" aria-label={label} className="inline-flex border border-line-strong">
+      {options.map((o, i) => {
+        const on = o.id === value;
         return (
           <button
-            key={m.id}
+            key={String(o.id)}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
             role="radio"
             aria-checked={on}
-            title={m.title}
-            onClick={() => update({ betaMethod: m.id })}
-            className={`px-1.5 text-[10px] leading-4 ${on ? "bg-amber text-black" : "text-muted hover:text-amber"}`}
+            tabIndex={on ? 0 : -1}
+            title={o.title}
+            onClick={() => onChange(o.id)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+            className={`px-1.5 text-[10px] leading-4 outline-none focus-visible:ring-1 focus-visible:ring-amber ${on ? "bg-amber text-black" : "text-muted hover:text-amber"}`}
           >
-            {m.label}
+            {o.label}
           </button>
         );
       })}
     </span>
   );
+}
+
+/** Switches the estimator for beta, benchmark correlation, tracking error and the correlation matrix. */
+export function BetaMethodToggle() {
+  const { settings, update } = usePortfolio();
+  if (!settings) return null;
+  return (
+    <Segmented label="Beta method" options={BETA_METHODS} value={settings.betaMethod} onChange={(betaMethod) => update({ betaMethod })} />
+  );
+}
+
+const LOOKBACK_OPTIONS: SegmentOption<LookbackYears>[] = LOOKBACKS.map((y) => ({
+  id: y,
+  label: `${y}Y`,
+  title: `Risk lookback: ${y} year${y > 1 ? "s" : ""} of daily history`,
+}));
+
+/** The global risk lookback (1Y / 3Y / 5Y), recomputed in the browser. */
+export function LookbackToggle() {
+  const { settings, update } = usePortfolio();
+  if (!settings) return null;
+  return (
+    <Segmented label="Lookback" options={LOOKBACK_OPTIONS} value={settings.lookbackYears} onChange={(lookbackYears) => update({ lookbackYears })} />
+  );
+}
+
+// ---------------------------------------------------------------------------------------
+// Linking
+// ---------------------------------------------------------------------------------------
+
+/** A ticker that opens a view of it in the next panel and highlights it in every panel. */
+export function TickerLink({ ticker, code = "DATA", className = "" }: { ticker: string; code?: string; className?: string }) {
+  const { openInNext, highlight, setHighlight } = useWorkspace();
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        openInNext({ code, ticker });
+      }}
+      onMouseEnter={() => setHighlight(ticker)}
+      onMouseLeave={() => setHighlight(null)}
+      onFocus={() => setHighlight(ticker)}
+      onBlur={() => setHighlight(null)}
+      title={`${code} ${ticker} in the next panel`}
+      className={`text-amber underline-offset-2 outline-none hover:underline focus-visible:underline ${highlight === ticker ? "underline" : ""} ${className}`}
+    >
+      {ticker}
+    </button>
+  );
+}
+
+/** Row class for a table row of `ticker` while it is highlighted somewhere else. */
+export function useHighlightClass(ticker: string): string {
+  const { highlight } = useWorkspace();
+  return highlight === ticker ? "bg-amber/10" : "";
 }

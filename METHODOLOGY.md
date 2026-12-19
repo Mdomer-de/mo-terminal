@@ -264,6 +264,25 @@ diversification is needed. Stress testing (v0.3) addresses this.
 
 ---
 
+## 7a. Pair analysis (`web/lib/quant/pair.ts`, code `PAIR`)
+
+For two holdings A and B, on daily EUR returns over the selected lookback:
+
+| Output | Formula | Reads as |
+|---|---|---|
+| Correlation | Pearson ρ(A, B) | How closely the two move together |
+| Rolling correlation | ρ over each trailing 63-day window | Whether that relationship is stable or breaks down in stress |
+| Slope (β) | Cov(A, B) / Var(B) | A's average daily move per 1% move in B |
+| Intercept (α) | mean(A) − β · mean(B) | A's average daily return not explained by B |
+| R² | ρ² | Share of A's daily variance explained by B |
+
+Checked against numpy (`corrcoef`, `polyfit`) and pandas (`rolling().corr()`) at 1e-12.
+
+**Limitations.** Uses daily returns, so a US/European pair shows the closing-time bias of §3. The
+panel therefore also shows the correlation from the `CORR` matrix, which uses the selected
+estimator (weekly by default). A fitted line describes the average relationship, not causation,
+and 63 days is a short window (standard error of ρ ≈ 0.12 when ρ ≈ 0).
+
 ## 8. Performance (`engine/risk/performance.py`)
 
 - Total return `Π(1 + r) − 1`; annualised return `(Π(1 + r))^{252/n} − 1` (geometric).

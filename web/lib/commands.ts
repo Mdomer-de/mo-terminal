@@ -5,6 +5,8 @@ export interface FunctionCode {
   version: string;
   available: boolean;
   acceptsTicker: boolean;
+  /** Needs two tickers, e.g. PAIR SAP.DE SIE.DE. */
+  pair?: boolean;
 }
 
 export const FUNCTIONS: FunctionCode[] = [
@@ -13,6 +15,7 @@ export const FUNCTIONS: FunctionCode[] = [
   { code: "DD", title: "Drawdown", description: "Underwater curve, max drawdown, recovery", version: "v0.1", available: true, acceptsTicker: true },
   { code: "ROLL", title: "Rolling Metrics", description: "Rolling & EWMA volatility, rolling beta, rolling VaR", version: "v0.1", available: true, acceptsTicker: true },
   { code: "CORR", title: "Correlation", description: "Correlation heatmap and diversification", version: "v0.1", available: true, acceptsTicker: false },
+  { code: "PAIR", title: "Pair Analysis", description: "Two holdings: rolling correlation and return scatter with a fitted line", version: "v0.2.3", available: true, acceptsTicker: true, pair: true },
   { code: "DATA", title: "Market Data", description: "Holdings data & quality; with a ticker: price history in local ccy and EUR", version: "v0.1", available: true, acceptsTicker: true },
   { code: "PF", title: "Portfolio", description: "Edit holdings, upload CSV, set lookback, benchmark, notional", version: "v0.1", available: true, acceptsTicker: false },
   { code: "HELP", title: "Help", description: "All function codes and keyboard shortcuts", version: "v0.1", available: true, acceptsTicker: false },
@@ -31,7 +34,16 @@ export const FUNCTION_MAP = new Map(FUNCTIONS.map((f) => [f.code, f]));
 export interface PanelCommand {
   code: string;
   ticker?: string;
+  /** Second ticker, for PAIR. */
+  ticker2?: string;
 }
+
+/** Function tabs under the command bar, with their F-key shortcuts (F1 … F7). */
+export const TABS = ["RISK", "VAR", "DD", "ROLL", "CORR", "STRS", "PORT"] as const;
+
+export const commandText = (c: PanelCommand) => [c.code, c.ticker, c.ticker2].filter(Boolean).join(" ");
+
+const TICKER_RE = /^[A-Z0-9^][A-Z0-9.\-=^]{0,19}$/;
 
 export type ParseResult = { ok: true; command: PanelCommand } | { ok: false; error: string };
 
@@ -42,14 +54,21 @@ export function parseCommand(input: string): ParseResult {
 
   // Accept both "RISK SAP.DE" and "SAP.DE RISK"
   let [code, ticker] = parts;
+  const ticker2 = parts[2];
   if (!FUNCTION_MAP.has(code) && ticker && FUNCTION_MAP.has(ticker)) [code, ticker] = [ticker, code];
   // A bare ticker opens its market data view
-  if (!FUNCTION_MAP.has(code) && parts.length === 1 && /^[A-Z0-9^][A-Z0-9.\-=^]{0,19}$/.test(code)) {
+  if (!FUNCTION_MAP.has(code) && parts.length === 1 && TICKER_RE.test(code)) {
     return { ok: true, command: { code: "DATA", ticker: code } };
   }
   const fn = FUNCTION_MAP.get(code);
   if (!fn) return { ok: false, error: `Unknown function '${code}'. Type HELP <GO>.` };
   if (!fn.available) return { ok: false, error: `${fn.code} (${fn.title}) arrives in ${fn.version}.` };
+  if (fn.pair) {
+    if (!ticker || !ticker2) return { ok: false, error: `${fn.code} needs two tickers, e.g. ${fn.code} SAP.DE SIE.DE` };
+    if (ticker === ticker2) return { ok: false, error: `${fn.code} needs two different tickers.` };
+    return { ok: true, command: { code, ticker, ticker2 } };
+  }
+  if (ticker2) return { ok: false, error: `${fn.code} takes at most one ticker.` };
   if (ticker && !fn.acceptsTicker) return { ok: false, error: `${fn.code} does not take a ticker.` };
   return { ok: true, command: ticker ? { code, ticker } : { code } };
 }
@@ -60,6 +79,13 @@ export function suggestions(input: string, tickers: string[]): { value: string; 
   if (raw.includes(" ")) {
     const fn = FUNCTION_MAP.get(first);
     if (!fn?.acceptsTicker) return [];
+    const third = raw.split(/\s+/)[2];
+    if (fn.pair && third !== undefined) {
+      return tickers
+        .filter((t) => t !== second && t.startsWith(third))
+        .slice(0, 8)
+        .map((t) => ({ value: `${fn.code} ${second} ${t}`, label: t, hint: `${second} vs ${t}` }));
+    }
     return tickers
       .filter((t) => t.startsWith(second ?? ""))
       .slice(0, 8)

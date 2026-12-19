@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LookbackToggle } from "@/components/ui";
 import { useEngineActivity } from "@/lib/engine";
 import { marketSessions, type Holidays } from "@/lib/marketClock";
 import type { RiskReport } from "@/lib/types";
@@ -73,6 +74,10 @@ export function StatusBar({
   return (
     <footer data-testid="status-bar" className="flex h-6 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t border-line bg-panel-2 px-2 text-[11px]">
       <EngineStatus />
+      <span className="flex items-center gap-1">
+        <span className="text-muted">LOOKBACK</span>
+        <LookbackToggle />
+      </span>
       <span>
         <span className="text-muted">DATA </span>
         <span className={sourceClass}>{source}</span>

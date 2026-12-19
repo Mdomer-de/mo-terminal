@@ -3,6 +3,31 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.2.3] — 2026-12-19 · V2·P3 (interactivity)
+
+No change to any risk number.
+
+### Added
+- Function tabs under the command bar (`RISK VAR DD ROLL CORR`, plus `STRS` v0.3 and `PORT`
+  v0.2.4 as labelled placeholders), with `F1` … `F7`.
+- Command palette (`Ctrl+K` / `Cmd+K`): functions, `<function> <ticker>` for every ticker,
+  lookback, beta method and layout. Accessible combobox (arrow keys, Enter, Esc).
+- `PAIR A B`: rolling 63-day correlation and a daily-return scatter with its fitted line (slope,
+  intercept, R²), computed in the browser and checked against numpy/pandas.
+- Chips: VaR method / confidence / horizon on the VaR panel; lookback 1Y / 3Y / 5Y in the
+  status bar.
+- Linked views: tickers open in the next panel and highlight across panels; clicking a
+  correlation cell opens `PAIR`; time-series charts share one crosshair.
+- Panel history (`‹` button, `Alt+B`), drag-to-reorder (`Alt+Shift+←/→` from the keyboard),
+  layout saved per browser.
+- Tooltips with one-line definitions on KPI labels (hover and keyboard focus), from a single
+  glossary filled in with the current lookback and method.
+- Basis label on every risk KPI strip, e.g. `3Y · constant weights · €1.00M notional`.
+
+### Changed
+- Beta-method toggle uses the new chip control (arrow keys move between options).
+- `HELP` lists the new shortcuts and shows the running version.
+
 ## [0.2.2] — 2026-12-19 · V2·P2 (market-clock hosting & nightly snapshots)
 
 No change to any risk number.

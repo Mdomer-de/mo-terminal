@@ -2,10 +2,10 @@
 
 import { useMemo } from "react";
 import { base, CHART, EChart, timeAxis, valueAxis } from "@/components/charts/EChart";
-import { IssueList, Kpi, KpiStrip, Load, SectionTitle } from "@/components/ui";
+import { IssueList, Kpi, KpiStrip, Load, SectionTitle, TickerLink, useHighlightClass } from "@/components/ui";
 import { num, pct, price, tone } from "@/lib/format";
 import { useRiskReport, useSecurity } from "@/lib/store";
-import type { Security } from "@/lib/types";
+import type { HoldingRisk, Security } from "@/lib/types";
 
 function PriceChart({ sec }: { sec: Security }) {
   const option = useMemo(() => {
@@ -35,7 +35,7 @@ function SecurityData({ ticker }: { ticker: string }) {
     <Load resource={resource}>
       {(s) => (
         <div className="flex h-full flex-col">
-          <KpiStrip>
+          <KpiStrip showBasis={false}>
             <Kpi label={`Last (${s.currency})`} value={price(s.last_price)} className="text-amber" />
             <Kpi label="Last (EUR)" value={price(s.last_price_eur)} />
             <Kpi label="1D" value={pct(s.day_change, 2, true)} className={tone(s.day_change)} />
@@ -65,7 +65,7 @@ function PortfolioData() {
     <Load resource={resource}>
       {(r) => (
         <div className="flex h-full flex-col overflow-auto">
-          <KpiStrip>
+          <KpiStrip showBasis={false}>
             <Kpi label="Source" value={r.data_source} className={r.data_source === "LIVE" ? "text-up" : "text-amber"} />
             <Kpi label="Window" value={`${r.start}`} sub={`to ${r.end}`} />
             <Kpi label="Observations" value={String(r.observations)} sub="common trading days" />
@@ -82,14 +82,7 @@ function PortfolioData() {
             </thead>
             <tbody>
               {r.holdings.map((h) => (
-                <tr key={h.ticker}>
-                  <td className="text-amber">{h.ticker}</td>
-                  <td>{h.currency}</td>
-                  <td className="text-muted">{h.currency === "EUR" ? "—" : `EUR${h.currency.toUpperCase()}=X`}</td>
-                  <td>{price(h.last_price_eur)}</td>
-                  <td className={tone(h.day_change)}>{pct(h.day_change, 2, true)}</td>
-                  <td className={h.source === "live" ? "text-fg" : "text-amber"}>{h.source.toUpperCase()}</td>
-                </tr>
+                <HoldingDataRow key={h.ticker} h={h} />
               ))}
             </tbody>
           </table>
@@ -98,6 +91,19 @@ function PortfolioData() {
         </div>
       )}
     </Load>
+  );
+}
+
+function HoldingDataRow({ h }: { h: HoldingRisk }) {
+  return (
+    <tr className={useHighlightClass(h.ticker)}>
+      <td><TickerLink ticker={h.ticker} /></td>
+      <td>{h.currency}</td>
+      <td className="text-muted">{h.currency === "EUR" ? "—" : `EUR${h.currency.toUpperCase()}=X`}</td>
+      <td>{price(h.last_price_eur)}</td>
+      <td className={tone(h.day_change)}>{pct(h.day_change, 2, true)}</td>
+      <td className={h.source === "live" ? "text-fg" : "text-amber"}>{h.source.toUpperCase()}</td>
+    </tr>
   );
 }
 

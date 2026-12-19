@@ -300,8 +300,14 @@ function deriveReport(
   return report;
 }
 
-/** Risk report for the portfolio, or for a single ticker when `ticker` is given. */
-export function useRiskReport(ticker?: string): Resource<RiskReport> {
+interface Source {
+  dataset: Resource<Dataset>;
+  mc: Resource<MonteCarlo>;
+}
+
+/** The data behind a report: the snapshot for the demo portfolio when live data is not
+ *  needed, otherwise the engine's dataset and Monte Carlo. */
+function useSource(ticker?: string): Source {
   const { settings } = usePortfolio();
   const holdingsKey = settings ? JSON.stringify(ticker ? [{ ticker, weight: 1 }] : settings.holdings) : null;
   const body = useMemo<DatasetRequest | null>(
@@ -326,10 +332,27 @@ export function useRiskReport(ticker?: string): Resource<RiskReport> {
 
   const fromSnapshot = demo && !liveReady;
 
-  return useMemo<Resource<RiskReport>>(() => {
+  return useMemo<Source>(() => {
     const snapMc = fromSnapshot ? snap?.monte_carlo.find((m) => m.lookback_years === years) : undefined;
-    const dataset: Resource<Dataset> = fromSnapshot && snap ? { status: "ready", data: snap.dataset } : live;
-    const mc: Resource<MonteCarlo> = snapMc ? { status: "ready", data: snapMc } : liveMc;
+    return {
+      dataset: fromSnapshot && snap ? { status: "ready", data: snap.dataset } : live,
+      mc: snapMc ? { status: "ready", data: snapMc } : liveMc,
+    };
+  }, [fromSnapshot, snap, years, live, liveMc]);
+}
+
+/** The portfolio's five-year dataset (snapshot or live), for views that compute their own
+ *  statistics, such as PAIR. */
+export function usePortfolioDataset(): Resource<Dataset> {
+  return useSource().dataset;
+}
+
+/** Risk report for the portfolio, or for a single ticker when `ticker` is given. */
+export function useRiskReport(ticker?: string): Resource<RiskReport> {
+  const { settings } = usePortfolio();
+  const { dataset, mc } = useSource(ticker);
+
+  return useMemo<Resource<RiskReport>>(() => {
     if (dataset.status !== "ready" || !settings) return dataset.status === "error" ? dataset : { status: "loading" };
     try {
       const mcData = mc.status === "ready" ? mc.data : null;
@@ -337,7 +360,7 @@ export function useRiskReport(ticker?: string): Resource<RiskReport> {
     } catch (e) {
       return { status: "error", error: e instanceof Error ? e.message : "Could not compute the report", retry: () => {} };
     }
-  }, [fromSnapshot, snap, years, live, liveMc, settings]);
+  }, [dataset, mc, settings]);
 }
 
 export function useSecurity(ticker: string): Resource<Security> {

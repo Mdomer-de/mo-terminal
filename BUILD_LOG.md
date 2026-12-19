@@ -460,3 +460,51 @@ High for the Portfolio page and hard bugs) and says so in one line. The rule is 
 - GitHub starts scheduled jobs late and pauses them after 60 days without activity.
 - The first nightly snapshot appears only after release (scheduled jobs run from `main`).
 - Early closes are not modelled.
+
+## 2026-12-19 — Release v0.2.3 (V2·P3): interactivity
+**Mo asked for:** Phase 3 straight after Phase 2, in the same session, at Medium effort.
+
+**Built**
+- **Function tabs** for the active panel, with `F1` … `F7`. `STRS` (v0.3) and `PORT` (v0.2.4)
+  show a labelled "arrives in …" card, so nothing half-built is visible. A tab keeps the
+  panel's ticker when the new function accepts one.
+- **Command palette** (`Ctrl+K`), built in-house as an accessible combobox. It searches
+  functions, every `<function> <ticker>` combination, and settings (lookback, beta method,
+  layout); typed words match in any order ("var sie" finds `VAR SIE.DE`).
+- **`PAIR A B`**, a new function. It shows the rolling 63-day correlation and a scatter of
+  daily returns with the fitted line (slope, intercept, R²). Computed in the browser and
+  checked against numpy/pandas at 1e-12.
+- **Chips**, one control used everywhere: VaR method / confidence / horizon, lookback in the
+  status bar, and the beta-method toggle. The selected VaR leads the KPI strip, its table row
+  is highlighted, and the distribution chart marks it.
+- **Linking.**
+  - A ticker click opens that ticker in the *next* panel, so the panel you clicked keeps its
+    view (as Mo approved in the plan).
+  - Hovering a ticker highlights it in every table and fades the rest of the correlation
+    heatmap.
+  - Clicking a correlation cell opens `PAIR`.
+  - The performance, drawdown, rolling and pair charts share one crosshair.
+- **Panels.** Each panel keeps its history (back with `‹` or `Alt+B`). Panels reorder by
+  dragging the title bar or with `Alt+Shift+←/→`. The layout is saved per browser under a
+  versioned key and checked on load.
+- **Tooltips and basis labels.** A single glossary (`web/lib/glossary.ts`) supplies one-line
+  definitions that name the current lookback and estimator. Every risk KPI strip states its
+  basis ("3Y · constant weights · €1.00M notional"), as Mo asked at plan approval.
+
+**Decision made in the build (flag if you disagree):** the plan listed six tabs. I added `DD`,
+because it already exists and belongs with the other risk views, so the tabs run `F1` … `F7`.
+`Alt+1…4` keeps its v0.1 meaning (choose panel), so tabs use F-keys and the palette only.
+
+**Problems found and solved**
+- **Saved layout lost on reload.** In development React runs start-up effects twice, so the
+  save step wrote the default layout over the saved one before it was read. Saving now waits
+  until the saved layout has been restored. A browser test reloads the page to prove it.
+- **PAIR vs the matrix.** The pair's daily correlation (SAP/SIE 0.28) differed from the
+  matrix (0.35, weekly). That is the closing-time effect, not a bug. PAIR now shows both
+  figures side by side.
+
+**Tests**
+- Vitest 32: pair maths, layout history / move / saved-layout validation, the PAIR command.
+- Playwright 18, 7 new: tabs and F-keys, palette, ticker link → next panel → reload → back,
+  PAIR, VaR chips, panel move, tooltip on keyboard focus.
+- Python suite unchanged and green.

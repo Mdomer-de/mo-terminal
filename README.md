@@ -22,7 +22,7 @@ decisions are recorded in [`BUILD_LOG.md`](BUILD_LOG.md).
 
 ---
 
-## What it does (v0.1)
+## What it does (v0.2)
 
 Type a function code in the command bar and press Enter (`<GO>`). Each of the four panels can show
 a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on NVIDIA alone.
@@ -34,6 +34,7 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | `DD` | Drawdown | Underwater curve vs. benchmark, peak, trough, recovery, duration, Calmar |
 | `ROLL` | Rolling metrics | 63-day vol vs. EWMA (λ = 0.94), rolling 250-day VaR, rolling 126-day beta |
 | `CORR` | Correlation | Heatmap, average correlation, diversification ratio, most/least correlated pairs |
+| `PAIR` | Pair analysis | `PAIR SAP.DE SIE.DE`: rolling 63-day correlation, return scatter with a fitted line, slope and R² (also opened by clicking a correlation cell) |
 | `DATA` | Market data | Data source and quality log; `DATA AAPL` shows price history in local currency and EUR |
 | `PF` | Portfolio | Edit holdings, upload a `ticker,weight` CSV, set lookback, benchmark, notional and risk-free rate |
 | `HELP` | Help | All codes and shortcuts |
@@ -44,10 +45,22 @@ US stocks close hours after the European-listed benchmark, which biases daily be
 correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to MSCI World:
 0.53 daily → 1.05 weekly). See [METHODOLOGY.md §3](METHODOLOGY.md).
 
+**Interactive (v0.2.3):**
+- **Function tabs** under the command bar (`F1` … `F7`), and a **command palette** on `Ctrl+K` / `Cmd+K`
+  for functions, tickers and settings.
+- **Chips:** the VaR panel selects method, confidence and horizon; the status bar switches the
+  lookback (1Y / 3Y / 5Y); every switch recomputes in the browser.
+- **Linked views:** click a ticker to open it in the next panel (hovering highlights it in every
+  panel); click a correlation cell for `PAIR`. Time-series charts share one crosshair.
+- **Panels:** each keeps a history (`‹` or `Alt+B` goes back); drag a title bar, or press
+  `Alt+Shift+←/→`, to reorder. The layout is saved in your browser.
+- **Explanations:** hover or focus a KPI label for a one-line definition. Each KPI strip states its
+  basis, e.g. `3Y · constant weights · €1.00M notional`.
+
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
-**Coming next:** `PORT` Portfolio page & what-if simulator (v0.2) · `STRS` stress testing (v0.3) ·
+**Coming next:** `PORT` Portfolio page & what-if simulator (v0.2.4) · `STRS` stress testing (v0.3) ·
 `FCTR` factor models (v0.4) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
 reports (v0.7) · `INTL` AI risk briefing (v0.8).
 

@@ -1,13 +1,36 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { base, CHART, EChart } from "@/components/charts/EChart";
-import { Kpi, KpiStrip, Load, SectionTitle, SubjectNote } from "@/components/ui";
+import { Kpi, KpiStrip, Load, SectionTitle, Segmented, SubjectNote, Tooltip, useDefinition, type SegmentOption } from "@/components/ui";
 import { eur, eurCompact, num, pct } from "@/lib/format";
 import { useRiskReport } from "@/lib/store";
-import type { RiskReport } from "@/lib/types";
+import type { RiskReport, VarRow } from "@/lib/types";
 
-function Distribution({ report }: { report: RiskReport }) {
+type Method = "HIST" | "PARAM" | "CF" | "MC";
+type Horizon = "1D" | "10D";
+
+const METHODS: SegmentOption<Method>[] = [
+  { id: "HIST", label: "HIST", title: "Historical simulation: the empirical quantile of past daily returns" },
+  { id: "PARAM", label: "PARAM", title: "Parametric: normal distribution with the sample mean and volatility" },
+  { id: "CF", label: "CF", title: "Cornish-Fisher: normal quantile adjusted for skewness and kurtosis" },
+  { id: "MC", label: "MC", title: "Monte Carlo: 50,000 Student-t scenarios on the engine" },
+];
+const METHOD_PREFIX: Record<Method, string> = { HIST: "Historical", PARAM: "Parametric", CF: "Cornish-Fisher", MC: "Monte Carlo" };
+const CONFIDENCES: SegmentOption<number>[] = [
+  { id: 0.95, label: "95%" },
+  { id: 0.99, label: "99%" },
+];
+const HORIZONS: SegmentOption<Horizon>[] = [
+  { id: "1D", label: "1D" },
+  { id: "10D", label: "10D", title: "Ten trading days, scaled by √10 (assumes independent days)" },
+];
+
+const rowOf = (r: RiskReport, m: Method, c: number) =>
+  r.var_table.find((v) => v.method.startsWith(METHOD_PREFIX[m]) && v.confidence === c);
+const isSelected = (v: VarRow, m: Method, c: number) => v.method.startsWith(METHOD_PREFIX[m]) && v.confidence === c;
+
+function Distribution({ report, selected }: { report: RiskReport; selected: VarRow | undefined }) {
   const option = useMemo(() => {
     const { edges, counts, normal_density } = report.histogram;
     const mids = counts.map((_, i) => (edges[i] + edges[i + 1]) / 2);
@@ -16,6 +39,7 @@ function Distribution({ report }: { report: RiskReport }) {
       labels[mids.reduce((best, m, i) => (Math.abs(m - x) < Math.abs(mids[best] - x) ? i : best), 0)];
     const v95 = -report.kpis.var_95;
     const v99 = -report.kpis.var_99;
+    const sel = selected && selected.var_1d != null && !selected.method.startsWith("Historical") ? selected : null;
     return {
       ...base,
       grid: { ...base.grid, left: 40 },
@@ -35,37 +59,67 @@ function Distribution({ report }: { report: RiskReport }) {
             data: [
               { name: `VaR95 ${pct(report.kpis.var_95)}`, xAxis: nearest(v95), lineStyle: { color: CHART.amber }, label: { position: "insideEndTop", color: CHART.amber } },
               { name: `VaR99 ${pct(report.kpis.var_99)}`, xAxis: nearest(v99), lineStyle: { color: CHART.down }, label: { position: "insideEndBottom", color: CHART.down } },
+              ...(sel && sel.var_1d != null
+                ? [{ name: `${sel.method.split(" ")[0]} ${pct(sel.confidence, 0)} ${pct(sel.var_1d)}`, xAxis: nearest(-sel.var_1d), lineStyle: { color: CHART.violet }, label: { position: "insideEndTop", color: CHART.violet } }]
+                : []),
             ],
           },
         },
         { name: "Normal fit", type: "line", data: normal_density, showSymbol: false, smooth: true, lineStyle: { color: CHART.info, width: 1 }, itemStyle: { color: CHART.info } },
       ],
     };
-  }, [report]);
+  }, [report, selected]);
   return <EChart option={option} />;
 }
 
 const ZONE: Record<string, string> = { green: "text-up", yellow: "text-amber", red: "text-down" };
 
+function SelectedVar({ row, method, horizon, notional }: { row: VarRow | undefined; method: Method; horizon: Horizon; notional: number }) {
+  const label = `${method} ${row ? pct(row.confidence, 0) : ""} ${horizon}`;
+  if (!row || row.pending) return <Kpi label={`VaR · ${label}`} value="computing…" sub="on the engine" term="var" />;
+  const scale = horizon === "10D" ? Math.sqrt(10) : 1;
+  const v = row.var_1d != null ? row.var_1d * scale : null;
+  return <Kpi label={`VaR · ${label}`} value={eur(v != null ? v * notional : null)} sub={pct(v)} className="text-amber" term="var" />;
+}
+
+function SelectedCvar({ row, horizon, notional }: { row: VarRow | undefined; horizon: Horizon; notional: number }) {
+  const scale = horizon === "10D" ? Math.sqrt(10) : 1;
+  const c = row?.cvar_1d != null ? row.cvar_1d * scale : null;
+  const sub = row?.pending ? "computing…" : c == null ? "not defined for this method" : pct(c);
+  return <Kpi label={`CVaR · ${horizon}`} value={c == null ? "—" : eur(c * notional)} sub={sub} term="cvar" />;
+}
+
 export function VarView({ ticker }: { ticker?: string }) {
   const resource = useRiskReport(ticker);
+  const [method, setMethod] = useState<Method>("HIST");
+  const [confidence, setConfidence] = useState(0.95);
+  const [horizon, setHorizon] = useState<Horizon>("1D");
+  const kupiec = useDefinition("kupiec");
   return (
     <Load resource={resource}>
-      {(r) => (
+      {(r) => {
+        const row = rowOf(r, method, confidence);
+        const notional = r.settings.notional_eur;
+        return (
         <div className="flex h-full flex-col">
-          <KpiStrip>
-            <Kpi label="Notional" value={eurCompact(r.settings.notional_eur)} sub="base EUR" />
-            <Kpi label="VaR 95% 1d" value={eur(r.kpis.var_95 * r.settings.notional_eur)} sub={pct(r.kpis.var_95)} />
-            <Kpi label="VaR 99% 1d" value={eur(r.kpis.var_99 * r.settings.notional_eur)} sub={pct(r.kpis.var_99)} />
-            <Kpi label="CVaR 95% 1d" value={eur(r.kpis.cvar_95 * r.settings.notional_eur)} sub={pct(r.kpis.cvar_95)} />
-            <Kpi label="Skewness" value={num(r.kpis.skewness)} sub={r.kpis.skewness < 0 ? "left tail heavier" : "right tail heavier"} />
-            <Kpi label="Excess kurt." value={num(r.kpis.excess_kurtosis)} sub={r.kpis.excess_kurtosis > 0 ? "fat tails" : "thin tails"} />
+          <KpiStrip ticker={ticker}>
+            <Kpi label="Notional" value={eurCompact(notional)} sub="base EUR" />
+            <SelectedVar row={row} method={method} horizon={horizon} notional={notional} />
+            <SelectedCvar row={row} horizon={horizon} notional={notional} />
+            <Kpi label="VaR 95% 1d" value={eur(r.kpis.var_95 * notional)} sub={`historical ${pct(r.kpis.var_95)}`} term="var" />
+            <Kpi label="VaR 99% 1d" value={eur(r.kpis.var_99 * notional)} sub={`historical ${pct(r.kpis.var_99)}`} term="var" />
+            <Kpi label="Skewness" value={num(r.kpis.skewness)} sub={r.kpis.skewness < 0 ? "left tail heavier" : "right tail heavier"} term="skewness" />
+            <Kpi label="Excess kurt." value={num(r.kpis.excess_kurtosis)} sub={r.kpis.excess_kurtosis > 0 ? "fat tails" : "thin tails"} term="kurtosis" />
             <Kpi label="MC sims" value={r.settings.mc_simulations.toLocaleString("en-US")} sub={`Student-t ${r.settings.mc_dof} df`} />
-            <Kpi label="Horizon" value="1D / 10D" sub="√t scaling" />
           </KpiStrip>
+          <div className="flex flex-wrap items-center gap-2 border-b border-line px-2 py-1" data-testid="var-chips">
+            <Segmented label="VaR method" options={METHODS} value={method} onChange={setMethod} />
+            <Segmented label="Confidence" options={CONFIDENCES} value={confidence} onChange={setConfidence} />
+            <Segmented label="Horizon" options={HORIZONS} value={horizon} onChange={setHorizon} />
+          </div>
           <SectionTitle right={<SubjectNote ticker={ticker} report={r} />}>Daily return distribution</SectionTitle>
           <div className="min-h-32 flex-1">
-            <Distribution report={r} />
+            <Distribution report={r} selected={row} />
           </div>
           <SectionTitle right="loss as % of portfolio value">VaR / CVaR by method</SectionTitle>
           <div className="overflow-auto">
@@ -75,7 +129,7 @@ export function VarView({ ticker }: { ticker?: string }) {
               </thead>
               <tbody>
                 {r.var_table.map((v) => (
-                  <tr key={`${v.method}-${v.confidence}`}>
+                  <tr key={`${v.method}-${v.confidence}`} aria-selected={isSelected(v, method, confidence)} className={isSelected(v, method, confidence) ? "bg-amber/10" : ""}>
                     <td>{v.method}</td>
                     <td className="text-muted">{pct(v.confidence, 0)}</td>
                     {v.pending ? (
@@ -98,7 +152,9 @@ export function VarView({ ticker }: { ticker?: string }) {
             </table>
             {r.backtests.length > 0 && (
               <>
-                <SectionTitle right={`rolling ${r.settings.rolling_var_window}-day historical VaR`}>Backtest (Kupiec POF · Basel traffic light)</SectionTitle>
+                <SectionTitle right={`rolling ${r.settings.rolling_var_window}-day historical VaR`}>
+                  {kupiec ? <Tooltip text={kupiec}>Backtest (Kupiec POF · Basel traffic light)</Tooltip> : "Backtest (Kupiec POF · Basel traffic light)"}
+                </SectionTitle>
                 <table className="dtable">
                   <thead>
                     <tr><th>Conf.</th><th>Trading days</th><th>Exceptions</th><th>Expected</th><th>p-value</th><th>Zone</th></tr>
@@ -120,7 +176,8 @@ export function VarView({ ticker }: { ticker?: string }) {
             )}
           </div>
         </div>
-      )}
+        );
+      }}
     </Load>
   );
 }

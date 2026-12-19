@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { base, CHART, EChart, timeAxis, valueAxis } from "@/components/charts/EChart";
+import { base, CHART, EChart, timeAxis, timeGroup, valueAxis } from "@/components/charts/EChart";
 import { Kpi, KpiStrip, Load, SectionTitle, SubjectNote } from "@/components/ui";
 import { pct } from "@/lib/format";
 import { useRiskReport } from "@/lib/store";
@@ -48,19 +48,19 @@ export function DrawdownView({ ticker }: { ticker?: string }) {
         const d = r.drawdown;
         return (
           <div className="flex h-full flex-col">
-            <KpiStrip>
-              <Kpi label="Max drawdown" value={pct(d.max_drawdown, 1)} className="text-down" />
+            <KpiStrip ticker={ticker}>
+              <Kpi label="Max drawdown" value={pct(d.max_drawdown, 1)} className="text-down" term="maxDrawdown" />
               <Kpi label="Current DD" value={pct(d.current_drawdown, 1)} className={d.current_drawdown < 0 ? "text-down" : "text-fg"} />
               <Kpi label="Peak" value={d.peak_date ?? "start"} />
               <Kpi label="Trough" value={d.trough_date ?? "—"} />
               <Kpi label="Recovered" value={d.recovery_date ?? "not yet"} className={d.recovery_date ? "text-fg" : "text-amber"} />
               <Kpi label="Duration" value={d.duration_days != null ? `${d.duration_days}d` : "open"} sub="peak → recovery, calendar" />
-              <Kpi label="Calmar" value={d.max_drawdown < 0 ? (r.kpis.annualized_return / -d.max_drawdown).toFixed(2) : "—"} sub="ann. return / |MDD|" />
+              <Kpi label="Calmar" value={d.max_drawdown < 0 ? (r.kpis.annualized_return / -d.max_drawdown).toFixed(2) : "—"} sub="ann. return / |MDD|" term="calmar" />
               <Kpi label="Bench. MDD" value={pct(Math.min(...(r.timeseries.series.benchmark_drawdown.filter((x) => x != null) as number[])), 1)} className="text-down" sub={r.benchmark} />
             </KpiStrip>
             <SectionTitle right={<SubjectNote ticker={ticker} report={r} />}>Underwater curve (shaded: worst episode)</SectionTitle>
             <div className="min-h-32 flex-1">
-              <EChart option={option} />
+              <EChart option={option} group={timeGroup(ticker)} />
             </div>
           </div>
         );
