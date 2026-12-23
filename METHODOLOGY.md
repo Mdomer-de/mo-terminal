@@ -422,7 +422,7 @@ holdings are today's survivors.
 
 ---
 
-## 10. Stress testing (`engine/scenarios/`, code `STRS`, v0.3.0)
+## 10. Stress testing (`engine/scenarios/`, code `STRS`, v0.3)
 
 VaR describes a bad *ordinary* day. A crisis replay answers another question: what would these
 holdings have lost if a past crisis happened to them again, day by day?
@@ -485,6 +485,79 @@ closes, dividends added by hand and ECB rates: 2008 −44.37% (engine −44.34%)
 - A company in 2008 was a different business from today's, with other debts and products.
 - Estimates know the market's fall, not the company's own news, and betas usually rise in a crisis.
 - No trading costs, taxes, forced selling or recovery period.
+
+### Custom shocks (`sensitivities.py`, `shock.py`, v0.3.1)
+
+A replay is tied to one crisis. A custom shock asks "what if US shares fall 20% and the dollar drops
+10%?". Four markets can be moved, and **only what the user sets moves**.
+
+| Market | Series | Unit |
+|---|---|---|
+| US shares | US large-cap index | % |
+| European shares | Euro-area large-cap index | % |
+| Interest rates | US 10-year government bond yield | percentage points |
+| Dollar | Dollar against the euro; minus = the dollar falls | % |
+
+**Step 1: measure each holding's links.** One regression per holding, on Friday-to-Friday changes over
+three years, in the holding's own currency:
+
+`ln(1 + r_i) = a + b_us · ln(1 + r_us) + b_eu · ln(1 + r_eu) + b_r · Δyield + b_$ · ln(1 + r_$) + e`
+
+- **A link counts only if it is statistically clear.** The weakest one is dropped and the rest measured
+  again until every `|t| ≥ 2`. A dropped link is zero and shown as a dash.
+- US and European shares move together, so a regression can give a share a false *negative* link to one
+  of them. When the two signs disagree, only the stronger link stays.
+- **US-listed holdings take the dollar in full** (`b_$ = 1`), through the conversion to EUR. For the
+  others it is measured: a world fund listed in Amsterdam still holds US shares (0.60).
+- With under a year of prices a holding borrows the links of its home index and is labelled
+  `ESTIMATED`. A failed download is never estimated.
+
+**Step 2: apply the shock.**
+
+`R_i = (1 + US)^b_us × (1 + Europe)^b_eu × exp(b_r × points) × (1 + dollar)^b_$ − 1`
+
+No loss can pass −100%. The portfolio return is `Σ w_i · R_i`. Returns multiply, so each holding's
+return is split between the markets in proportion to its log terms; the parts add up exactly. The
+browser does this step (`web/lib/quant/stress.ts`), cross-checked against the engine to 1e-6.
+
+**Which rule for unclear links?** Tested on 54 large US and European securities, using today's links to
+predict the three crises:
+
+| Rule | Mean error per holding | Shares with a negative link to a share market |
+|---|---|---|
+| Keep every link | 15.8 points | 26 |
+| Rates and dollar never count | 15.6 | not counted |
+| Drop unclear links, step by step | 15.4 | 7 |
+| **The same, and only the stronger of two opposite share links** | 15.6 | **0** |
+
+The errors are the same within noise. The last rule was chosen because its links make sense: no share
+gains when shares crash. "Never" would hide the bond fund's rate risk, its largest risk.
+
+**Model check.** The page feeds each crisis's real market moves into the model and shows the result next
+to the replay. Demo portfolio, target weights:
+
+| Crisis | Model | Replay | Gap |
+|---|---|---|---|
+| 2008 | −50.5% | −44.3% | −6.1 points |
+| COVID 2020 | −32.5% | −31.4% | −1.1 |
+| 2022 | −18.1% | −19.3% | +1.2 |
+
+A portfolio is predicted much better than a single holding (mean error about 15 points), because the
+errors partly cancel.
+
+**Checks.** The bond fund's rate link is −5.6% per point, in line with the duration of about six years
+such funds publish. All links were recomputed in a separate script without engine code.
+
+**Limitations.**
+- **A rate shock alone looks harmless** (+2 points: −0.3% on the demo portfolio), because over the last
+  three years most shares had no clear link to rates. In 2022 rates rose 2.3 points *and* shares fell by
+  a quarter. To test that, move both: "Stagflation" or "2022-sized".
+- Links come from the last three years. In a crisis shares fall together and links usually rise.
+- A link close to the threshold can appear or vanish from one day to the next.
+- `Explained` (R²) is often 20–60% for a single share. The rest is company news, which no market shock shows.
+- Only US 10-year rates are used, not euro rates or credit spreads. The dollar is the only currency
+  that moves: pounds, francs and Hong Kong dollars keep their value in euros.
+- The shock is instant: no recovery, trading costs or forced selling.
 
 ---
 

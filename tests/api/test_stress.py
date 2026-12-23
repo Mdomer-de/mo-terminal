@@ -1,4 +1,4 @@
-"""Crisis replay endpoint: contents, estimates, caching, input caps and privacy."""
+"""Stress endpoints: contents, estimates, caching, input caps and privacy."""
 
 from __future__ import annotations
 
@@ -94,20 +94,52 @@ def test_cache_can_refuse_a_value() -> None:
     assert cache.get_or_compute("k", lambda: 3) == 2
 
 
-def test_unknown_ticker_gives_a_clear_error(client: TestClient) -> None:
-    body = {"holdings": [{"ticker": "NOPE.DE", "weight": 1}]}
-    res = client.post("/api/stress/replays", json=body)
+def test_sensitivities(client: TestClient) -> None:
+    holdings = [*HOLDINGS, {"ticker": "AGG", "weight": 0.2}]
+    res = client.post("/api/stress/sensitivities", json={"holdings": holdings})
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert [h["ticker"] for h in data["holdings"]] == ["SAP.DE", "EXS1.DE", "AGG"]
+    dax, bonds = data["holdings"][1:]
+    assert dax["kind"] == "measured" and dax["europe"] > 0.8
+    assert bonds["rates"] < -0.04 and bonds["dollar"] == 1.0
+    assert [c["id"] for c in data["crises"]] == ["gfc-2008", "covid-2020", "rates-2022"]
+    assert data["crises"][0]["us"] == pytest.approx(-0.5678, abs=1e-4)
+    assert data["issues"] == []
+
+
+def test_sensitivities_are_cached_only_when_complete() -> None:
+    history = Flaky(saved_history(), broken="SIE.DE")
+    service = TerminalService(SnapshotProvider(), "snapshot", history=history)
+    request = _request("SAP.DE", "SIE.DE")
+    assert [h.ticker for h in service.stress_sensitivities(request).holdings] == ["SAP.DE"]
+    history.broken = ""
+    for _ in range(2):
+        assert len(service.stress_sensitivities(request).holdings) == 2
+    assert history.calls == 2
+
+
+ENDPOINTS = ("/api/stress/replays", "/api/stress/sensitivities")
+
+
+@pytest.mark.parametrize("url", ENDPOINTS)
+def test_unknown_ticker_gives_a_clear_error(client: TestClient, url: str) -> None:
+    res = client.post(url, json={"holdings": [{"ticker": "NOPE.DE", "weight": 1}]})
     assert res.status_code == 503
-    assert "prices for a replay" in res.json()["detail"]
+    assert "None of the holdings have prices" in res.json()["detail"]
 
 
-def test_caps_holdings(client: TestClient) -> None:
+@pytest.mark.parametrize("url", ENDPOINTS)
+def test_caps_holdings(client: TestClient, url: str) -> None:
     fifty_one = [{"ticker": f"T{i}", "weight": 1} for i in range(51)]
-    assert client.post("/api/stress/replays", json={"holdings": fifty_one}).status_code == 422
+    assert client.post(url, json={"holdings": fifty_one}).status_code == 422
 
 
-def test_portfolios_are_not_logged(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+@pytest.mark.parametrize("url", ENDPOINTS)
+def test_portfolios_are_not_logged(
+    client: TestClient, caplog: pytest.LogCaptureFixture, url: str
+) -> None:
     caplog.set_level(logging.DEBUG)
     private = [{"ticker": "PRIVATE.DE", "weight": 0.5}, *HOLDINGS]
-    client.post("/api/stress/replays", json={"holdings": private})
+    client.post(url, json={"holdings": private})
     assert "PRIVATE.DE" not in caplog.text

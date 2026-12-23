@@ -26,6 +26,7 @@ import type {
   Security,
   Snapshot,
   StressReplays,
+  StressSensitivities,
   WhatIf,
   WhatIfRequest,
 } from "./types";
@@ -397,7 +398,7 @@ export function usePositions(): Resource<PortfolioState> {
 }
 
 // ---------------------------------------------------------------------------------------
-// Stress testing: each holding's path through past crises
+// Stress testing: each holding's path through past crises, and its links to the markets
 // ---------------------------------------------------------------------------------------
 
 /** One holding's replays out of a portfolio's. */
@@ -413,6 +414,9 @@ function onlyTicker(all: StressReplays, ticker: string): StressReplays {
   };
 }
 
+const stressedTickers = (settings: PortfolioSettings | null, ticker?: string): string[] =>
+  ticker ? [ticker] : (settings?.holdings ?? []).filter((h) => h.weight > 0).map((h) => h.ticker.toUpperCase());
+
 /** Crisis replays for the portfolio or one ticker. Past crises do not change, so the demo
  *  portfolio always uses the snapshot. Otherwise the engine gets the tickers only: weights stay
  *  in the browser, and changing them needs no new request. */
@@ -424,7 +428,7 @@ export function useStress(ticker?: string): Resource<StressReplays> {
   const saved = demo && (!ticker || snap.demo.holdings.some((h) => h.ticker === ticker)) ? snap.stress : undefined;
 
   const wanted = settings && !saved && snapshot.status !== "loading";
-  const tickers = ticker ? [ticker] : (settings?.holdings ?? []).filter((h) => h.weight > 0).map((h) => h.ticker.toUpperCase());
+  const tickers = stressedTickers(settings, ticker);
   const key = wanted ? `stress:${JSON.stringify([tickers, settings.benchmark])}` : null;
   const live = useResource(key, () =>
     api.stressReplays({ holdings: tickers.map((t) => ({ ticker: t, weight: 1 })), benchmark: settings?.benchmark ?? DEFAULTS.benchmark }),
@@ -433,6 +437,30 @@ export function useStress(ticker?: string): Resource<StressReplays> {
     () => (saved ? { status: "ready", data: ticker ? onlyTicker(saved, ticker) : saved } : live),
     [saved, ticker, live],
   );
+}
+
+/** Links to shares, rates and the dollar for the portfolio or one ticker. They do not depend on
+ *  weights or benchmark, so the snapshot serves any mix of demo holdings. */
+export function useSensitivities(ticker?: string): Resource<StressSensitivities> {
+  const { settings } = usePortfolio();
+  const snapshot = useSnapshot();
+  const links = snapshot.status === "ready" ? snapshot.data.sensitivities : undefined;
+  const id = stressedTickers(settings, ticker).join(",");
+  const saved = useMemo(() => {
+    const tickers = id.split(",");
+    if (!links || !tickers.every((t) => links.holdings.some((h) => h.ticker === t))) return null;
+    return {
+      ...links,
+      holdings: links.holdings.filter((h) => tickers.includes(h.ticker)),
+      issues: links.issues.filter((i) => tickers.includes(i.ticker)),
+    };
+  }, [links, id]);
+
+  const wanted = id !== "" && !saved && snapshot.status !== "loading";
+  const live = useResource(wanted ? `links:${id}` : null, () =>
+    api.stressSensitivities({ holdings: id.split(",").map((t) => ({ ticker: t, weight: 1 })) }),
+  );
+  return useMemo<Resource<StressSensitivities>>(() => (saved ? { status: "ready", data: saved } : live), [saved, live]);
 }
 
 /** What-if simulation on the engine (up to ten years of data); null until the plan is run. */

@@ -14,6 +14,8 @@ the first load after a quiet spell can take 30–60 s while the free-tier risk e
 
 ![STRS: the demo portfolio through the 2008 financial crisis, against the benchmark, with the loss per holding](docs/stress-v0.3.0.png)
 
+![STRS: a custom shock the size of 2008, split by market for every holding](docs/stress-v0.3.1.png)
+
 ![The Portfolio page: positions since inception, value against the benchmark, allocation by sector and the holdings table with drifted and target weights](docs/portfolio-v0.2.5.png)
 
 > Educational tool. **Not investment advice.** Not affiliated with any company or platform.
@@ -42,7 +44,7 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | `ROLL` | Rolling metrics | 63-day vol vs. EWMA (λ = 0.94), rolling 250-day VaR, rolling 126-day beta |
 | `CORR` | Correlation | Heatmap, average correlation, diversification ratio, most/least correlated pairs |
 | `PAIR` | Pair analysis | `PAIR SAP.DE SIE.DE`: rolling 63-day correlation, return scatter with a fitted line, slope and R² (also opened by clicking a correlation cell) |
-| `STRS` | Stress testing | Your portfolio through 2008, the COVID crash and the 2022 rate shock: loss, worst point, worst day vs. VaR, loss per holding; `STRS SAP.DE` for one security |
+| `STRS` | Stress testing | Your portfolio through 2008, the COVID crash and the 2022 rate shock: loss, worst point, worst day vs. VaR, loss per holding. Or a shock of your own: shares, interest rates, the dollar. `STRS SAP.DE` for one security |
 | `DATA` | Market data | Data source and quality log; `DATA AAPL` shows price history in local currency and EUR |
 | `PORT` | Portfolio page | Buy-and-hold positions since inception, P&L, allocation donut, holdings table and the what-if simulator (opens `/portfolio`, also `F7`) |
 | `PF` | Holdings editor | Edit holdings, upload a `ticker,weight` CSV, set lookback, benchmark, notional, risk-free rate (€STR or manual) and the amount invested (on the Portfolio page) |
@@ -103,11 +105,18 @@ rate and period, `DATA` shows its source, and `PF` lets you set a manual rate in
   labelled `ESTIMATED`, and the page shows how much of the portfolio that is. See
   [METHODOLOGY.md §10](METHODOLOGY.md).
 
+**Custom shocks (v0.3.1)** — `CUSTOM` inside `STRS`:
+- **Four markets:** US shares, European shares, interest rates and the dollar. Results change as you
+  type, or start from an example such as "2008-sized". Only what you set moves.
+- **Per holding:** how strongly it reacts to each market, measured over three years, and how much of
+  its moves that explains.
+- **Model check:** what the model would have said for each past crisis next to what really happened
+  (2008: −50.5% against −44.3%). See [METHODOLOGY.md §10](METHODOLOGY.md).
+
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
-**Coming next:** custom shocks in `STRS` (v0.3.1) ·
-`FCTR` factor models (v0.4) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
+**Coming next:** `FCTR` factor models (v0.4) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
 reports (v0.7) · `INTL` AI risk briefing (v0.8).
 
 Every model, with formulas, assumptions and limitations, is in **[METHODOLOGY.md](METHODOLOGY.md)**.
@@ -121,7 +130,7 @@ engine/   Pure Python quant engine. Typed (mypy --strict), framework-free, fully
   data/   providers (live → offline fallback, cache), cleaning, FX → EUR, €STR, quality gates
   risk/   volatility, beta, VaR/CVaR + backtest, drawdown, rolling, correlation, report
   portfolio/  buy-and-hold positions, what-if savings plan, XIRR (Newton + bisection)
-  scenarios/  crisis replays, stand-in indices for holdings without history
+  scenarios/  crisis replays, custom shocks, stand-in indices for holdings without history
 api/      FastAPI: pydantic schemas at the boundary, clear 422/503 errors, gzip, CORS
 web/      Next.js + TypeScript + Tailwind terminal UI, ECharts (Apache-2.0) for charts
   lib/quant/  browser port of the risk, position and replay maths, cross-checked against the engine at 1e-6

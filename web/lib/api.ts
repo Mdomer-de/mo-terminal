@@ -7,6 +7,7 @@ import type {
   MonteCarlo,
   Security,
   StressReplays,
+  StressSensitivities,
   WhatIf,
   WhatIfRequest,
 } from "./types";
@@ -81,6 +82,8 @@ export const api = {
     request<WhatIf>("/api/whatif", { method: "POST", body: JSON.stringify(body) }),
   stressReplays: (body: DatasetRequest) =>
     request<StressReplays>("/api/stress/replays", { method: "POST", body: JSON.stringify(body) }),
+  stressSensitivities: (body: Pick<DatasetRequest, "holdings">) =>
+    request<StressSensitivities>("/api/stress/sensitivities", { method: "POST", body: JSON.stringify(body) }),
   security: (ticker: string, lookbackYears: number, benchmark: string, betaMethod: BetaMethod) =>
     request<Security>(
       `/api/security/${encodeURIComponent(ticker)}?lookback_years=${lookbackYears}&benchmark=${encodeURIComponent(benchmark)}&beta_method=${betaMethod}`,

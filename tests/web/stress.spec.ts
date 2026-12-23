@@ -4,17 +4,20 @@ import { expect, test, type Page } from "@playwright/test";
 
 // v0.3.0: STRS replays past crises. The demo portfolio comes from the snapshot, other
 // portfolios and tickers from the engine; weights are applied in the browser.
+// v0.3.1: a custom shock of shares, rates and the dollar, computed while typing.
 
 const root = path.join(__dirname, "../..");
 /** The committed snapshot served as a fresh nightly one, on a night when markets are closed. */
 const NIGHT = new Date("2026-12-01T03:00:00Z");
 const nightly = JSON.stringify({ ...JSON.parse(readFileSync(path.join(root, "web/public/data/snapshot.fallback.json"), "utf8")), kind: "nightly" });
 /** Engine results on the same prices: target weights first, then today's weights. */
-const { outcomes } = JSON.parse(readFileSync(path.join(root, "tests/fixtures/crosscheck.json"), "utf8")).stress as {
-  outcomes: { crisis: string; total_return: number }[];
-};
-const shown = (i: number) => `${(outcomes[i].total_return * 100).toFixed(1)}%`;
+const reference = JSON.parse(readFileSync(path.join(root, "tests/fixtures/crosscheck.json"), "utf8"));
+const outcomes = reference.stress.outcomes as { crisis: string; total_return: number }[];
+const shocks = reference.shocks.results as { total_return: number }[];
+const percent = (v: number) => `${(v * 100).toFixed(1)}%`;
+const shown = (i: number) => percent(outcomes[i].total_return);
 const REPLAYS = "**/api/stress/replays";
+const LINKS = "**/api/stress/sensitivities";
 
 async function open(page: Page, snapshot = nightly) {
   await page.clock.setFixedTime(NIGHT);
@@ -122,5 +125,98 @@ test("375px: the page fits a phone without sideways scrolling or console errors"
   expect(overflow).toBeLessThanOrEqual(0);
   await expect(rows(page).getByText("ESTIMATED")).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: testInfo.outputPath("stress-375.png") });
+  expect(errors).toEqual([]);
+});
+
+const custom = (page: Page) => panel(page).getByRole("radio", { name: "CUSTOM" }).click();
+const field = (page: Page, name: string) => panel(page).getByRole("group", { name: "Shock" }).getByRole("textbox", { name });
+const preset = (page: Page, name: string) => panel(page).getByRole("button", { name, exact: true });
+const total = (page: Page) => panel(page).getByRole("table", { name: "Result per holding" }).locator("tfoot");
+const check = (page: Page) => panel(page).getByRole("table", { name: "Model check" }).locator("tbody tr");
+
+test("a custom shock is computed while typing, without the engine", async ({ page }, testInfo) => {
+  let calls = 0;
+  await page.route("**/api/stress/**", (route) => {
+    calls += 1;
+    return route.abort();
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await run(page, "STRS");
+  await custom(page);
+  await expect(preset(page, "Share crash")).toHaveAttribute("aria-pressed", "true");
+  await expect(total(page)).toContainText(percent(shocks[0].total_return));
+  await expect(rows(page)).toHaveCount(12);
+
+  await field(page, "US shares").fill("-20");
+  await field(page, "European shares").fill("10");
+  await field(page, "Interest rates").fill("-1,5");
+  await field(page, "Dollar").fill("25");
+  await expect(total(page)).toContainText(`+${percent(shocks[3].total_return)}`);
+  await expect(preset(page, "Share crash")).toHaveAttribute("aria-pressed", "false");
+
+  await field(page, "US shares").fill("-95");
+  await expect(panel(page).getByRole("alert")).toHaveText("US shares: between -90 and 100 %.");
+  await expect(total(page)).toHaveCount(0);
+
+  await preset(page, "Dollar slump").click();
+  await expect(panel(page).getByRole("alert")).toHaveCount(0);
+  await expect(total(page)).toContainText(percent(shocks[2].total_return));
+  await panel(page).getByRole("radio", { name: "REPLAYS" }).click();
+  await custom(page);
+  await expect(field(page, "Dollar")).toHaveValue("-15"); // the shock survives a look at the replays
+
+  await preset(page, "2008-sized").click();
+  await expect(check(page)).toHaveCount(3);
+  await expect(check(page).first()).toContainText(shown(0)); // what really happened
+  await expect(check(page).first()).toContainText((await total(page).locator("td").nth(2).innerText()).trim()); // the model
+  await page.screenshot({ path: testInfo.outputPath("shock-quarter.png") });
+  await page.keyboard.press("Alt+Enter");
+  await page.screenshot({ path: testInfo.outputPath("shock-1600.png") });
+  expect(calls).toBe(0);
+});
+
+test("a custom shock for a ticker outside the demo portfolio uses the engine", async ({ page }) => {
+  await open(page);
+  await run(page, "STRS IWDA.AS");
+  const answered = page.waitForResponse(LINKS);
+  await custom(page);
+  expect((await answered).status()).toBe(200);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText("MEASURED");
+  await expect(check(page)).toHaveCount(3);
+});
+
+test("a holding without links is left out of the shock and says so", async ({ page }) => {
+  const { sensitivities, ...older } = JSON.parse(nightly); // a snapshot from before v0.3.1
+  await page.route(LINKS, (route) => {
+    const holdings = sensitivities.holdings.filter((h: { ticker: string }) => h.ticker !== "SAP.DE");
+    const issues = [{ ticker: "SAP.DE", severity: "error", message: "download failed (Timeout); left out of the shock" }];
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ ...sensitivities, holdings, issues }) });
+  });
+  await open(page, JSON.stringify(older));
+  await run(page, "STRS");
+  await custom(page);
+  await expect(rows(page)).toHaveCount(11);
+  await expect(panel(page).getByRole("status")).toContainText("12.0% of the portfolio");
+  await expect(panel(page)).toContainText("download failed (Timeout)");
+});
+
+test("375px: the custom shock fits a phone without sideways scrolling or console errors", async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await run(page, "STRS");
+  await custom(page);
+  await expect(total(page)).toContainText(percent(shocks[0].total_return));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expect(panel(page).getByRole("radio", { name: "TODAY'S HOLDINGS" })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath("shock-375-top.png") });
+  await rows(page).first().getByRole("button").scrollIntoViewIfNeeded(); // the ticker: scrolls down, never sideways
+  await expect(rows(page).first().getByText("MEASURED")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath("shock-375.png") });
   expect(errors).toEqual([]);
 });

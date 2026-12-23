@@ -30,7 +30,7 @@ export const FUNCTIONS: FunctionCode[] = [
   { code: "HELP", title: "Help", description: "All function codes and keyboard shortcuts", version: "v0.1", available: true, acceptsTicker: false },
   { code: "ABOUT", title: "About", description: "Who built M-O Terminal, source code, methodology, license", version: "v0.1", available: true, acceptsTicker: false },
   { code: "PORT", title: "Portfolio", description: "Positions, P&L, allocation and the what-if savings-plan simulator", version: "v0.2.5", available: true, acceptsTicker: false, page: "/portfolio" },
-  { code: "STRS", title: "Stress Testing", description: "Your portfolio in the 2008 crisis, the COVID crash and the 2022 rate shock", version: "v0.3.0", available: true, acceptsTicker: true },
+  { code: "STRS", title: "Stress Testing", description: "Your portfolio in the 2008 crisis, the COVID crash, the 2022 rate shock, or a market shock of your own", version: "v0.3.0", available: true, acceptsTicker: true },
   { code: "FCTR", title: "Factor Models", description: "Fama-French 5 + momentum, risk decomposition", version: "v0.4", available: false, acceptsTicker: true },
   { code: "OPT", title: "Portfolio Construction", description: "Min-variance, max-Sharpe, risk parity, Black-Litterman", version: "v0.5", available: false, acceptsTicker: false },
   { code: "BTST", title: "Backtesting", description: "Rebalancing strategies with costs", version: "v0.6", available: false, acceptsTicker: false },

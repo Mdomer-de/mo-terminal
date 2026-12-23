@@ -58,7 +58,13 @@ export type Term =
   | "worstPoint"
   | "worstDayVsVar"
   | "estimatedShare"
-  | "shareOfLoss";
+  | "shareOfLoss"
+  | "shockBasis"
+  | "shockVsVar"
+  | "borrowedShare"
+  | "links"
+  | "explained"
+  | "modelCheck";
 
 export function define(term: Term, c: GlossaryContext): string {
   const window = `${c.lookbackYears}-year lookback`;
@@ -121,6 +127,18 @@ export function define(term: Term, c: GlossaryContext): string {
       return "Share of the portfolio without prices in this crisis. Those holdings are estimated from their home share index, scaled by their beta.";
     case "shareOfLoss":
       return "This holding's part of the total loss; all parts add up to 100%. Negative = it gained and cushioned the loss.";
+    case "shockBasis":
+      return "A sudden move, all at once: only the markets you set move. Each holding reacts through the links measured in its weekly returns over the last three years.";
+    case "shockVsVar":
+      return `The loss divided by today's 1-day historical VaR 99% (${window}). 5× = five times what VaR calls a bad day.`;
+    case "borrowedShare":
+      return "Share of the portfolio with less than a year of prices. Those holdings react like their home share index.";
+    case "links":
+      return "How much the holding moves, in %, when the market moves by 1% (interest rates: by 1 percentage point). A dash means there is no statistically clear link, so the market has no effect.";
+    case "explained":
+      return "R²: share of the holding's weekly moves that its links explain. The rest is the company's own news, which a market shock cannot show.";
+    case "modelCheck":
+      return "The model gets the real market moves of each past crisis. Its result stands next to what the same holdings really did. The gap shows how far a custom shock can be off.";
     case "pairCorrelation":
       return `Correlation of the two holdings' daily EUR returns over the ${window}.`;
     case "pairBeta":

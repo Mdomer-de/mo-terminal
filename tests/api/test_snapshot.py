@@ -92,6 +92,8 @@ def test_fallback_snapshot_is_current(fallback: dict[str, Any]) -> None:
         (lambda p: p["holidays"].pop("NYSE"), "holiday"),
         (lambda p: p.pop("stress"), "crisis replays"),
         (lambda p: p["stress"]["replays"].pop(), "crisis replays"),
+        (lambda p: p.pop("sensitivities"), "sensitivities"),
+        (lambda p: p["sensitivities"]["holdings"].pop(), "sensitivities"),
         (lambda p: p["stress"]["replays"][0]["holdings"].pop(), "crisis replays"),
         (lambda p: p["stress"]["replays"][1].update(benchmark=None), "crisis replays"),
         (lambda p: p["dataset"]["prices"].pop(p["dataset"]["benchmark"]), "benchmark"),

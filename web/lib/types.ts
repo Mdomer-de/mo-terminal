@@ -258,6 +258,37 @@ export interface StressReplays {
   replays: StressReplay[];
 }
 
+export type Factor = "us" | "europe" | "rates" | "dollar";
+
+/** Sudden moves: fractions for shares and the dollar, percentage points for rates. */
+export type Shock = Record<Factor, number>;
+
+/** How a holding reacts to each market. 0 = no statistically clear link. */
+export interface Sensitivity extends Shock {
+  ticker: string;
+  kind: "measured" | "estimated";
+  /** Name of the index behind an estimate. */
+  stand_in: string | null;
+  /** Share of the holding's weekly moves that the links explain. */
+  r_squared: number;
+  weeks: number;
+}
+
+/** What the four markets really did in a past crisis. */
+export interface CrisisMove extends Shock {
+  id: string;
+  name: string;
+}
+
+/** Links per holding (POST /api/stress/sensitivities): the browser applies shock and weights. */
+export interface StressSensitivities {
+  start: string;
+  end: string;
+  holdings: Sensitivity[];
+  crises: CrisisMove[];
+  issues: DataIssue[];
+}
+
 export interface MonteCarloEstimate {
   confidence: number;
   var_1d: number;
@@ -279,7 +310,8 @@ export interface DatasetRequest {
 }
 
 /** Nightly web snapshot (/data/snapshot.json, or the committed fallback): the demo portfolio's
- *  dataset, Monte Carlo VaR per lookback, crisis replays and upcoming exchange holidays. */
+ *  dataset, Monte Carlo VaR per lookback, crisis replays, links to the markets and
+ *  upcoming exchange holidays. */
 export interface Snapshot {
   schema: 1;
   kind: "nightly" | "fallback";
@@ -290,5 +322,6 @@ export interface Snapshot {
   monte_carlo: MonteCarlo[];
   /** Absent in snapshots built before v0.3.0. */
   stress?: StressReplays;
+  sensitivities?: StressSensitivities;
   holidays: Partial<Record<"XETRA" | "NYSE", string[]>>;
 }

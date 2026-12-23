@@ -9,8 +9,8 @@
 
 The web snapshot holds everything the terminal needs to open the demo portfolio without
 waking the API: five years of clean EUR prices, the €STR risk-free rate, Monte Carlo VaR for
-every lookback, the crisis replays, and the upcoming XETRA and NYSE holidays (so the market
-clock knows when exchanges are closed).
+every lookback, the crisis replays, the links behind custom shocks, and the upcoming XETRA and
+NYSE holidays (so the market clock knows when exchanges are closed).
 """
 
 from __future__ import annotations
@@ -26,7 +26,12 @@ from typing import Any
 import exchange_calendars as xcals
 import pandas as pd
 
-from api.service import dataset_out, monte_carlo_out, stress_replays_out
+from api.service import (
+    dataset_out,
+    monte_carlo_out,
+    stress_replays_out,
+    stress_sensitivities_out,
+)
 from engine import __version__
 from engine.data.currency import fx_ticker, infer_currency
 from engine.data.dataset import LOOKBACK_YEARS, build_dataset
@@ -48,11 +53,14 @@ from engine.data.rates import (
     RateProvider,
     SavedRates,
 )
-from engine.scenarios import CRISES, replay_crises, saved_history
+from engine.scenarios import CRISES, measure_sensitivities, replay_crises, saved_history
 from engine.scenarios.replay import HISTORY_START, PADDING
 from engine.scenarios.stand_ins import stand_in_for
 
-EXTRA_TICKERS = ["^GDAXI", "^STOXX50E", "^GSPC", "BMW.DE", "BAS.DE", "AMZN", "GOOGL", "META"]
+EXTRA_TICKERS = [
+    *("^GDAXI", "^STOXX50E", "^GSPC", "^TNX"),
+    *("BMW.DE", "BAS.DE", "AMZN", "GOOGL", "META"),
+]
 SCHEMA_VERSION = 1
 HOLIDAY_DAYS = 30  # nightly: the next 30 days, as Mo specified
 FALLBACK_HOLIDAY_DAYS = 400  # committed fallback: long enough to outlive a release cycle
@@ -108,6 +116,9 @@ def build_payload(
         "stress": stress_replays_out(
             replay_crises(demo.tickers, history, end, DEFAULT_BENCHMARK)
         ).model_dump(mode="json"),
+        "sensitivities": stress_sensitivities_out(
+            measure_sensitivities(demo.tickers, history, end)
+        ).model_dump(mode="json"),
         "holidays": exchange_holidays(end + timedelta(days=1), holiday_days),
     }
 
@@ -138,6 +149,8 @@ def validate(payload: dict[str, Any], now: datetime | None = None) -> list[str]:
         [h["ticker"] for h in r["holdings"]] != demo or r["benchmark"] is None for r in replays
     ):
         problems.append("crisis replays missing or incomplete")
+    if [s["ticker"] for s in payload.get("sensitivities", {}).get("holdings", [])] != demo:
+        problems.append("sensitivities missing or incomplete")
     if set(payload.get("holidays", {})) != set(EXCHANGE_CALENDARS):
         problems.append("holiday calendars missing")
     if payload.get("kind") == "nightly":

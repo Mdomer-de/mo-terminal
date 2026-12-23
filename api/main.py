@@ -129,6 +129,16 @@ def stress_replays(body: schemas.DatasetRequest, service: Service) -> schemas.St
     return service.stress_replays(body)
 
 
+@app.post(
+    "/api/stress/sensitivities", response_model=schemas.StressSensitivitiesOut, responses=ERRORS
+)
+def stress_sensitivities(
+    body: schemas.DatasetRequest, service: Service
+) -> schemas.StressSensitivitiesOut:
+    """How each holding reacts to shares, rates and the dollar, for custom shocks. Cached."""
+    return service.stress_sensitivities(body)
+
+
 @app.get("/api/security/{ticker}", response_model=schemas.SecurityOut, responses=ERRORS)
 def security(
     ticker: str,

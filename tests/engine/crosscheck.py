@@ -10,6 +10,8 @@ engine, this module writes ``tests/fixtures/crosscheck.json`` with:
   date, from ``engine.portfolio.build_positions``. The TypeScript port must match to 1e-6.
 - ``stress``: the demo portfolio's crisis replays as the API serves them, and their outcomes
   from ``engine.scenarios.outcome`` at target and at drifted weights. Must match to 1e-6.
+- ``shocks``: the demo portfolio's sensitivities as the API serves them, and the results of a
+  few custom shocks from ``engine.scenarios.shock_portfolio``. Must match to 1e-6.
 - ``risk_free``: average €STR per lookback, and the Sharpe and Sortino ratios that use it.
 - ``primitives``: reference values from numpy/scipy for the statistical building blocks
   (normal quantile and CDF, chi-square tail, binomial CDF, quantiles, moments, histogram).
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import asdict
 from datetime import date
 from typing import Any
 
@@ -29,12 +32,21 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from api.service import dataset_out, stress_replays_out
+from api import schemas
+from api.service import dataset_out, stress_replays_out, stress_sensitivities_out
 from engine.data.dataset import LOOKBACK_YEARS
 from engine.data.rates import SavedRates
 from engine.portfolio import build_positions
 from engine.risk import RiskSettings, build_risk_report
-from engine.scenarios import outcome, replay_crises, saved_history
+from engine.scenarios import (
+    Sensitivity,
+    Shock,
+    measure_sensitivities,
+    outcome,
+    replay_crises,
+    saved_history,
+    shock_portfolio,
+)
 from tests.engine.regression import FIXTURES, frozen_dataset, frozen_risk_free
 
 CROSSCHECK_PATH = FIXTURES / "crosscheck.json"
@@ -123,6 +135,35 @@ def stress(target: dict[str, float], drifted: dict[str, float]) -> dict[str, Any
     return {"replays": replays.model_dump(mode="json"), "outcomes": outcomes}
 
 
+SHOCKS = [
+    Shock(us=-0.3, europe=-0.3),
+    Shock(rates=2.0),
+    Shock(dollar=-0.15),
+    Shock(us=-0.2, europe=0.1, rates=-1.5, dollar=0.25),
+    Shock(),
+]
+
+
+def shocks(weights: dict[str, float]) -> dict[str, Any]:
+    served = stress_sensitivities_out(
+        measure_sensitivities(list(weights), saved_history(), DATA_END)
+    )
+    rounded = [_sensitivity(s) for s in served.holdings]  # as the browser sees them
+    results = []
+    for shock in SHOCKS:
+        o = shock_portfolio(rounded, shock, pd.Series(weights))
+        results.append({"shock": asdict(shock), **asdict(o)})
+    return {
+        "sensitivities": served.model_dump(mode="json"),
+        "weights": weights,
+        "results": results,
+    }
+
+
+def _sensitivity(s: schemas.SensitivityOut) -> Sensitivity:
+    return Sensitivity(**s.model_dump())
+
+
 def risk_free() -> dict[str, Any]:
     out: dict[str, Any] = {}
     for years in LOOKBACK_YEARS:
@@ -141,6 +182,7 @@ def crosscheck_payload() -> dict[str, Any]:
     return {
         "dataset": dataset,
         "positions": held,
+        "shocks": shocks({p["ticker"]: p["target_weight"] for p in rows}),
         "stress": stress(
             {p["ticker"]: p["target_weight"] for p in rows},
             {p["ticker"]: p["weight"] for p in rows},

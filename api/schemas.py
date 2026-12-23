@@ -347,6 +347,41 @@ class StressReplaysOut(Schema):
     replays: list[StressReplayOut]
 
 
+class SensitivityOut(Schema):
+    """How a holding reacts to each market. 0 = no statistically clear link."""
+
+    ticker: str
+    kind: Literal["measured", "estimated"]
+    stand_in: str | None  # name of the index behind an estimate
+    us: float  # % per 1% move of US shares
+    europe: float  # % per 1% move of European shares
+    rates: float  # log return per +1 percentage point
+    dollar: float  # % per 1% move of the dollar against the euro
+    r_squared: float
+    weeks: int
+
+
+class CrisisMoveOut(Schema):
+    """What the four markets did in a past crisis: fractions, and percentage points for rates."""
+
+    id: str
+    name: str
+    us: float
+    europe: float
+    rates: float
+    dollar: float
+
+
+class StressSensitivitiesOut(Schema):
+    """Links measured over three years. The browser applies the shock and the weights."""
+
+    start: str
+    end: str
+    holdings: list[SensitivityOut]
+    crises: list[CrisisMoveOut]
+    issues: list[DataIssueOut]
+
+
 class MonteCarloEstimateOut(Schema):
     confidence: float
     var_1d: float

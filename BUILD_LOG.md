@@ -801,3 +801,45 @@ of day.
 snapshot rebuilt by hand. Checked on the live site: the three replays at target weights match the
 tested figures, today's weights give −50.3%, −33.4% and −22.6%, and a share outside the demo portfolio
 is replayed by the live engine. No console errors.
+
+## 2026-12-23 — v0.3.1 (V3·P2): custom shocks
+**Mo asked for:** the second half of the approved v0.3 plan, started after "Release v0.3.0".
+
+**Decisions by Mo** (from the plan): only what the user sets moves; four controls (US shares, European
+shares, interest rates, dollar against the euro).
+
+**What was built**
+- A `REPLAYS | CUSTOM` switch in `STRS`. Four inputs, seven examples, results while typing.
+- `engine/scenarios/sensitivities.py` and `shock.py`, tests written first, and
+  `POST /api/stress/sensitivities`.
+- The loss split by market, for the portfolio and for each holding.
+- The model check: how close the model comes to the three real crises.
+
+**Results on the demo portfolio** (target weights, prices to 30 November 2026)
+| Shock | Result |
+|---|---|
+| Shares −30% | −28.7% |
+| Interest rates +2 points | −0.3% |
+| Dollar −15% | −6.6% |
+
+**My own choices (flag if you disagree)**
+- **Which links count.** The plan promised a test of "keep only clear links" against "always" and
+  "never" on the three crises. The errors were the same within noise (15.4 to 15.8 points per holding).
+  I chose the rule whose links make sense: keeping every link had 26 securities gaining when one of the
+  two share markets crashes. The full table is in METHODOLOGY §10.
+- The page opens with the "Share crash" example instead of zeros, so it never starts empty.
+- A chart shows which market hurts each holding. It was not in the plan.
+
+**Worth knowing**
+- **A rate shock alone looks harmless (−0.3%).** This follows from "only what I set moves": over the
+  last three years most shares had no clear link to rates. In 2022 rates and shares moved together. The
+  "Stagflation" and "2022-sized" examples move both.
+- The model was too harsh for 2008 (−50.5% against −44.3%) and close for the other two.
+
+**Problems found and solved**
+- **False negative links.** US and European shares move together, so the first trial said some shares
+  would gain in a crash. Now only the stronger of two opposite links stays.
+- On a phone the chart legend covered the first bar. Shorter names fit on one line.
+- A sideways scrollbar stayed visible in the panel. Fixed.
+
+**Independent check:** all links recomputed in a separate script without engine code; they match.

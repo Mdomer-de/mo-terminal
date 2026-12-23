@@ -3,6 +3,20 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.3.1] — 2026-12-23 · V3·P2 (custom shocks)
+
+### Added
+- **`CUSTOM` in `STRS`:** set a move of US shares, European shares, interest rates and the dollar, and
+  see the loss while you type: in total, per market and per holding. Seven ready-made examples, three of
+  them the size of a past crisis. `STRS SAP.DE` shocks one security.
+- Each holding's links to the four markets, measured over three years. Only statistically clear links count.
+- **Model check:** the model's result for each past crisis next to what really happened.
+- API: `POST /api/stress/sensitivities`. The nightly snapshot carries the demo portfolio's links.
+- US 10-year bond yields in the saved prices.
+
+### Changed
+- No existing risk number changes.
+
 ## [0.3.0] — 2026-12-23 · V3·P1 (crisis replays)
 
 ### Added

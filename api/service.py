@@ -46,7 +46,16 @@ from engine.risk import performance as perf
 from engine.risk import var as var_mod
 from engine.risk.report import CONFIDENCES
 from engine.risk.volatility import annualized_volatility
-from engine.scenarios import Basis, Replays, replay_crises, saved_history
+from engine.scenarios import (
+    FACTORS,
+    Basis,
+    Replays,
+    Sensitivities,
+    crisis_moves,
+    measure_sensitivities,
+    replay_crises,
+    saved_history,
+)
 
 DATA_MODE_ENV = "MO_DATA_MODE"  # "live" (default: live with snapshot fallback) or "snapshot"
 CACHE_TTL_SECONDS = 900.0  # matches the price cache: live data is at most 15 minutes old
@@ -252,6 +261,31 @@ def stress_replays_out(result: Replays) -> schemas.StressReplaysOut:
     )
 
 
+def stress_sensitivities_out(result: Sensitivities) -> schemas.StressSensitivitiesOut:
+    def rounded(source: object, *extra: str) -> dict[str, float]:
+        return {f: round(float(getattr(source, f)), 6) for f in (*FACTORS, *extra)}
+
+    return schemas.StressSensitivitiesOut(
+        start=result.start.isoformat(),
+        end=result.end.isoformat(),
+        holdings=[
+            schemas.SensitivityOut(
+                ticker=s.ticker,
+                kind=s.kind,
+                stand_in=s.stand_in,
+                weeks=s.weeks,
+                **rounded(s, "r_squared"),
+            )
+            for s in result.holdings
+        ],
+        crises=[
+            schemas.CrisisMoveOut(id=c.id, name=c.name, **rounded(move))
+            for c, move in crisis_moves()
+        ],
+        issues=[schemas.DataIssueOut.model_validate(i) for i in result.issues],
+    )
+
+
 class TerminalService:
     def __init__(
         self,
@@ -270,6 +304,7 @@ class TerminalService:
         # Not cached by the provider: a failed download must be tried again on the next request.
         self._history = history or saved_history()
         self._stress: TtlCache[str, Replays] = TtlCache(STRESS_TTL_SECONDS, STRESS_ENTRIES)
+        self._links: TtlCache[str, Sensitivities] = TtlCache(STRESS_TTL_SECONDS, STRESS_ENTRIES)
 
     def _dataset(self, holdings: list[schemas.HoldingIn], benchmark: str) -> MarketDataset:
         """The canonical five-year dataset for a portfolio, cached and shared by all endpoints."""
@@ -343,6 +378,19 @@ class TerminalService:
             keep=lambda r: r.complete,
         )
         return stress_replays_out(result)
+
+    def stress_sensitivities(
+        self, request: schemas.DatasetRequest
+    ) -> schemas.StressSensitivitiesOut:
+        """Each holding's links to the four markets. Weights and benchmark do not matter here."""
+        portfolio = Portfolio.from_weights({h.ticker: h.weight for h in request.holdings})
+        end = date.today()
+        result = self._links.get_or_compute(
+            request_hash({"tickers": portfolio.tickers, "end": end.isoformat()}),
+            lambda: measure_sensitivities(portfolio.tickers, self._history, end),
+            keep=lambda r: r.complete,
+        )
+        return stress_sensitivities_out(result)
 
     def security(
         self,
