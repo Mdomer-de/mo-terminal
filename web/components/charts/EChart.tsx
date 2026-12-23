@@ -12,6 +12,7 @@ import {
   VisualMapComponent,
 } from "echarts/components";
 import { connect, init, use as registerCharts, type ECharts, type EChartsCoreOption } from "echarts/core";
+import { LabelLayout } from "echarts/features";
 import { CanvasRenderer } from "echarts/renderers";
 
 registerCharts([
@@ -27,6 +28,7 @@ registerCharts([
   MarkLineComponent,
   MarkAreaComponent,
   VisualMapComponent,
+  LabelLayout,
   CanvasRenderer,
 ]);
 

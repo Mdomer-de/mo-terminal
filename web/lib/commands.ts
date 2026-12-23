@@ -12,7 +12,10 @@ export interface FunctionCode {
 }
 
 /** The page a command opens, if it is not a panel view. */
-export const pageFor = (c: PanelCommand): string | undefined => FUNCTION_MAP.get(c.code)?.page;
+export function pageFor(c: PanelCommand): string | undefined {
+  const page = FUNCTION_MAP.get(c.code)?.page;
+  return page && c.ticker ? `${page}?${TICKER_PARAM}=${encodeURIComponent(c.ticker)}` : page;
+}
 
 /** Address of the full terminal: command bar, codes and panels. */
 export const TERMINAL_PATH = "/terminal/panels";
@@ -20,7 +23,9 @@ export const TERMINAL_PATH = "/terminal/panels";
 /** Query parameter that runs a command when the terminal opens, e.g. ?go=DATA%20SAP.DE.
  *  Links from before v0.3.2 (/?go=…) are redirected here (next.config.ts). */
 export const GO_PARAM = "go";
-export const terminalLink = (c: PanelCommand) => `${TERMINAL_PATH}?${GO_PARAM}=${encodeURIComponent(commandText(c))}`;
+/** Query parameter that limits a page to one security, e.g. /stress-test?ticker=SAP.DE. */
+export const TICKER_PARAM = "ticker";
+export const terminalLink = (c: PanelCommand) => pageFor(c) ?? `${TERMINAL_PATH}?${GO_PARAM}=${encodeURIComponent(commandText(c))}`;
 
 export const FUNCTIONS: FunctionCode[] = [
   { code: "RISK", title: "Risk Overview", description: "KPI strip, performance vs. benchmark, holdings risk", version: "v0.1", available: true, acceptsTicker: true },
@@ -33,8 +38,9 @@ export const FUNCTIONS: FunctionCode[] = [
   { code: "PF", title: "Holdings Editor", description: "Edit holdings, upload CSV, set lookback, benchmark, notional (on the Portfolio page)", version: "v0.1", available: true, acceptsTicker: false, page: "/portfolio#holdings" },
   { code: "HELP", title: "Help", description: "All function codes and keyboard shortcuts", version: "v0.1", available: true, acceptsTicker: false },
   { code: "ABOUT", title: "About", description: "Who built M-O Terminal, source code, methodology, license", version: "v0.1", available: true, acceptsTicker: false },
-  { code: "PORT", title: "Portfolio", description: "Positions, P&L, allocation and the what-if savings-plan simulator", version: "v0.2.5", available: true, acceptsTicker: false, page: "/portfolio" },
-  { code: "STRS", title: "Stress Testing", description: "Your portfolio in the 2008 crisis, the COVID crash, the 2022 rate shock, or a market shock of your own", version: "v0.3.0", available: true, acceptsTicker: true },
+  { code: "PORT", title: "Portfolio", description: "Positions, P&L and allocation (a page of its own)", version: "v0.2.5", available: true, acceptsTicker: false, page: "/portfolio" },
+  { code: "WHIF", title: "What-if", description: "A lump sum, a monthly savings plan or both, against world stocks (a page of its own)", version: "v0.3.3", available: true, acceptsTicker: false, page: "/what-if" },
+  { code: "STRS", title: "Stress Testing", description: "Your portfolio in the 2008 crisis, the COVID crash, the 2022 rate shock, or a crash of your own (a page of its own)", version: "v0.3.0", available: true, acceptsTicker: true, page: "/stress-test" },
   { code: "FCTR", title: "Factor Models", description: "Fama-French 5 + momentum, risk decomposition", version: "v0.4", available: false, acceptsTicker: true },
   { code: "OPT", title: "Portfolio Construction", description: "Min-variance, max-Sharpe, risk parity, Black-Litterman", version: "v0.5", available: false, acceptsTicker: false },
   { code: "BTST", title: "Backtesting", description: "Rebalancing strategies with costs", version: "v0.6", available: false, acceptsTicker: false },
@@ -51,12 +57,13 @@ export interface PanelCommand {
   ticker2?: string;
 }
 
-/** Function tabs under the command bar, with their F-key shortcuts (F1 … F7). */
-export const TABS = ["RISK", "VAR", "DD", "ROLL", "CORR", "STRS", "PORT"] as const;
+/** Function tabs under the command bar, with their F-key shortcuts (F1 … F5). */
+export const TABS = ["RISK", "VAR", "DD", "ROLL", "CORR"] as const;
 
 export const commandText = (c: PanelCommand) => [c.code, c.ticker, c.ticker2].filter(Boolean).join(" ");
 
 const TICKER_RE = /^[A-Z0-9^][A-Z0-9.\-=^]{0,19}$/;
+export const isTicker = (text: string): boolean => TICKER_RE.test(text);
 
 export type ParseResult = { ok: true; command: PanelCommand } | { ok: false; error: string };
 
@@ -70,7 +77,7 @@ export function parseCommand(input: string): ParseResult {
   const ticker2 = parts[2];
   if (!FUNCTION_MAP.has(code) && ticker && FUNCTION_MAP.has(ticker)) [code, ticker] = [ticker, code];
   // A bare ticker opens its market data view
-  if (!FUNCTION_MAP.has(code) && parts.length === 1 && TICKER_RE.test(code)) {
+  if (!FUNCTION_MAP.has(code) && parts.length === 1 && isTicker(code)) {
     return { ok: true, command: { code: "DATA", ticker: code } };
   }
   const fn = FUNCTION_MAP.get(code);

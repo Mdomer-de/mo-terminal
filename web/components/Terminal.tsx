@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PageSwitch, SiteFooter } from "@/components/Chrome";
+import { SiteFooter, TopRow } from "@/components/Chrome";
 import { CommandBar, type CommandBarHandle } from "@/components/CommandBar";
 import { CommandPalette, type PaletteAction } from "@/components/CommandPalette";
 import { FunctionTabs } from "@/components/FunctionTabs";
@@ -69,7 +69,8 @@ function Clock() {
 
 /** Runs the command of a link such as ?go=DATA%20SAP.DE (from the Portfolio page) once the
  *  saved layout is back, then tidies the address so a reload does not run it again. Running
- *  it twice is harmless: showing the current command again changes nothing. */
+ *  it twice is harmless: showing the current command again changes nothing. Older links to a
+ *  function that has its own page now (?go=STRS) go on to that page. */
 function LinkedCommand({ onCommand }: { onCommand: (cmd: PanelCommand) => void }) {
   const params = useSearchParams();
   const router = useRouter();
@@ -77,8 +78,9 @@ function LinkedCommand({ onCommand }: { onCommand: (cmd: PanelCommand) => void }
   useEffect(() => {
     if (!go) return;
     const parsed = parseCommand(go);
-    if (parsed.ok && !pageFor(parsed.command)) onCommand(parsed.command);
-    router.replace(TERMINAL_PATH, { scroll: false });
+    const page = parsed.ok ? pageFor(parsed.command) : undefined;
+    if (parsed.ok && !page) onCommand(parsed.command);
+    router.replace(page ?? TERMINAL_PATH, { scroll: false });
   }, [go, onCommand, router]);
   return null;
 }
@@ -150,8 +152,6 @@ function Workspace() {
   /** A tab keeps the active panel's ticker when the new function accepts one. */
   const selectTab = useCallback(
     (code: string) => {
-      const page = pageFor({ code });
-      if (page) return router.push(page);
       setLayout((s) => {
         const ticker = current(s, s.active).ticker;
         const fn = FUNCTION_MAP.get(code);
@@ -159,7 +159,7 @@ function Workspace() {
         return show(s, s.active, keep ? { code, ticker } : { code });
       });
     },
-    [router],
+    [],
   );
 
   const links = useMemo<WorkspaceLinks>(
@@ -200,7 +200,7 @@ function Workspace() {
         setPaletteOpen((o) => !o);
         return;
       }
-      // F1 … F7: function tabs
+      // F1 … F5: function tabs
       const f = /^F([1-9])$/.exec(e.key);
       if (f && !e.altKey && !e.ctrlKey && !e.metaKey && Number(f[1]) <= TABS.length) {
         e.preventDefault();
@@ -243,29 +243,25 @@ function Workspace() {
   return (
     <WorkspaceContext.Provider value={links}>
       <div className="flex h-full flex-col">
-        <header className="flex h-8 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-b border-line bg-bg px-3">
-          <span className="num shrink-0 font-semibold tracking-wider text-fg">M-O</span>
-          <PageSwitch />
-          <span className="hidden text-dim lg:inline">Portfolio risk and analytics</span>
+        <TopRow>
           {settings && (
-            <span className="num hidden text-dim xl:inline">
+            <span className="hidden xl:inline">
               {settings.holdings.length} holdings · {settings.lookbackYears}Y · vs {settings.benchmark} · €{(settings.notionalEur / 1e6).toFixed(2)}M
             </span>
           )}
-          <span className="num ml-auto flex items-center gap-4 text-2xs">
-            <button onClick={() => run({ code: "PF" })} className="text-muted hover:text-fg" title="Edit holdings">PF</button>
-            <button onClick={() => run({ code: "HELP" })} className="text-muted hover:text-fg">HELP</button>
-            <button onClick={() => setPaletteOpen(true)} className="text-muted hover:text-fg" title="Command palette (Ctrl+K)">
-              ⌘K
-            </button>
-            <button onClick={cycleLayout} className="hidden text-muted hover:text-fg xl:inline" title="Alt+L">
-              LAYOUT {size}
-            </button>
-            <Clock />
-          </span>
-        </header>
+          <Clock />
+        </TopRow>
         <CommandBar ref={bar} activePanel={active} tickers={tickers} onRun={run} />
-        <FunctionTabs current={current(layout, active).code} onSelect={selectTab} />
+        <FunctionTabs current={current(layout, active).code} onSelect={selectTab}>
+          <button onClick={() => run({ code: "PF" })} className="text-muted hover:text-fg" title="Edit holdings">PF</button>
+          <button onClick={() => run({ code: "HELP" })} className="text-muted hover:text-fg">HELP</button>
+          <button onClick={() => setPaletteOpen(true)} className="text-muted hover:text-fg" title="Command palette (Ctrl+K)">
+            ⌘K
+          </button>
+          <button onClick={cycleLayout} className="hidden text-muted hover:text-fg xl:inline" title="Alt+L">
+            LAYOUT {size}
+          </button>
+        </FunctionTabs>
         <CommandPalette
           open={paletteOpen}
           onClose={() => {

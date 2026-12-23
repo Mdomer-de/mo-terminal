@@ -3,6 +3,28 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.3.3] — 2026-12-23 · What-if and Stress test pages
+
+### Added
+- **A What-if page** (`WHIF`, `/what-if`): a sum at the start, a monthly savings plan or both, on past prices.
+  The result follows while you type, with four examples to start from.
+- **A Stress test page** (`STRS`, `/stress-test`): 2008, COVID and 2022 next to a crash of your own, on one
+  screen, for the whole portfolio or one holding.
+- Both use larger text and company names instead of tickers.
+
+### Changed
+- **The top row is now `HOME · DASHBOARD · PORTFOLIO · WHAT-IF · STRESS TEST`.** The dashboard keeps five tabs:
+  `RISK`, `VAR`, `DD`, `ROLL` and `CORR`. `PORT` and `STRS` still work when typed; old links and saved
+  layouts are carried over.
+- What-if plans within the loaded five years are calculated in the browser, matched to the engine to 1e-6.
+  Older plans still run on the engine.
+- `PF`, `HELP`, the command palette and the layout button moved into the tab row.
+- The minus sign stands before the euro sign: `-€443,398`.
+- No risk number changes.
+
+### Removed
+- The `F6` and `F7` shortcuts, and the stress test as a dashboard panel.
+
 ## [0.3.2] — 2026-12-23 · Website
 
 ### Added

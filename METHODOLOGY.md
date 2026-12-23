@@ -68,7 +68,8 @@ were bridged), so they are recorded per lookback. A regression test proves that 
 | Every metric in sections 2–8 except Monte Carlo VaR | Data download, cleaning and FX (`POST /api/dataset`) |
 | Recomputed on every toggle with no network request | Monte Carlo VaR/CVaR, 50,000 scenarios (`POST /api/mc`), cached by a SHA-256 hash of its inputs |
 | Average €STR per lookback, for Sharpe and Sortino (§8) | €STR download from the ECB, once a day in the background |
-| Buy-and-hold positions, P&L and allocation (§9) | What-if savings-plan simulator, up to ten years (`POST /api/whatif`), cached the same way |
+| Buy-and-hold positions, P&L and allocation (§9) | What-if plans that start before the loaded five years, up to ten years back (`POST /api/whatif`), cached the same way |
+| What-if plans within the loaded five years (§9) | |
 
 The browser downloads the five-year dataset once per portfolio, then recomputes the report for
 any lookback, beta method, notional or risk-free rate locally (about 3–40 ms).
@@ -397,11 +398,13 @@ Diversified, Fixed Income or Commodities; country of the issuer, or of the index
 Tickers outside the table are shown as **Unclassified**, never guessed. The donut colours the five
 largest groups and folds the rest into a grey *Other* slice; the legend lists every group.
 
-### What-if simulator (`whatif.py`, `POST /api/whatif`)
+### What-if simulator (`whatif.py`, browser port `web/lib/quant/whatif.ts`, code `WHIF`)
+
+Since v0.3.3 it has a page of its own. Plans within the loaded five years are computed in the browser and
+cross-checked against the engine to 1e-6. Older plans run on the engine (`POST /api/whatif`).
 
 - **Inputs:** a period of up to ten years ending no later than the latest close, a lump sum and/or
-  a monthly amount (a *Sparplan*). It runs on the engine because it may need more history than the
-  browser's five-year dataset.
+  a monthly amount (a *Sparplan*).
 - **Cash flows:** the lump sum buys at the first close of the period; the monthly amount buys at
   the close of the first trading day of every month, starting with the first month. Every purchase
   splits at today's target weights into fractional shares. No rebalancing, costs or taxes.

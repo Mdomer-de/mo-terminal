@@ -262,7 +262,7 @@ test.describe("the six questions", () => {
 
   test("every panel is explained and linked", async ({ page }) => {
     await page.goto("/terminal");
-    await expect(page.locator(".panels kbd")).toHaveText(["RISK", "PORT", "VAR", "DD", "ROLL", "CORR", "STRS", "DATA"]);
+    await expect(page.locator(".panels kbd")).toHaveText(["RISK", "PORT", "WHIF", "VAR", "DD", "ROLL", "CORR", "STRS", "DATA"]);
     await page.locator(".panels").getByRole("link", { name: "Falls" }).click();
     await expect(page.getByTestId("panel-1").locator("header")).toContainText("DD", { timeout: 30_000 });
   });

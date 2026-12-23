@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 // v0.2.5: the Portfolio page — buy-and-hold positions, allocation filter, sortable holdings,
-// links back to the terminal, and the what-if simulator on the engine.
+// links back to the dashboard.
 
 const fallback = readFileSync(path.join(__dirname, "../../web/public/data/snapshot.fallback.json"), "utf8");
 
@@ -32,6 +32,7 @@ test("positions since inception with a buy-and-hold basis", async ({ page }, tes
   const total = page.getByRole("region", { name: "Holdings" }).locator("tfoot tr");
   await expect(total).toContainText("100.0%");
   await expect(page.getByText("Not investment advice")).toBeVisible();
+  await expect(page.getByRole("form", { name: "Savings plan" })).toHaveCount(0); // it has its own page
   await page.screenshot({ path: testInfo.outputPath("portfolio-1600.png") });
 });
 
@@ -70,41 +71,10 @@ test("a holding opens its market data in the terminal; PORT and PF come back", a
   await expect(page).toHaveURL(/\/portfolio$/);
   await page.getByRole("link", { name: "DASHBOARD" }).click();
   await expect(page).toHaveURL(/\/terminal\/panels$/);
-  // The address changes before the terminal listens for keys; a drawn chart means it is ready.
-  await expect(page.locator("[data-testid^=panel-] canvas").first()).toBeVisible();
-  await page.keyboard.press("F7");
-  await expect(page).toHaveURL(/\/portfolio$/);
-  await page.getByRole("link", { name: "DASHBOARD" }).click();
   await bar.fill("PF");
   await bar.press("Enter");
   await expect(page).toHaveURL(/\/portfolio#holdings$/);
-  await expect(page.getByText("Edit holdings", { exact: true })).toBeVisible();
-});
-
-test("what-if: invalid plans are explained before any request", async ({ page }) => {
-  await openPortfolio(page);
-  const form = page.getByRole("form", { name: "Savings plan" });
-  await form.getByLabel("Lump sum at start (€)").fill("0");
-  await form.getByLabel("Every month (€)").fill("0");
-  await form.getByRole("button", { name: "Run simulation" }).click();
-  await expect(form.getByRole("alert")).toHaveText("Enter a lump sum, a monthly amount, or both.");
-  await form.getByLabel("Every month (€)").fill("-50");
-  await form.getByRole("button", { name: "Run simulation" }).click();
-  await expect(form.getByRole("alert")).toContainText("monthly amount must be zero or a positive");
-});
-
-test("what-if: a savings plan runs on the engine against the benchmark", async ({ page }) => {
-  await openPortfolio(page);
-  const form = page.getByRole("form", { name: "Savings plan" });
-  await form.getByLabel("Lump sum at start (€)").fill("10000");
-  await form.getByLabel("Every month (€)").fill("500");
-  await form.getByRole("button", { name: "Run simulation" }).click();
-  const result = page.getByTestId("whatif-result");
-  await expect(result).toBeVisible({ timeout: 45_000 });
-  await expect(result).toContainText("XIRR p.a.");
-  await expect(result).toContainText("IWDA.AS same plan");
-  await expect(result.getByTestId("basis")).toContainText("€10,000 at start + €500 ×");
-  await expect(result).toContainText("Profit by holding");
+  await expect(page.locator("#holdings").getByText("Edit holdings", { exact: true })).toBeVisible();
 });
 
 test("375px: the page fits a phone without sideways scrolling or console errors", async ({ page }) => {

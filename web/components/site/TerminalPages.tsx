@@ -107,9 +107,10 @@ export function TerminalShell({ children }: { children: ReactNode }) {
 }
 
 /** What each part of the dashboard shows, with a way to read about it first. */
-const PANELS: readonly { code: string; name: string; shows: string; read?: QuestionId; href?: string }[] = [
+const PANELS: readonly { code: string; name: string; shows: string; read?: QuestionId }[] = [
   { code: "RISK", name: "Overview", shows: "The whole picture on one screen: growth, risk and every holding." },
-  { code: "PORT", name: "Portfolio", shows: "What it is worth today, profit and loss, and a savings plan to try out.", read: "inside", href: "/portfolio" },
+  { code: "PORT", name: "Portfolio", shows: "What it is worth today, profit and loss, and where the money sits.", read: "inside" },
+  { code: "WHIF", name: "What-if", shows: "A lump sum or a monthly savings plan to try out on past prices." },
   { code: "VAR", name: "Bad days", shows: "How bad a day can get, by four methods, and how often the estimate was right.", read: "bad-day" },
   { code: "DD", name: "Falls", shows: "How far it fell from its highs, and how long it took to come back.", read: "falls" },
   { code: "ROLL", name: "Risk over time", shows: "Whether the ride is getting rougher or calmer." },
@@ -132,7 +133,7 @@ export function TerminalStart() {
       <ul className="panels">
         {PANELS.map((p) => (
           <li key={p.code}>
-            <Link href={p.href ?? terminalLink({ code: p.code })}>{p.name}</Link>
+            <Link href={terminalLink({ code: p.code })}>{p.name}</Link>
             <span>{p.shows}</span>
             {p.read ? <Link href={`${TERMINAL_PAGE}/${p.read}`}>Explain it first</Link> : <span />}
             <kbd>{p.code}</kbd>
@@ -213,7 +214,7 @@ function Pane({ id, title, answer, controls, children }: { id: QuestionId; title
           {q.called}.
           <br />
           <Link href={`/terms/${q.term}`}>How it’s calculated</Link>
-          <Link href={q.code === "PORT" ? "/portfolio" : terminalLink({ code: q.code })}>Open it in the dashboard</Link>
+          <Link href={terminalLink({ code: q.code })}>Open it in the dashboard</Link>
         </p>
       </div>
     </div>

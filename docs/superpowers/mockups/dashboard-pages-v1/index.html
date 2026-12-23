@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>M-O Terminal new pages mockup</title>
+<meta name="claude:search" content="Clickable mockup of a dark portfolio risk terminal with five sections in the top row: home, dashboard, portfolio, what-if and stress test. Change a savings plan, pick a past market crisis or set a crash yourself and see the loss.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0c0f;--panel:#101318;--raised:#181c23;--line:#1c2128;--edge:#3a424d;--fg:#e6e8eb;--muted:#9aa1ab;--dim:#868d97;--amber:#ffb000;--up:#3dd68c;--down:#ff5c5c;--mono:"IBM Plex Mono",Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:14px/1.45 "IBM Plex Sans","Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}li{list-style:none}
+:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.n,output,input,nav,kbd,dd{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.red{color:var(--down)}.green{color:var(--up)}
+header{display:flex;align-items:stretch;gap:10px;height:44px;padding:0 14px;border-bottom:1px solid var(--line)}
+header b{flex:none;white-space:nowrap;align-self:center;font-family:var(--mono);letter-spacing:.05em}
+header nav{display:flex;overflow-x:auto;scrollbar-width:none}
+nav a{display:flex;align-items:center;flex:none;padding:0 12px;color:var(--muted);font-weight:500;font-size:13px;text-decoration:none}
+nav a:hover{color:var(--fg)}nav a[aria-current]{color:var(--amber);box-shadow:inset 0 -2px var(--amber)}
+main{flex:1}main>section[hidden]{display:none}
+.say{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.say h1{font-size:20px;line-height:1.2;font-weight:600}.say p{color:var(--muted);font-size:15px}
+.shot{display:block;width:100%;height:auto}
+.cmd{white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;color:var(--muted);font-family:var(--mono);border-bottom:1px solid var(--line)}
+.cmd i{flex:none;color:var(--amber);font-style:normal;font-weight:600}
+.tabs{display:flex;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}.tabs span{flex:none;padding:7px 14px;font:500 13px var(--mono);color:var(--muted)}.tabs span:first-child{color:var(--fg)}
+/* stress */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.tiles button{display:grid;align-content:start;gap:1px;padding:11px 14px 9px;border:0;background:var(--panel);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.tiles button:hover{background:var(--raised)}.tiles [aria-pressed=true]{background:var(--raised);box-shadow:inset 0 3px var(--amber)}
+.tiles h2{font-size:15px;font-weight:600}.tiles .n{font-size:34px;line-height:1.15;font-weight:500}
+.tiles p{color:var(--muted);font-size:13px}.tiles svg{height:74px;margin-top:5px}
+.under{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1px;background:var(--line)}
+.box{background:var(--panel);padding:12px 14px 14px}.box h3{font-size:15px;font-weight:600}.box h3+p{color:var(--muted);font-size:13px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--muted);font:13px "IBM Plex Sans",sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+svg .o{fill:none;stroke:var(--fg);stroke-width:2}svg .m{fill:none;stroke:var(--dim);stroke-width:1.5;stroke-dasharray:4 3}svg .b{stroke:var(--edge);stroke-dasharray:2 4}svg .p{fill:none;stroke:#338ced;stroke-width:1.5}
+svg .to{fill:var(--fg);font-weight:500}svg .tp{fill:#6fb0f5}
+.big{height:max(250px,calc(100vh - 484px));margin-top:8px}
+dl{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:10px}dt{color:var(--muted);font-size:13px}dd{font-size:18px;font-weight:500}dd small{display:block;font:13px "IBM Plex Sans",sans-serif;color:var(--dim)}
+.bars{margin-top:8px}.bars li{display:grid;grid-template-columns:138px minmax(0,1fr) 78px;gap:10px;align-items:center;height:23px;font-size:13px}.bars li>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars i{display:block;height:11px;background:var(--down)}.bars i.g{background:var(--up)}.bars span:last-child{text-align:right;font-family:var(--mono)}
+/* inputs */
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+label{display:grid;gap:4px;color:var(--muted);font-size:13px}
+input{width:100%;height:40px;padding:0 10px;border:1px solid var(--edge);background:var(--bg);color:var(--fg);font-size:16px;text-align:right}input:read-only{padding:0 6px;font-size:14px;color:var(--dim);border-color:var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips button{min-height:34px;padding:0 12px;border:1px solid var(--edge);background:none;color:var(--fg);font:13px "IBM Plex Sans",sans-serif;cursor:pointer}.chips button:hover{border-color:var(--fg)}.chips [aria-pressed=true]{border-color:var(--amber);color:var(--amber)}
+.row{display:grid;grid-template-columns:270px minmax(0,1fr);gap:1px;background:var(--line)}
+.row form .fields{grid-template-columns:1fr 1fr}.note{margin-top:14px;color:var(--dim);font-size:13px}
+.result{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1px;background:var(--line)}.result .kp{grid-column:1/-1}
+.kp dl{margin:0;gap:8px 40px}.kp dd{font-size:24px}#plan{height:max(330px,calc(100vh - 292px));margin-top:10px}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px;padding:8px 14px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+@media(max-width:1000px){.under,.row,.result{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.tiles{grid-template-columns:1fr 1fr}.tiles button{padding-inline:12px}.tiles .n{font-size:27px}.tiles svg{height:54px}.fields{grid-template-columns:1fr 1fr}header{padding:0 4px}header b{display:none}nav a{padding:0 9px}.bars li{grid-template-columns:138px minmax(0,1fr) 74px}.big{height:220px}#plan{height:260px!important}.kp dl{gap:8px 26px}.kp dd{font-size:20px}}
+</style></head><body>
+<header><b>M-O</b><nav aria-label="Pages"><a href="#home">HOME</a><a href="#dashboard">DASHBOARD</a><a href="#portfolio">PORTFOLIO</a><a href="#what-if">WHAT-IF</a><a href="#stress-test">STRESS TEST</a></nav></header>
+<main>
+<section id="p-home" hidden><div class="say"><h1>Home</h1><p>Leads back to the website, as today. Nothing changes there.</p></div></section>
+<section id="p-dashboard" hidden>
+<div class="cmd"><i>P1 &gt;</i> Type a function, e.g. VAR SAP.DE, then Enter</div>
+<div class="tabs"><span>F1 RISK</span><span>F2 VAR</span><span>F3 DD</span><span>F4 ROLL</span><span>F5 CORR</span></div>
+<picture><source media="(max-width:700px)" srcset="dashboard-p.jpg"><img class="shot" src="dashboard-d.jpg" alt="The dashboard with four panels: risk overview, Value at Risk, rolling metrics and correlation"></picture></section>
+<section id="p-portfolio" hidden><div class="say"><h1>Portfolio</h1><p>What you own and how it is doing.</p></div>
+<picture><source media="(max-width:700px)" srcset="portfolio-p.jpg"><img class="shot" src="portfolio-d.jpg" alt="The Portfolio page: key figures, value since the start, allocation and the table of holdings, without the what-if simulator"></picture></section>
+<section id="p-what-if" hidden><div class="say"><h1>What-if</h1><p>Change how you invest: a sum at the start, a monthly savings plan, or both.</p></div>
+<div class="row"><form class="box" id="f"><h3>Your plan</h3><div class="fields">
+<label>Start<input value="23.12.2021" readonly></label><label>End<input value="23.12.2026" readonly></label>
+<label>At the start (€)<input id="lump" inputmode="numeric" value="10000"></label><label>Every month (€)<input id="month" inputmode="numeric" value="500"></label></div>
+<div class="chips" id="plans"></div>
+<p class="note">Buys the twelve holdings at their target weights and never sells. No costs or taxes. It shows the past, not what comes next.</p></form>
+<div class="result"><div class="box kp"><dl id="wk"></dl></div>
+<div class="box"><h3 id="wt"></h3><svg id="plan" role="img" aria-label="Value of the plan over time"></svg></div>
+<div class="box"><h3>Profit by holding</h3><ul class="bars" id="wb"></ul></div></div></div></section>
+<section id="p-stress-test" hidden><div class="say"><h1>Stress test</h1><p>Change what the market does: a past crisis, or a crash you set yourself.</p></div>
+<div class="tiles" id="tiles"></div><div class="under" id="under"></div></section>
+</main>
+<footer><span>Educational tool. Not investment advice.</span><span>Mockup with the example portfolio’s real figures of 23 December 2026. Dashboard and Portfolio are pictures here.</span></footer>
+<script src="data.js"></script>
+<script>{
+const $=i=>document.getElementById(i),D=DATA,N=1e6;
+const eur=(v,s)=>(v<0?'−':s?'+':'')+'€'+Math.abs(Math.round(v)).toLocaleString('en-US'),pc=(v,d=1)=>(v<0?'−':'+')+Math.abs(v*100).toFixed(d)+'%';
+const day=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+const path=(a,x,y)=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
+// pages
+const pages=['home','dashboard','portfolio','what-if','stress-test'];
+const show=()=>{const h=location.hash.slice(1),p=pages.includes(h)?h:'stress-test';pages.forEach(q=>$('p-'+q).hidden=q!==p);
+ document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+p;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(on)a.parentNode.scrollLeft=a.offsetLeft-120});scrollTo(0,0);draw()};
+// stress
+let pick=D.replays[0].id,shock={us:-30,europe:-30,rates:0,dollar:0};
+const F=[['us','US shares (%)','US shares'],['europe','European shares (%)','European shares'],['rates','Interest rates (points)','Interest rates'],['dollar','Dollar (%)','Dollar']];
+const sets=[['Share crash',{us:-30,europe:-30,rates:0,dollar:0}],['Rate shock',{us:0,europe:0,rates:2,dollar:0}],['Dollar slump',{us:0,europe:0,rates:0,dollar:-15}],['Stagflation',{us:-20,europe:-20,rates:2,dollar:0}]];
+const crash=s=>{const by={us:0,europe:0,rates:0,dollar:0};const hs=D.links.map(l=>{const g={};let t=0;for(const k in by){g[k]=l[k]*(k==='rates'?s.rates:Math.log1p(s[k]/100));t+=g[k]}
+ const m=t?Math.expm1(t)/t:1,w=D.weights[l.t];let c=0;for(const k in by){by[k]+=w*g[k]*m;c+=w*g[k]*m}return{t:l.t,c}}).sort((a,b)=>a.c-b.c);return{total:hs.reduce((a,h)=>a+h.c,0),by,hs}};
+const low=Math.min(...D.replays.flatMap(r=>[...r.own,...r.market]));
+const chart=(r,el,big)=>{const W=el.clientWidth,H=el.clientHeight;if(!W)return;const top=big?8:3,bot=big?24:3,x=i=>i/(r.own.length-1)*W,lo=big?Math.min(...r.own,...r.market):low,hi=Math.max(1,...(big?[...r.own,...r.market]:[1])),y=v=>top+(hi-v)/(hi-lo)*(H-top-bot);
+ let s=`<line class="b" x1="0" x2="${W}" y1="${y(1)}" y2="${y(1)}"/><path class="m" d="${path(r.market,x,y)}"/><path class="o" d="${path(r.own,x,y)}"/>`;
+ if(big){for(let v=.9;v>lo;v-=.1)if(Math.round(v*10)%2===0)s+=`<line class="b" x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="0" y="${y(v)-4}">−${Math.round((1-v)*100)}%</text>`;
+  s+=`<text x="0" y="${H-3}">${day(r.from)}</text><text x="${W}" y="${H-3}" text-anchor="end">${day(r.to)}</text>`}
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.innerHTML=s};
+const bars=(hs,scale)=>{const m=Math.max(...hs.map(h=>Math.abs(h.c)))||1;return hs.map(h=>`<li><span>${D.names[h.t]}${h.est?' *':''}</span><i class="${h.c>0?'g':''}" style="width:${Math.max(.5,Math.abs(h.c)/m*100)}%"></i><span>${eur(h.c*scale)}</span></li>`).join('')};
+const tiles=()=>{const own=crash(shock);
+ $('tiles').innerHTML=D.replays.map(r=>`<button type="button" data-p="${r.id}" aria-pressed="${pick===r.id}"><h2>${r.name}</h2><span class="n red">${pc(r.total)}</span><p>${eur(r.total*N)}, world stocks ${pc(r.market_total)}</p><svg id="t-${r.id}" aria-hidden="true"></svg></button>`).join('')+
+ `<button type="button" data-p="own" aria-pressed="${pick==='own'}"><h2>Your own crash</h2><span class="n ${own.total<0?'red':'green'}">${pc(own.total)}</span><p>${eur(own.total*N)}</p><p style="margin-top:14px">Set your own moves for shares, interest rates and the dollar.</p></button>`};
+const result=()=>{const o=crash(shock),used=F.filter(([k])=>+shock[k]);
+ $('or').innerHTML=used.map(([k,,l])=>`<div><dt>From ${l==='Interest rates'?'interest rates':l==='Dollar'?'the dollar':l}</dt><dd class="${o.by[k]<0?'red':'green'}">${eur(o.by[k]*N)}</dd></div>`).join('')+`<div><dt>In total</dt><dd class="${o.total<0?'red':'green'}">${eur(o.total*N)}<small>${(Math.abs(o.total)/D.var99).toFixed(1)} times a 1-in-100 bad day</small></dd></div>`;
+ $('ob').innerHTML=bars(o.hs,N);document.querySelectorAll('#os button').forEach((b,i)=>b.setAttribute('aria-pressed',F.every(([k])=>+shock[k]===sets[i][1][k])))};
+const under=()=>{if(pick==='own'){$('under').innerHTML=`<div class="box"><h3>Your own crash</h3><p>What would happen if these markets moved at once?</p><div class="fields">${F.map(([k,l])=>`<label>${l}<input id="s-${k}" value="${shock[k]}"></label>`).join('')}</div><div class="chips" id="os">${sets.map(([l])=>`<button type="button">${l}</button>`).join('')}</div><dl id="or" style="margin-top:22px"></dl></div><div class="box"><h3>Who loses the most</h3><ul class="bars" id="ob"></ul></div>`;
+  F.forEach(([k])=>$('s-'+k).oninput=e=>{const v=Number(e.target.value.replace('−','-').replace(',','.'));if(Number.isFinite(v)&&v>-100&&v<=100){shock={...shock,[k]:v};tiles();draw();result()}});
+  document.querySelectorAll('#os button').forEach((b,i)=>b.onclick=()=>{shock={...sets[i][1]};F.forEach(([k])=>$('s-'+k).value=shock[k]);tiles();draw();result()});result()}
+ else{const r=D.replays.find(r=>r.id===pick);$('under').innerHTML=`<div class="box"><h3>${r.name}, day by day</h3><p>${r.text}</p><dl><div><dt>Worst point</dt><dd class="red">${pc(r.worst)}<small>${day(r.worst_date)}</small></dd></div><div><dt>Worst single day</dt><dd class="red">${pc(r.day)}<small>${day(r.day_date)}</small></dd></div><div><dt>That day against VaR</dt><dd>${r.times.toFixed(1)} times<small>a 1-in-100 bad day today</small></dd></div></dl><svg class="big" id="bigc" role="img" aria-label="This portfolio ${pc(r.total)}, world stocks ${pc(r.market_total)}"></svg><p class="note" style="margin-top:6px">Solid line: this portfolio. Dashed line: world stocks.</p></div><div class="box"><h3>Who lost the most</h3><ul class="bars">${bars(r.holdings,N)}</ul>${r.holdings.some(h=>h.est)?'<p class="note">* No prices that far back, so it is estimated from its index.</p>':''}</div>`}};
+$('tiles').onclick=e=>{const b=e.target.closest('button');if(!b)return;pick=b.dataset.p;tiles();under();draw();document.querySelector(`[data-p="${pick}"]`).focus({preventScroll:true})};
+// what-if
+const P=D.plan,mix=(k,L,M)=>P.lump[k].map((v,i)=>v*L+P.month[k][i]*M),yrs=d=>(new Date(P.dates.at(-1))-new Date(d))/864e5/365;
+const yearly=(L,M,v)=>{const f=r=>L*(1+r)**yrs(P.dates[0])+P.pay.reduce((s,d)=>s+M*(1+r)**yrs(d),0)-v;let a=-.99,b=5;for(let i=0;i<80;i++){const m=(a+b)/2;f(m)>0?b=m:a=m}return(a+b)/2};
+const amounts=()=>['lump','month'].map(i=>Math.max(0,Number($(i).value.replace(/[^\d]/g,''))||0));
+const presets=[['Start small',1000,100],['Monthly only',0,500],['All at once',40500,0],['Both',10000,500]];
+$('plans').innerHTML=presets.map(p=>`<button type="button">${p[0]}</button>`).join('');
+document.querySelectorAll('#plans button').forEach((b,i)=>b.onclick=()=>{$('lump').value=presets[i][1];$('month').value=presets[i][2];plan()});
+const plan=()=>{const[L,M]=amounts(),own=mix('own',L,M),mk=mix('market',L,M),paid=mix('paid',L,M),a=own.at(-1),b=mk.at(-1),c=paid.at(-1);
+ document.querySelectorAll('#plans button').forEach((x,i)=>x.setAttribute('aria-pressed',presets[i][1]===L&&presets[i][2]===M));
+ if(!c){$('wk').innerHTML='<div><dt>Enter an amount</dt><dd>to see the result</dd></div>';$('wt').textContent='';$('plan').innerHTML='';$('wb').innerHTML='';return}
+ $('wk').innerHTML=`<div><dt>Paid in</dt><dd>${eur(c)}</dd></div><div><dt>Worth today</dt><dd>${eur(a)}</dd></div><div><dt>Profit</dt><dd class="${a<c?'red':'green'}">${eur(a-c,1)}</dd></div><div><dt>Return per year</dt><dd>${pc(yearly(L,M,a))}</dd></div><div><dt>Same plan in world stocks</dt><dd>${eur(b)}<small>${pc(yearly(L,M,b))} per year</small></dd></div>`;
+ $('wt').textContent=a>=b?`${eur(a-b)} more than the same plan in world stocks`:`${eur(b-a)} less than the same plan in world stocks`;
+ $('wb').innerHTML=bars(Object.keys(D.names).filter(t=>t in P.lump.by).map(t=>({t,c:P.lump.by[t]*L+P.month.by[t]*M})).sort((x,y)=>y.c-x.c),1);
+ const el=$('plan'),W=el.clientWidth,H=el.clientHeight;if(!W)return;const hi=Math.max(...own,...mk),R=W-118,x=i=>i/(own.length-1)*R,y=v=>10+(1-v/hi)*(H-36);
+ let ys=[y(a),y(b),y(c)],o=[0,1,2].sort((i,j)=>ys[i]-ys[j]);for(let k=1;k<3;k++)ys[o[k]]=Math.max(ys[o[k]],ys[o[k-1]]+18);
+ let s='';P.dates.forEach((d,i)=>{if(i&&d.slice(0,4)!==P.dates[i-1].slice(0,4))s+=`<line class="b" x1="${x(i)}" x2="${x(i)}" y1="0" y2="${H-22}"/><text x="${x(i)+4}" y="${H-5}">${d.slice(0,4)}</text>`});
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.innerHTML=s+`<path class="p" d="${path(paid,x,y)}"/><path class="m" d="${path(mk,x,y)}"/><path class="o" d="${path(own,x,y)}"/><text class="to" x="${R+8}" y="${ys[0]+5}">This portfolio</text><text x="${R+8}" y="${ys[1]+5}">World stocks</text><text class="tp" x="${R+8}" y="${ys[2]+5}">Paid in</text>`};
+$('f').onsubmit=e=>e.preventDefault();$('lump').oninput=$('month').oninput=()=>plan();
+const draw=()=>{D.replays.forEach(r=>chart(r,$('t-'+r.id)));if($('bigc'))chart(D.replays.find(r=>r.id===pick),$('bigc'),1);plan()};
+tiles();under();show();addEventListener('hashchange',show);
+let wide=0;const ro=new ResizeObserver(()=>{if(innerWidth!==wide){wide=innerWidth;draw()}});ro.observe(document.body);
+}</script></body></html>

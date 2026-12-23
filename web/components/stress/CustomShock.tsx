@@ -2,19 +2,23 @@
 
 import { useMemo, type ReactNode } from "react";
 import { base, CHART, EChart, valueAxis } from "@/components/charts/EChart";
-import { IssueList, Kpi, KpiStrip, Load, PanelSkeleton, SectionTitle, TickerLink, Tooltip, useDefinition, useHighlightClass } from "@/components/ui";
+import { Figure, Figures, Heading, HoldingBars } from "@/components/figures";
+import { IssueList, Load, PanelSkeleton, SectionTitle, TickerLink, Tooltip, useDefinition, useHighlightClass } from "@/components/ui";
 import { eur, eurCompact, num, pct, tone } from "@/lib/format";
 import type { Term } from "@/lib/glossary";
 import { FACTORS, modelCheck, shockOutcome, type HoldingShock, type ModelCheck, type ShockOutcome } from "@/lib/quant/stress";
 import { crisisPresets, formOf, parseShock, PRESETS, SHOCK_FIELDS, type ShockForm } from "@/lib/shock";
 import { usePortfolio, useSensitivities, useStress } from "@/lib/store";
 import type { CrisisMove, Factor, Sensitivity } from "@/lib/types";
-import { LeftOutNote, useVar99, WIDE_ONLY, type StressProps } from "./shared";
+import { Basis, LeftOutNote, useVar99, WIDE_ONLY, type StressProps } from "./shared";
 
 /** Short names for tiles, columns and the chart, so that they fit on a phone. */
 const MARKETS: Record<Factor, string> = { us: "US", europe: "Europe", rates: "Rates", dollar: "Dollar" };
 
-/** Columns that need more than a quarter of a small screen. */
+/** The same markets inside a sentence. */
+const SOURCES: Record<Factor, string> = { us: "US shares", europe: "European shares", rates: "interest rates", dollar: "the dollar" };
+
+/** Columns that a phone has no room for. */
 const EXTRA_WIDE_ONLY = "hidden @min-[640px]/panel:table-cell";
 /** Largest movers in the chart; the table lists every holding. */
 const CHART_HOLDINGS = 12;
@@ -30,26 +34,26 @@ function Defined({ term, children }: { term: Term; children: ReactNode }) {
 function ShockControls({ form, onForm, crises, problem }: { form: ShockForm; onForm: (f: ShockForm) => void; crises: readonly CrisisMove[]; problem: string | null }) {
   const current = JSON.stringify(form);
   return (
-    <div role="group" aria-label="Shock" className="flex shrink-0 flex-col gap-2 border-b border-line p-2">
-      <div className="grid grid-cols-2 gap-2 @min-[480px]/panel:grid-cols-4">
+    <div role="group" aria-label="Shock" className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3 @min-[640px]/panel:grid-cols-4">
         {FACTORS.map((f) => {
           const { label, unit, min, max, hint } = SHOCK_FIELDS[f];
           return (
             <label key={f} className="flex min-w-0 flex-col gap-1" title={`${hint}. From ${min} to ${max} ${unit}.`}>
-              <span className="truncate text-2xs text-muted">
+              <span className="truncate text-xs text-muted">
                 {label} ({unit})
               </span>
               <input
                 aria-label={label}
                 value={form[f]}
                 onChange={(e) => onForm({ ...form, [f]: e.target.value })}
-                className="num w-full border border-line bg-bg px-1.5 py-0.5 text-right text-fg outline-none focus:border-amber"
+                className="num h-10 w-full border border-line-strong bg-bg px-2 text-right text-base text-fg outline-none focus:border-amber"
               />
             </label>
           );
         })}
       </div>
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-2">
         {[...PRESETS, ...crisisPresets(crises)].map((p) => {
           const filled = formOf(p.shock);
           const on = JSON.stringify(filled) === current;
@@ -60,7 +64,7 @@ function ShockControls({ form, onForm, crises, problem }: { form: ShockForm; onF
               title={p.title}
               aria-pressed={on}
               onClick={() => onForm(filled)}
-              className={`border border-line-strong px-1.5 text-2xs ${on ? "bg-raised text-amber" : "text-muted hover:text-fg"}`}
+              className={`min-h-9 border px-3 text-xs ${on ? "border-amber text-amber" : "border-line-strong text-fg hover:border-muted"}`}
             >
               {p.label}
             </button>
@@ -68,7 +72,7 @@ function ShockControls({ form, onForm, crises, problem }: { form: ShockForm; onF
         })}
       </div>
       {problem && (
-        <p role="alert" className="text-down">
+        <p role="alert" className="text-sm text-down">
           {problem}
         </p>
       )}
@@ -108,7 +112,7 @@ function ShockChart({ outcome, notional }: { outcome: ShockOutcome; notional: nu
     [holdings, notional],
   );
   return (
-    <div className="shrink-0" style={{ height: 52 + 18 * holdings.length }}>
+    <div style={{ height: 52 + 18 * holdings.length }}>
       <EChart option={option} />
     </div>
   );
@@ -141,7 +145,7 @@ function HoldingRow({ h, notional }: { h: HoldingShock; notional: number }) {
 function HoldingsTable({ outcome, notional }: { outcome: ShockOutcome; notional: number }) {
   const rows = [...outcome.holdings].sort((a, b) => a.contribution - b.contribution);
   return (
-    <div className="shrink-0 overflow-x-auto">
+    <div className="overflow-x-auto">
       <table className="dtable" aria-label="Result per holding">
         <thead>
           <tr>
@@ -178,7 +182,7 @@ function HoldingsTable({ outcome, notional }: { outcome: ShockOutcome; notional:
 
 function CheckTable({ checks }: { checks: ModelCheck[] }) {
   return (
-    <div className="shrink-0 overflow-x-auto">
+    <div className="overflow-x-auto">
       <table className="dtable" aria-label="Model check">
         <thead>
           <tr>
@@ -213,7 +217,7 @@ interface CustomShockProps extends StressProps {
 }
 
 /** A sudden market move of the user's own: what it would do to the portfolio or one security. */
-export function CustomShock({ ticker, weights, weightsName, form, onForm }: CustomShockProps) {
+export function CustomShock({ ticker, weights, weightsName, nameOf, form, onForm }: CustomShockProps) {
   const { settings } = usePortfolio();
   const links = useSensitivities(ticker);
   const replays = useStress(ticker);
@@ -225,47 +229,70 @@ export function CustomShock({ ticker, weights, weightsName, form, onForm }: Cust
       {(data) => {
         const outcome = shock && shockOutcome(data.holdings, shock, weights);
         const var99 = outcome && varOf(Object.fromEntries(outcome.holdings.map((h) => [h.link.ticker, h.weight])));
-        const estimated = outcome?.holdings.filter((h) => h.link.kind === "estimated").length ?? 0;
+        const loss = outcome && outcome.total_return < 0;
+        const rows = [...(outcome?.holdings ?? [])]
+          .sort((a, b) => a.contribution - b.contribution)
+          .map((h) => ({ ticker: h.link.ticker, name: nameOf(h.link.ticker), amount: h.contribution * notional, estimated: h.link.kind === "estimated" }));
         return (
           <>
-            <ShockControls form={form} onForm={onForm} crises={data.crises} problem={problem} />
+            {outcome && <LeftOutNote share={outcome.left_out_share} />}
+            <div className="grid shrink-0 grow grid-cols-1 gap-px lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+              <section aria-label="Your own crash" className="flex flex-col gap-4 bg-panel p-3">
+                <Heading means="What would happen if these markets moved at once?">Your own crash</Heading>
+                <ShockControls form={form} onForm={onForm} crises={data.crises} problem={problem} />
+                {outcome && (
+                  <>
+                    <Figures label="Where the result comes from">
+                      {FACTORS.map((f) => (
+                        <Figure key={f} label={`From ${SOURCES[f]}`} value={eur(outcome.by_factor[f] * notional)} sub={pct(outcome.by_factor[f], 1, true)} tone={tone(Math.round(outcome.by_factor[f] * notional))} />
+                      ))}
+                      <Figure label="In total" value={eur(outcome.total_return * notional)} sub={pct(outcome.total_return, 1, true)} tone={tone(outcome.total_return)} />
+                      <Figure label="Loss / VaR" value={var99 && loss ? `${num(-outcome.total_return / var99, 1)}×` : "—"} sub={`VaR 99% ${pct(var99)}`} term="shockVsVar" />
+                    </Figures>
+                    <div>
+                      <h3 className="text-xs font-medium">Each holding, split by market</h3>
+                      <ShockChart outcome={outcome} notional={notional} />
+                    </div>
+                    <Basis term="shockBasis">{`sudden move · ${weightsName} · links from ${data.start} to ${data.end} · ${eurCompact(notional)} notional`}</Basis>
+                  </>
+                )}
+                {shock && !outcome && <p className="text-sm">Nothing here can be shocked: no holding has enough prices to measure its links.</p>}
+              </section>
+              <section className="@container/panel flex flex-col gap-5 bg-panel p-3">
+                {outcome && (
+                  <div>
+                    <Heading>{loss ? "Who loses the most" : "Result by holding"}</Heading>
+                    <HoldingBars label="Result by holding" rows={rows} />
+                    {outcome.estimated_share > 0 && (
+                      <p className="mt-2 text-xs text-dim">
+                        * Too few prices, so it reacts like its home share index. That is {pct(outcome.estimated_share, 0)} of what is tested here.
+                      </p>
+                    )}
+                  </div>
+                )}
+                <div>
+                  <h2 className="text-sm font-semibold"><Defined term="modelCheck">Would it have got past crises right?</Defined></h2>
+                  {replays.status === "ready" ? (
+                    <CheckTable checks={modelCheck(data, replays.data, weights)} />
+                  ) : replays.status === "error" ? (
+                    <p className="mt-2 text-muted">{replays.error}</p>
+                  ) : (
+                    <div className="h-24"><PanelSkeleton /></div>
+                  )}
+                </div>
+              </section>
+            </div>
             {outcome && (
-              <>
-                <KpiStrip basis={`sudden move · ${weightsName} · links from ${data.start} to ${data.end} · ${eurCompact(notional)} notional`} basisTerm="shockBasis">
-                  <Kpi label="Return" value={pct(outcome.total_return, 1, true)} className={tone(outcome.total_return)} sub="all markets" />
-                  <Kpi label="P&L" value={eur(outcome.total_return * notional)} className={tone(outcome.total_return)} sub={`on ${eurCompact(notional)}`} />
-                  {FACTORS.map((f) => (
-                    <Kpi
-                      key={f}
-                      label={`${MARKETS[f]} effect`}
-                      value={pct(outcome.by_factor[f], 1, true)}
-                      className={tone(outcome.by_factor[f])}
-                      sub={eurCompact(outcome.by_factor[f] * notional)}
-                    />
-                  ))}
-                  <Kpi label="Loss / VaR" value={var99 && outcome.total_return < 0 ? `${num(-outcome.total_return / var99, 1)}×` : "—"} sub={`VaR ${pct(var99)}`} term="shockVsVar" />
-                  <Kpi label="Estimated" value={pct(outcome.estimated_share, 0)} sub={`${estimated} of ${outcome.holdings.length} holdings`} term="borrowedShare" />
-                </KpiStrip>
-                <LeftOutNote share={outcome.left_out_share} />
-                <SectionTitle right={outcome.holdings.length > CHART_HOLDINGS ? `the ${CHART_HOLDINGS} largest moves` : undefined}>P&L per holding, split by market, in EUR</SectionTitle>
-                <ShockChart outcome={outcome} notional={notional} />
+              <section className="mt-px shrink-0 bg-panel">
+                <SectionTitle>Every holding</SectionTitle>
                 <HoldingsTable outcome={outcome} notional={notional} />
-              </>
-            )}
-            {shock && !outcome && <div className="p-3 text-fg">Nothing here can be shocked: no holding has enough prices to measure its links.</div>}
-            <SectionTitle right={<Defined term="modelCheck">How to read this</Defined>}>Model check: past crises</SectionTitle>
-            {replays.status === "ready" ? (
-              <CheckTable checks={modelCheck(data, replays.data, weights)} />
-            ) : replays.status === "error" ? (
-              <div className="px-2 py-1 text-muted">{replays.error}</div>
-            ) : (
-              <div className="h-24 shrink-0"><PanelSkeleton /></div>
+              </section>
             )}
             {data.issues.length > 0 && (
-              <div className="shrink-0">
+              <section className="mt-px shrink-0 bg-panel">
                 <SectionTitle>Data notes</SectionTitle>
                 <IssueList issues={data.issues} />
-              </div>
+              </section>
             )}
           </>
         );

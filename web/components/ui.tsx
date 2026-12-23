@@ -129,7 +129,7 @@ export function useDefinition(term: Term | undefined, riskFree?: GlossaryContext
 const PLACEHOLDER = /^[—–-]?$/;
 
 /** Returns the flash class after `value` changes from one figure to another. */
-function useFlashOnChange(value: string): string {
+export function useFlashOnChange(value: string): string {
   const previous = useRef(value);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -364,7 +364,7 @@ export function LookbackToggle() {
 // Linking
 // ---------------------------------------------------------------------------------------
 
-/** A ticker that opens a view of it in the next panel and highlights it in every panel. */
+/** A ticker that opens a view of it (in the next panel, or on its page) and is highlighted everywhere. */
 export function TickerLink({ ticker, code = "DATA", className = "" }: { ticker: string; code?: string; className?: string }) {
   const { openInNext, highlight, setHighlight } = useWorkspace();
   return (
@@ -378,7 +378,7 @@ export function TickerLink({ ticker, code = "DATA", className = "" }: { ticker: 
       onMouseLeave={() => setHighlight(null)}
       onFocus={() => setHighlight(ticker)}
       onBlur={() => setHighlight(null)}
-      title={`${code} ${ticker} in the next panel`}
+      title={`Open ${code} ${ticker}`}
       className={`num text-fg decoration-amber underline-offset-2 hover:underline ${highlight === ticker ? "underline" : ""} ${className}`}
     >
       {ticker}

@@ -1,7 +1,7 @@
 // Workspace layout: four panels, each with a history of views (for BACK), the active panel and
 // the grid size. Pure functions, saved per browser under a versioned key.
 
-import { FUNCTION_MAP, type PanelCommand } from "./commands";
+import { FUNCTION_MAP, pageFor, type PanelCommand } from "./commands";
 
 export const LAYOUTS = [4, 2, 1] as const;
 export type LayoutSize = (typeof LAYOUTS)[number];
@@ -54,6 +54,15 @@ export const nextPanel = (s: LayoutState, visible: number): number => (visible <
 const validCommand = (c: unknown): c is PanelCommand =>
   typeof c === "object" && c !== null && typeof (c as PanelCommand).code === "string" && FUNCTION_MAP.has((c as PanelCommand).code);
 
+/** Drops views that have moved to a page of their own; a panel left empty shows its default. */
+const onlyPanelViews = (s: LayoutState): LayoutState => ({
+  ...s,
+  panels: s.panels.map((stack, i) => {
+    const views = stack.filter((c) => !pageFor(c));
+    return views.length > 0 ? views : DEFAULT_LAYOUT.panels[i];
+  }),
+});
+
 /** Parse a saved layout; anything malformed falls back to the default. */
 export function parseLayout(raw: string | null): LayoutState {
   if (!raw) return DEFAULT_LAYOUT;
@@ -67,7 +76,7 @@ export function parseLayout(raw: string | null): LayoutState {
       Number.isInteger(p.active) &&
       (p.active as number) >= 0 &&
       (p.active as number) < PANEL_COUNT;
-    return ok ? (p as LayoutState) : DEFAULT_LAYOUT;
+    return ok ? onlyPanelViews(p as LayoutState) : DEFAULT_LAYOUT;
   } catch {
     return DEFAULT_LAYOUT;
   }

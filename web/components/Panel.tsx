@@ -7,25 +7,10 @@ import { DataView } from "@/components/functions/DataView";
 import { DrawdownView } from "@/components/functions/DrawdownView";
 import { HelpView } from "@/components/functions/HelpView";
 import { PairView } from "@/components/functions/PairView";
-import Link from "next/link";
 import { RiskView } from "@/components/functions/RiskView";
 import { RollingView } from "@/components/functions/RollingView";
-import { StressView } from "@/components/functions/StressView";
 import { VarView } from "@/components/functions/VarView";
-import { FUNCTION_MAP, pageFor, type PanelCommand } from "@/lib/commands";
-
-/** A function that now lives on a page of its own (a panel restored from an older layout). */
-function OnItsOwnPage({ code }: { code: string }) {
-  const fn = FUNCTION_MAP.get(code);
-  return (
-    <div className="p-3 text-muted">
-      {fn?.title} is on the Portfolio page.{" "}
-      <Link href={pageFor({ code }) ?? "/portfolio"} className="text-fg underline decoration-amber underline-offset-2">
-        Open it
-      </Link>
-    </div>
-  );
-}
+import { FUNCTION_MAP, type PanelCommand } from "@/lib/commands";
 
 /** Drag data type for reordering panels. */
 const DRAG_TYPE = "application/x-mo-panel";
@@ -44,13 +29,8 @@ function render({ code, ticker, ticker2 }: PanelCommand): ReactNode {
       return <CorrelationView />;
     case "DATA":
       return <DataView ticker={ticker} />;
-    case "STRS":
-      return <StressView key={ticker} ticker={ticker} />;
     case "PAIR":
       return <PairView ticker={ticker} ticker2={ticker2} />;
-    case "PF":
-    case "PORT":
-      return <OnItsOwnPage code={code} />;
     case "ABOUT":
       return <AboutView />;
     default:

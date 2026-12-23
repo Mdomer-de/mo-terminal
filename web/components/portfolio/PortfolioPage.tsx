@@ -1,61 +1,36 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PageSwitch, SiteFooter } from "@/components/Chrome";
 import { CHART, EChart, base, timeAxis, valueAxis } from "@/components/charts/EChart";
-import { StatusBar } from "@/components/StatusBar";
-import { ErrorBox, Kpi, KpiStrip, PanelSkeleton, SectionTitle } from "@/components/ui";
+import { PageFrame } from "@/components/PageFrame";
+import { Kpi, KpiStrip, Load, SectionTitle } from "@/components/ui";
 import { eur, eurCompact, pct, tone } from "@/lib/format";
 import { todayNote } from "@/lib/moves";
 import { axisEur, info } from "@/lib/portfolio";
 import { annualise, daysBetween } from "@/lib/quant/positions";
-import { useHolidays, usePortfolio, usePositions, useRiskReport, type PortfolioState } from "@/lib/store";
+import { usePositions, type PortfolioState } from "@/lib/store";
 import { Allocation, type AllocationFilter } from "./Allocation";
 import { HoldingsEditor } from "./HoldingsEditor";
 import { HoldingsTable } from "./HoldingsTable";
-import { WhatIfPanel } from "./WhatIfPanel";
 
-/** The Portfolio page (PORT): what a buy-and-hold investor owns today, and what-if plans. */
+/** The Portfolio page (PORT): what a buy-and-hold investor owns today and how it has done. */
 export function PortfolioPage() {
   const state = usePositions();
-  const report = useRiskReport();
-  const holidays = useHolidays();
-  const { settings } = usePortfolio();
-
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex h-8 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-b border-line bg-bg px-3">
-        <span className="num shrink-0 font-semibold tracking-wider text-fg">M-O</span>
-        <PageSwitch />
-        <span className="hidden text-dim lg:inline">Positions, P&amp;L and what-if plans</span>
-        {settings && (
-          <span className="num hidden text-dim xl:inline">
-            {settings.holdings.length} holdings · vs {settings.benchmark} · {eurCompact(settings.investedEur)} invested
-          </span>
-        )}
-        <a href="#holdings" className="num ml-auto text-2xs text-muted hover:text-fg" title="Edit holdings (PF)">
-          EDIT HOLDINGS
+    <PageFrame
+      title="Portfolio"
+      means="What you own and how it is doing."
+      aside={
+        <a href="#holdings" className="text-sm text-fg underline decoration-amber underline-offset-4" title="Edit holdings (PF)">
+          Edit holdings
         </a>
-      </header>
-      <main className="min-h-0 flex-1 overflow-auto bg-line">
-        {state.status === "loading" ? (
-          <div className="h-96 bg-panel">
-            <PanelSkeleton />
-          </div>
-        ) : state.status === "error" ? (
-          <div className="bg-panel">
-            <ErrorBox message={state.error} retry={state.retry} />
-          </div>
-        ) : (
-          <Body state={state.data} />
-        )}
-        <div id="holdings" className="mt-px scroll-mt-2 bg-panel">
-          <HoldingsEditor />
-        </div>
-      </main>
-      <StatusBar report={report.status === "ready" ? report.data : null} holidays={holidays} />
-      <SiteFooter />
-    </div>
+      }
+    >
+      <Load resource={state}>{(data) => <Body state={data} />}</Load>
+      <div id="holdings" className="mt-px scroll-mt-2 bg-panel">
+        <HoldingsEditor />
+      </div>
+    </PageFrame>
   );
 }
 
@@ -139,8 +114,6 @@ function Body({ state }: { state: PortfolioState }) {
         <Allocation positions={p.positions} securities={securities} total={p.value_eur} filter={filter} onFilter={setFilter} />
       </div>
       <HoldingsTable data={p} securities={securities} moves={dataset.last_moves} filter={filter} onClearFilter={() => setFilter(null)} />
-      {/* Keyed by the latest close: the default dates follow when live data replaces the snapshot. */}
-      <WhatIfPanel key={p.as_of} firstDate={p.inception} latest={p.as_of} />
     </div>
   );
 }

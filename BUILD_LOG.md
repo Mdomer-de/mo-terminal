@@ -895,3 +895,39 @@ itself, without a second reviewer.
 **Released** on 23 December 2026 after Mo's OK ("Release v0.3.2"), tag `v0.3.2`. All automatic checks were green, and
 the website and the engine both report 0.3.2. Every page was opened on the live site, on a desktop and the main
 ones on a phone: today's prices, no errors.
+
+## 2026-12-23 — v0.3.3: What-if and Stress test get their own pages
+**Mo asked for:** the what-if simulator out of the Portfolio page and the stress test out of the dashboard,
+each as its own page in the first line. "Show a mockup first", then "Build it".
+
+**Decisions by Mo**
+- Top row: Home, Dashboard, Portfolio, What-if, Stress test.
+- Portfolio shows only the portfolio. The dashboard keeps five tabs.
+- Approved the clickable mockup, with "Your own crash" as the fourth box beside the three crises.
+
+**What was built**
+- What-if: the result follows while you type. Large figures, one chart with the money paid in, and the profit of
+  every holding by name.
+- Stress test: four boxes, and below them the chosen crash day by day with who lost the most. It tests the
+  whole portfolio or one holding.
+- Typed codes, old links and saved layouts lead to the new pages. New code: `WHIF`.
+
+**My own choices (flag if you disagree)**
+- **What-if now calculates in the browser** for the last five years, so there is no waiting. Older start dates
+  still use the engine. Tests hold both to the same result.
+- **The `F6` and `F7` shortcuts are gone**, because those tabs left the dashboard.
+- **The less-used buttons** (holdings, help, search, layout) moved into the tab row to make room at the top.
+- **The minus sign stands before the euro sign** everywhere.
+
+**Trade-off:** the stress test can no longer sit next to another panel.
+
+**Problems found and solved**
+- Data warnings pushed the What-if chart off the screen. They now stand below the result.
+- "10.000", the German way to write ten thousand, would have counted as ten euros. Both ways work now.
+- An address with a made-up ticker showed an error. It now shows the whole portfolio.
+
+**Checks:** 106 browser tests, 195 unit tests, engine tests at 98% coverage. In the full run 105 browser tests
+passed; a speed test missed its 100 ms limit (106 ms) while five browsers shared the computer, and passed
+three times on its own (at most 41 ms). Looked at on a laptop, a tablet and a phone. No independent reviewer.
+
+**Status:** waiting for Mo's OK to release.

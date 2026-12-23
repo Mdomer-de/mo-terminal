@@ -12,6 +12,8 @@ engine, this module writes ``tests/fixtures/crosscheck.json`` with:
   from ``engine.scenarios.outcome`` at target and at drifted weights. Must match to 1e-6.
 - ``shocks``: the demo portfolio's sensitivities as the API serves them, and the results of a
   few custom shocks from ``engine.scenarios.shock_portfolio``. Must match to 1e-6.
+- ``whatif``: savings plans on that dataset from ``engine.portfolio.simulate``: a lump sum with
+  a monthly plan, each alone, and a shorter period. Must match to 1e-6.
 - ``risk_free``: average €STR per lookback, and the Sharpe and Sortino ratios that use it.
 - ``primitives``: reference values from numpy/scipy for the statistical building blocks
   (normal quantile and CDF, chi-square tail, binomial CDF, quantiles, moments, histogram).
@@ -36,7 +38,8 @@ from api import schemas
 from api.service import dataset_out, stress_replays_out, stress_sensitivities_out
 from engine.data.dataset import LOOKBACK_YEARS
 from engine.data.rates import SavedRates
-from engine.portfolio import build_positions
+from engine.portfolio import build_positions, simulate
+from engine.portfolio.whatif import Outcome
 from engine.risk import RiskSettings, build_risk_report
 from engine.scenarios import (
     Sensitivity,
@@ -164,6 +167,53 @@ def _sensitivity(s: schemas.SensitivityOut) -> Sensitivity:
     return Sensitivity(**s.model_dump())
 
 
+PLANS = [
+    # start, end, lump sum, monthly amount
+    ("2021-12-01", "2026-11-30", 10_000.0, 500.0),
+    ("2021-12-01", "2026-11-30", 40_500.0, 0.0),
+    ("2021-12-01", "2026-11-30", 0.0, 250.0),
+    ("2023-03-18", "2025-06-22", 5_000.0, 100.0),  # both dates fall on a weekend
+]
+
+
+def _path(o: Outcome) -> dict[str, Any]:
+    fields = {k: v for k, v in asdict(o).items() if k != "history"}
+    return {**fields, "history_sum": float(o.history.sum())}
+
+
+def whatif(dataset: dict[str, Any]) -> list[dict[str, Any]]:
+    """Savings plans on the prices as the browser sees them."""
+    prices = pd.DataFrame(dataset["prices"], index=pd.DatetimeIndex(dataset["dates"]))
+    out = []
+    for start, end, lump_sum, monthly in PLANS:
+        span = prices.loc[start:end]
+        r = simulate(
+            span[dataset["tickers"]],
+            span[dataset["benchmark"]],
+            pd.Series(dataset["weights"]),
+            lump_sum,
+            monthly,
+        )
+        out.append(
+            {
+                "plan": {
+                    "start": start,
+                    "end": end,
+                    "lump_sum_eur": lump_sum,
+                    "monthly_eur": monthly,
+                },
+                "start": r.start.isoformat(),
+                "end": r.end.isoformat(),
+                "instalments": r.instalments,
+                "contributed_eur": r.contributed_eur,
+                "portfolio": _path(r.portfolio),
+                "benchmark_outcome": _path(r.benchmark),
+                "contributions": [asdict(c) for c in r.contributions],
+            }
+        )
+    return out
+
+
 def risk_free() -> dict[str, Any]:
     out: dict[str, Any] = {}
     for years in LOOKBACK_YEARS:
@@ -187,6 +237,7 @@ def crosscheck_payload() -> dict[str, Any]:
             {p["ticker"]: p["target_weight"] for p in rows},
             {p["ticker"]: p["weight"] for p in rows},
         ),
+        "whatif": whatif(dataset),
         "risk_free": risk_free(),
         "primitives": primitives(),
     }

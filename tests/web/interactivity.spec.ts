@@ -20,9 +20,8 @@ test("function tabs and F-keys switch the active panel, keeping its ticker", asy
   await expect(header(page, 1)).toContainText("SAP.DE");
   await page.keyboard.press("F3");
   await expect(header(page, 1)).toContainText("DD");
-  await page.keyboard.press("F6");
-  await expect(page.getByTestId("panel-1")).toContainText("Crisis replays");
-  await expect(page.getByTestId("panel-1")).toContainText("SAP.DE");
+  // Portfolio, What-if and Stress test are in the top row, not among the dashboard's tabs.
+  await expect(page.getByRole("navigation", { name: "Functions" }).getByRole("button")).toHaveText([/RISK/, /VAR/, /DD/, /ROLL/, /CORR/]);
 });
 
 test("command palette runs a function for a ticker and changes settings", async ({ page }) => {

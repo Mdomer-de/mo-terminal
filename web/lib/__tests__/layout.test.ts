@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCommand } from "../commands";
+import { pageFor, parseCommand, TABS, terminalLink } from "../commands";
 import { back, current, DEFAULT_LAYOUT, move, nextPanel, parseLayout, show } from "../layout";
 
 describe("panel history", () => {
@@ -37,6 +37,40 @@ describe("saved layout", () => {
     expect(parseLayout("{not json")).toBe(DEFAULT_LAYOUT);
     expect(parseLayout(JSON.stringify({ ...s, size: 3 }))).toBe(DEFAULT_LAYOUT);
     expect(parseLayout(JSON.stringify({ ...s, panels: [[{ code: "NOPE" }], [], [], []] }))).toBe(DEFAULT_LAYOUT);
+  });
+});
+
+describe("functions with a page of their own", () => {
+  it("What-if, Stress test and Portfolio open pages, with the ticker where there is one", () => {
+    expect(pageFor({ code: "WHIF" })).toBe("/what-if");
+    expect(pageFor({ code: "STRS" })).toBe("/stress-test");
+    expect(pageFor({ code: "STRS", ticker: "SAP.DE" })).toBe("/stress-test?ticker=SAP.DE");
+    expect(pageFor({ code: "STRS", ticker: "^GDAXI" })).toBe("/stress-test?ticker=%5EGDAXI");
+    expect(pageFor({ code: "PF" })).toBe("/portfolio#holdings");
+    expect(pageFor({ code: "VAR", ticker: "SAP.DE" })).toBeUndefined();
+  });
+
+  it("links from the website go straight to the page", () => {
+    expect(terminalLink({ code: "STRS" })).toBe("/stress-test");
+    expect(terminalLink({ code: "VAR", ticker: "SAP.DE" })).toBe("/terminal/panels?go=VAR%20SAP.DE");
+  });
+
+  it("the dashboard's tabs are its own panels only", () => {
+    expect(TABS).toEqual(["RISK", "VAR", "DD", "ROLL", "CORR"]);
+    expect(TABS.every((code) => !pageFor({ code }))).toBe(true);
+  });
+
+  it("a layout saved with the stress test in a panel shows the view before it, or the default", () => {
+    const saved = {
+      active: 2,
+      size: 2,
+      panels: [[{ code: "DD" }, { code: "STRS", ticker: "SAP.DE" }], [{ code: "STRS" }], [{ code: "PORT" }, { code: "DATA" }], [{ code: "CORR" }]],
+    };
+    expect(parseLayout(JSON.stringify(saved))).toEqual({
+      active: 2,
+      size: 2,
+      panels: [[{ code: "DD" }], [{ code: "VAR" }], [{ code: "DATA" }], [{ code: "CORR" }]],
+    });
   });
 });
 

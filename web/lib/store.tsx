@@ -14,6 +14,7 @@ import { api, ApiError } from "./api";
 import { anyMarketOpen } from "./marketClock";
 import { buildPositions, type PortfolioPositions } from "./quant/positions";
 import { buildRiskReport } from "./quant/report";
+import { covers, simulate, type Plan } from "./quant/whatif";
 import { isDemoPortfolio, isStale, loadSnapshot } from "./snapshot";
 import { DEFAULTS, restoreSettings, type PortfolioSettings } from "./settings";
 import type {
@@ -369,7 +370,7 @@ export function useSecurity(ticker: string): Resource<Security> {
 }
 
 // ---------------------------------------------------------------------------------------
-// Portfolio page: buy-and-hold positions (browser) and the what-if simulator (engine)
+// Portfolio page: buy-and-hold positions
 // ---------------------------------------------------------------------------------------
 
 export interface PortfolioState {
@@ -463,9 +464,37 @@ export function useSensitivities(ticker?: string): Resource<StressSensitivities>
   return useMemo<Resource<StressSensitivities>>(() => (saved ? { status: "ready", data: saved } : live), [saved, live]);
 }
 
-/** What-if simulation on the engine (up to ten years of data); null until the plan is run. */
-export function useWhatIf(body: WhatIfRequest | null): Resource<WhatIf> | null {
-  const key = body ? `whatif:${JSON.stringify(body)}` : null;
-  const resource = useResource(key, () => api.whatIf(body as WhatIfRequest));
-  return body ? resource : null;
+/** Wait for a pause in typing before asking the engine. */
+const TYPING_PAUSE_MS = 700;
+
+function useAfterPause<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(id);
+  }, [value, ms]);
+  return settled;
+}
+
+/** A savings plan's result; null without a plan. Computed in the browser while its dates lie
+ *  within the loaded five years, so it follows every keystroke. Older plans run on the engine,
+ *  which has up to ten years of prices. */
+export function useWhatIf(plan: Plan | null): Resource<WhatIf> | null {
+  const { settings } = usePortfolio();
+  const dataset = useSource().dataset;
+  const local = useMemo<Resource<WhatIf> | null>(() => {
+    if (!plan || dataset.status !== "ready") return dataset.status === "ready" ? null : dataset;
+    if (!covers(dataset.data, plan.start, plan.end)) return null;
+    try {
+      return { status: "ready", data: simulate(dataset.data, plan) };
+    } catch (e) {
+      return { status: "error", error: e instanceof Error ? e.message : "Could not run this plan", retry: () => {} };
+    }
+  }, [plan, dataset]);
+
+  const body = plan && !local && settings ? JSON.stringify({ holdings: settings.holdings, benchmark: settings.benchmark, ...plan } satisfies WhatIfRequest) : null;
+  const settled = useAfterPause(body, TYPING_PAUSE_MS);
+  const asked = body === settled ? body : null;
+  const remote = useResource(asked ? `whatif:${asked}` : null, () => api.whatIf(JSON.parse(asked as string) as WhatIfRequest));
+  return plan ? local ?? remote : null;
 }

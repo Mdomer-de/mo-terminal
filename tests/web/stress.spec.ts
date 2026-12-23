@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
-// v0.3.0: STRS replays past crises. The demo portfolio comes from the snapshot, other
+// v0.3.3: the stress test has a page of its own (STRS opens it).
+// v0.3.0: it replays past crises. The demo portfolio comes from the snapshot, other
 // portfolios and tickers from the engine; weights are applied in the browser.
 // v0.3.1: a custom shock of shares, rates and the dollar, computed while typing.
 
@@ -19,23 +20,17 @@ const shown = (i: number) => percent(outcomes[i].total_return);
 const REPLAYS = "**/api/stress/replays";
 const LINKS = "**/api/stress/sensitivities";
 
-async function open(page: Page, snapshot = nightly) {
+async function open(page: Page, address = "/stress-test", snapshot = nightly) {
   await page.clock.setFixedTime(NIGHT);
   await page.route("**/data/snapshot*.json", (route) => route.fulfill({ status: 200, contentType: "application/json", body: snapshot }));
-  await page.goto("/terminal/panels");
+  await page.goto(address);
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
-  await expect(page.getByTestId("panel-1")).toContainText("VaR", { timeout: 45_000 });
+  await expect(panel(page).getByRole("group", { name: "Crash" })).toBeVisible({ timeout: 45_000 });
 }
 
-async function run(page: Page, command: string) {
-  const bar = page.getByRole("combobox", { name: "Command" });
-  await bar.fill(command);
-  await bar.press("Enter");
-}
-
-const panel = (page: Page) => page.getByTestId("panel-1");
-const tile = (page: Page, name: RegExp) => panel(page).getByRole("group", { name: "Crisis" }).getByRole("button", { name });
+const panel = (page: Page) => page.getByRole("main");
+const tile = (page: Page, name: RegExp) => panel(page).getByRole("group", { name: "Crash" }).getByRole("button", { name });
 const rows = (page: Page) => panel(page).getByRole("table", { name: "Result per holding" }).locator("tbody tr");
 
 test("the demo portfolio replays three crises without the engine", async ({ page }, testInfo) => {
@@ -46,7 +41,6 @@ test("the demo portfolio replays three crises without the engine", async ({ page
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
-  await run(page, "STRS");
   await expect(tile(page, /2008/)).toContainText("-44.3%");
   await expect(tile(page, /COVID/)).toContainText("-31.4%");
   await expect(tile(page, /2022/)).toContainText("-19.3%");
@@ -56,15 +50,12 @@ test("the demo portfolio replays three crises without the engine", async ({ page
   await tile(page, /COVID/).click();
   await expect(panel(page)).toContainText("2020-03-18"); // the portfolio's own worst point
   await expect(rows(page).filter({ hasText: "ESTIMATED" })).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("stress-quarter.png") });
-  await page.keyboard.press("Alt+Enter");
   await page.screenshot({ path: testInfo.outputPath("stress-1600.png") });
   expect(calls).toBe(0);
 });
 
 test("the weights switch recomputes with today's drifted holdings", async ({ page }) => {
   await open(page);
-  await run(page, "STRS");
   const weights = panel(page).getByRole("radiogroup", { name: "Weights" });
   await expect(weights.getByRole("radio", { name: "TARGET" })).toHaveAttribute("aria-checked", "true");
   await weights.getByRole("radio", { name: "TODAY'S HOLDINGS" }).click();
@@ -76,12 +67,13 @@ test("the weights switch recomputes with today's drifted holdings", async ({ pag
 
 test("a single holding, and one outside the demo portfolio from the engine", async ({ page }) => {
   await open(page);
-  await run(page, "STRS SAP.DE");
+  await panel(page).getByRole("combobox", { name: "What to test" }).selectOption({ label: "SAP" });
+  await expect(page).toHaveURL(/\/stress-test\?ticker=SAP\.DE$/);
   await expect(tile(page, /2008/)).toContainText("-34.9%");
   await expect(rows(page)).toHaveCount(1);
   await expect(panel(page).getByRole("radiogroup", { name: "Weights" })).toHaveCount(0);
   const answered = page.waitForResponse(REPLAYS);
-  await run(page, "STRS IWDA.AS");
+  await page.goto("/stress-test?ticker=IWDA.AS");
   expect((await answered).status()).toBe(200);
   await expect(rows(page).filter({ hasText: "ESTIMATED" })).toHaveCount(1);
 });
@@ -96,17 +88,16 @@ test("a holding that failed to download is left out and says so", async ({ page 
     }));
     return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ ...stress, replays }) });
   });
-  await open(page, JSON.stringify(older));
-  await run(page, "STRS");
+  await open(page, "/stress-test", JSON.stringify(older));
   await expect(rows(page)).toHaveCount(11);
-  await expect(panel(page).getByRole("status")).toContainText("is left out");
+  await expect(panel(page).getByRole("status").filter({ hasText: "is left out" })).toBeVisible();
   await expect(panel(page)).toContainText("download failed (Timeout)");
 });
 
 test("an unreachable engine gives a clear message and recovers by itself", async ({ page }) => {
   await open(page);
   await page.route(REPLAYS, (route) => route.abort());
-  await run(page, "STRS IWDA.AS");
+  await page.goto("/stress-test?ticker=IWDA.AS");
   await expect(panel(page)).toContainText("Risk engine unreachable");
   await page.unroute(REPLAYS);
   await expect(tile(page, /2008/)).toBeVisible({ timeout: 20_000 });
@@ -119,16 +110,16 @@ test("375px: the page fits a phone without sideways scrolling or console errors"
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
-  await run(page, "STRS");
   await expect(tile(page, /2008/)).toContainText("-44.3%");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  await rows(page).getByText("ESTIMATED").scrollIntoViewIfNeeded(); // scrolls down, never sideways
   await expect(rows(page).getByText("ESTIMATED")).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: testInfo.outputPath("stress-375.png") });
   expect(errors).toEqual([]);
 });
 
-const custom = (page: Page) => panel(page).getByRole("radio", { name: "CUSTOM" }).click();
+const custom = (page: Page) => panel(page).getByRole("button", { name: /Your own crash/ }).click();
 const field = (page: Page, name: string) => panel(page).getByRole("group", { name: "Shock" }).getByRole("textbox", { name });
 const preset = (page: Page, name: string) => panel(page).getByRole("button", { name, exact: true });
 const total = (page: Page) => panel(page).getByRole("table", { name: "Result per holding" }).locator("tfoot");
@@ -142,7 +133,6 @@ test("a custom shock is computed while typing, without the engine", async ({ pag
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
-  await run(page, "STRS");
   await custom(page);
   await expect(preset(page, "Share crash")).toHaveAttribute("aria-pressed", "true");
   await expect(total(page)).toContainText(percent(shocks[0].total_return));
@@ -162,24 +152,21 @@ test("a custom shock is computed while typing, without the engine", async ({ pag
   await preset(page, "Dollar slump").click();
   await expect(panel(page).getByRole("alert")).toHaveCount(0);
   await expect(total(page)).toContainText(percent(shocks[2].total_return));
-  await panel(page).getByRole("radio", { name: "REPLAYS" }).click();
+  await tile(page, /COVID/).click();
   await custom(page);
-  await expect(field(page, "Dollar")).toHaveValue("-15"); // the shock survives a look at the replays
+  await expect(field(page, "Dollar")).toHaveValue("-15"); // the crash survives a look at COVID
 
   await preset(page, "2008-sized").click();
   await expect(check(page)).toHaveCount(3);
   await expect(check(page).first()).toContainText(shown(0)); // what really happened
   await expect(check(page).first()).toContainText((await total(page).locator("td").nth(2).innerText()).trim()); // the model
-  await page.screenshot({ path: testInfo.outputPath("shock-quarter.png") });
-  await page.keyboard.press("Alt+Enter");
   await page.screenshot({ path: testInfo.outputPath("shock-1600.png") });
   expect(calls).toBe(0);
 });
 
 test("a custom shock for a ticker outside the demo portfolio uses the engine", async ({ page }) => {
-  await open(page);
-  await run(page, "STRS IWDA.AS");
   const answered = page.waitForResponse(LINKS);
+  await open(page, "/stress-test?ticker=IWDA.AS");
   await custom(page);
   expect((await answered).status()).toBe(200);
   await expect(rows(page)).toHaveCount(1);
@@ -194,8 +181,7 @@ test("a holding without links is left out of the shock and says so", async ({ pa
     const issues = [{ ticker: "SAP.DE", severity: "error", message: "download failed (Timeout); left out of the shock" }];
     return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ ...sensitivities, holdings, issues }) });
   });
-  await open(page, JSON.stringify(older));
-  await run(page, "STRS");
+  await open(page, "/stress-test", JSON.stringify(older));
   await custom(page);
   await expect(rows(page)).toHaveCount(11);
   await expect(panel(page).getByRole("status")).toContainText("12.0% of the portfolio");
@@ -209,7 +195,6 @@ test("375px: the custom shock fits a phone without sideways scrolling or console
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
-  await run(page, "STRS");
   await custom(page);
   await expect(total(page)).toContainText(percent(shocks[0].total_return));
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -219,4 +204,30 @@ test("375px: the custom shock fits a phone without sideways scrolling or console
   await expect(rows(page).first().getByText("MEASURED")).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: testInfo.outputPath("shock-375.png") });
   expect(errors).toEqual([]);
+});
+
+test("STRS, older links and saved panels lead to the page; a holding there tests just it", async ({ page }) => {
+  await open(page);
+  // The dashboard as an earlier version saved it, with the stress test in the first panel.
+  await page.evaluate(() =>
+    window.localStorage.setItem("mo-terminal.layout.v1", JSON.stringify({ active: 0, size: 4, panels: [[{ code: "STRS" }], [{ code: "VAR" }], [{ code: "ROLL" }], [{ code: "CORR" }]] })),
+  );
+  await page.goto("/terminal/panels");
+  await expect(page.getByTestId("panel-1").locator("header")).toContainText("RISK");
+  const bar = page.getByRole("combobox", { name: "Command" });
+  await bar.fill("STRS SAP.DE");
+  await bar.press("Enter");
+  await expect(page).toHaveURL(/\/stress-test\?ticker=SAP\.DE$/);
+  await page.goto("/?go=STRS");
+  await expect(page).toHaveURL(/\/stress-test$/, { timeout: 30_000 });
+  await rows(page).getByRole("button", { name: "NVDA" }).click();
+  await expect(page).toHaveURL(/\/stress-test\?ticker=NVDA$/);
+  await expect(rows(page)).toHaveCount(1);
+  await page.goBack();
+  await expect(rows(page)).toHaveCount(12);
+});
+
+test("a made-up ticker in the address shows the whole portfolio", async ({ page }) => {
+  await open(page, "/stress-test?ticker=<b>x");
+  await expect(rows(page)).toHaveCount(12);
 });

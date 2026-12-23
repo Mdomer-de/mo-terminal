@@ -1,9 +1,9 @@
 # M-O Terminal
 
 **An open-source, institutional-style portfolio risk and analytics terminal.**
-Market data, risk, VaR, drawdowns, rolling metrics, correlation, crisis replays and a portfolio page
-with a what-if savings-plan simulator, in one keyboard-driven workspace, computed in EUR with daily
-FX conversion.
+Market data, risk, VaR, drawdowns, rolling metrics and correlation in one keyboard-driven workspace,
+with pages for the portfolio, what-if savings plans and stress tests, computed in EUR with daily FX
+conversion.
 
 **Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
 the first load after a quiet spell can take 30–60 s while the free-tier risk engine wakes up).
@@ -14,15 +14,15 @@ the first load after a quiet spell can take 30–60 s while the free-tier risk e
 
 ![Terms explained: Value at Risk worked out by lining up every trading day from worst to best](docs/terms-v0.3.2.png)
 
-![M-O Terminal v0.2.6: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.2.6.png)
+![Stress test: the example portfolio through the 2008 financial crisis, with the loss of every holding](docs/stress-v0.3.3.png)
 
-<img src="docs/terminal-v0.2.6-phone.png" alt="M-O Terminal on a phone: one panel with function tabs" width="260">
+![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.3.3.png)
 
-![STRS: the demo portfolio through the 2008 financial crisis, against the benchmark, with the loss per holding](docs/stress-v0.3.0.png)
+![Dashboard: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/dashboard-v0.3.3.png)
 
-![STRS: a custom shock the size of 2008, split by market for every holding](docs/stress-v0.3.1.png)
+<img src="docs/dashboard-v0.3.3-phone.png" alt="The dashboard on a phone: one panel with function tabs" width="260">
 
-![The Portfolio page: positions since inception, value against the benchmark, allocation by sector and the holdings table with drifted and target weights](docs/portfolio-v0.2.5.png)
+![Portfolio: positions since inception, value against the benchmark and allocation by sector](docs/portfolio-v0.3.3.png)
 
 > Educational tool. **Not investment advice.** Not affiliated with any company or platform.
 
@@ -48,8 +48,9 @@ why Mo built this, and what comes next.
 - **Terms explained:** 27 terms, each with its everyday meaning, its weak spot and the calculation step by
   step with real numbers. Value at Risk has a slider to try.
 - **Terminal:** what every panel shows, and each question answered with a chart you can change.
-- **Dashboard:** the full working tool with all panels, at
-  [/terminal/panels](https://mo-terminal.vercel.app/terminal/panels). Older links such as `/?go=VAR` still work.
+- **Dashboard:** the full working tool, at
+  [/terminal/panels](https://mo-terminal.vercel.app/terminal/panels), with **Portfolio**, **What-if** and
+  **Stress test** next to it in the top row. Older links such as `/?go=VAR` still work.
 
 ---
 
@@ -66,9 +67,10 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | `ROLL` | Rolling metrics | 63-day vol vs. EWMA (λ = 0.94), rolling 250-day VaR, rolling 126-day beta |
 | `CORR` | Correlation | Heatmap, average correlation, diversification ratio, most/least correlated pairs |
 | `PAIR` | Pair analysis | `PAIR SAP.DE SIE.DE`: rolling 63-day correlation, return scatter with a fitted line, slope and R² (also opened by clicking a correlation cell) |
-| `STRS` | Stress testing | Your portfolio through 2008, the COVID crash and the 2022 rate shock: loss, worst point, worst day vs. VaR, loss per holding. Or a shock of your own: shares, interest rates, the dollar. `STRS SAP.DE` for one security |
+| `STRS` | Stress testing | Your portfolio through 2008, the COVID crash and the 2022 rate shock: loss, worst point, worst day vs. VaR, loss per holding. Or a crash of your own: shares, interest rates, the dollar. `STRS SAP.DE` for one security (opens `/stress-test`) |
 | `DATA` | Market data | Data source and quality log; `DATA AAPL` shows price history in local currency and EUR |
-| `PORT` | Portfolio page | Buy-and-hold positions since inception, P&L, allocation donut, holdings table and the what-if simulator (opens `/portfolio`, also `F7`) |
+| `PORT` | Portfolio page | Buy-and-hold positions since inception, P&L, allocation donut and holdings table (opens `/portfolio`) |
+| `WHIF` | What-if | A lump sum, a monthly savings plan or both, against the same plan in world stocks (opens `/what-if`) |
 | `PF` | Holdings editor | Edit holdings, upload a `ticker,weight` CSV, set lookback, benchmark, notional, risk-free rate (€STR or manual) and the amount invested (on the Portfolio page) |
 | `HELP` | Help | All codes and shortcuts |
 | `ABOUT` | About | Who built it, links to the source code, methodology, build log and license |
@@ -79,7 +81,7 @@ correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to
 0.53 daily → 1.05 weekly). See [METHODOLOGY.md §3](METHODOLOGY.md).
 
 **Interactive (v0.2.3):**
-- **Function tabs** under the command bar (`F1` … `F7`), and a **command palette** on `Ctrl+K` / `Cmd+K`
+- **Function tabs** under the command bar (`F1` … `F5`), and a **command palette** on `Ctrl+K` / `Cmd+K`
   for functions, tickers and settings.
 - **Chips:** the VaR panel selects method, confidence and horizon; the status bar switches the
   lookback (1Y / 3Y / 5Y); every switch recomputes in the browser.
@@ -101,7 +103,7 @@ correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to
   tabs. KPI tiles adapt to their panel's width. A value that changes flashes once; reduced-motion
   settings turn that off.
 
-**Portfolio page (v0.2.5)** — `PORT`, `F7` or the `PORTFOLIO` switch in the header:
+**Portfolio page (v0.2.5)** — `PORT` or `PORTFOLIO` in the top row:
 - **Positions:** €1,000,000 (editable) bought at target weights on the first day of the five-year
   history and held, so weights drift. Value, P&L in € and %, today's change, CAGR against the
   benchmark bought the same day, best and worst holding. KPIs state their basis:
@@ -110,16 +112,18 @@ correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to
   legend row to filter the holdings table.
 - **Holdings table:** shares, EUR price and value, drifted vs target weight and drift, P&L,
   today's move; sort by any column; click a row for its `DATA` view in the terminal.
-- **What-if simulator:** a lump sum and/or a monthly savings plan (Sparplan) over up to ten years,
-  bought on the first trading day of each month, against the same payments into the benchmark.
-  Shows money-weighted (XIRR) and time-weighted returns, max drawdown and worst month, and the
-  profit each holding contributed. See [METHODOLOGY.md §9](METHODOLOGY.md).
+
+**What-if (a page of its own since v0.3.3)** — `WHIF` or `WHAT-IF` in the top row:
+- **A lump sum, a monthly savings plan (Sparplan) or both**, bought on the first trading day of each month,
+  against the same payments into the benchmark. The result follows while you type; up to ten years back.
+- Shows money-weighted (XIRR) and time-weighted returns, the deepest fall, the worst month and each holding's
+  profit. See [METHODOLOGY.md §9](METHODOLOGY.md).
 
 **Euro risk-free rate (v0.2.6):** Sharpe and Sortino are measured against the average **€STR**
 (the ECB's euro overnight rate) over the selected lookback, not 0%. The Sharpe tooltip names the
 rate and period, `DATA` shows its source, and `PF` lets you set a manual rate instead.
 
-**Crisis replays (v0.3.0)** — `STRS` or `F6`:
+**Crisis replays (v0.3.0, a page of their own since v0.3.3)** — `STRS` or `STRESS TEST` in the top row:
 - **Three crises**, from the US market's peak to its low, day by day in EUR: 2008, COVID 2020 and the
   2022 rate shock. On the demo portfolio: −44.3%, −31.4% and −19.3%.
 - **Two sets of weights:** target weights, or what your holdings have drifted to today.
@@ -127,7 +131,7 @@ rate and period, `DATA` shows its source, and `PF` lets you set a manual rate in
   labelled `ESTIMATED`, and the page shows how much of the portfolio that is. See
   [METHODOLOGY.md §10](METHODOLOGY.md).
 
-**Custom shocks (v0.3.1)** — `CUSTOM` inside `STRS`:
+**Your own crash (v0.3.1)** — the fourth box on the Stress test page:
 - **Four markets:** US shares, European shares, interest rates and the dollar. Results change as you
   type, or start from an example such as "2008-sized". Only what you set moves.
 - **Per holding:** how strongly it reacts to each market, measured over three years, and how much of

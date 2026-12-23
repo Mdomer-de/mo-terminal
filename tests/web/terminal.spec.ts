@@ -35,7 +35,7 @@ test("HELP lists every function code", async ({ page }) => {
   const bar = page.getByRole("combobox", { name: "Command" });
   await bar.fill("HELP");
   await bar.press("Enter");
-  for (const code of ["RISK", "VAR", "DD", "ROLL", "CORR", "DATA", "PF", "ABOUT", "PORT", "STRS", "OPT", "INTL"]) {
+  for (const code of ["RISK", "VAR", "DD", "ROLL", "CORR", "DATA", "PF", "ABOUT", "PORT", "WHIF", "STRS", "OPT", "INTL"]) {
     await expect(page.getByTestId("panel-1").getByRole("cell", { name: code, exact: true })).toBeVisible();
   }
 });

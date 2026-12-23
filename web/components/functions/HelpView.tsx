@@ -4,7 +4,7 @@ import { FUNCTIONS } from "@/lib/commands";
 const KEYS: [string, string][] = [
   ["<CODE> [TICKER] Enter", "Run a function in the active panel (Enter = <GO>)"],
   ["Ctrl+K / Cmd+K", "Command palette: functions, tickers, lookback, beta method, layout"],
-  ["F1 … F7", "Function tabs: RISK, VAR, DD, ROLL, CORR, STRS; PORT opens the Portfolio page"],
+  ["F1 … F5", "Function tabs: RISK, VAR, DD, ROLL, CORR"],
   ["Click a ticker", "Opens it in the next panel; hovering highlights it everywhere"],
   ["Click a correlation cell", "PAIR view of the two holdings in the next panel"],
   ["Tab", "Accept autocomplete suggestion"],

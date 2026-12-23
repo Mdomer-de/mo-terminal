@@ -1,7 +1,8 @@
-// Pure helpers for the Portfolio page: allocation groups, table sorting and what-if input
-// validation. Kept free of React so they are unit-tested directly.
+// Pure helpers for the Portfolio and What-if pages: allocation groups, table sorting and
+// savings-plan inputs. Kept free of React so they are unit-tested directly.
 
 import type { Position } from "@/lib/quant/positions";
+import { DEFAULTS } from "@/lib/settings";
 import type { SecurityInfo } from "@/lib/types";
 
 export const UNCLASSIFIED = "Unclassified";
@@ -136,6 +137,15 @@ export interface WhatIfForm {
   monthly: string;
 }
 
+/** An amount as people type it: "10,000" and "10.000" are both ten thousand, "99,50" is 99.5.
+ *  Empty counts as zero; NaN when it is not an amount. */
+export function parseAmount(text: string): number {
+  const t = text.replace(/[\s€]/g, "");
+  if (t === "") return 0;
+  if (/^-?\d{1,3}(,\d{3})+$/.test(t) || /^-?\d{1,3}(\.\d{3})+$/.test(t)) return Number(t.replace(/[.,]/g, ""));
+  return /^-?\d+([.,]\d*)?$/.test(t) ? Number(t.replace(",", ".")) : NaN;
+}
+
 /** Earliest start the engine accepts: ten years before `latest` (ISO dates). */
 export function earliestStart(latest: string): string {
   const d = new Date(`${latest}T00:00:00Z`);
@@ -151,8 +161,8 @@ export function validateWhatIf(f: WhatIfForm, latest: string): string | null {
   if (f.end > latest) return `The end date must be on or before ${latest}, the latest close.`;
   if (f.start >= f.end) return "The start date must be before the end date.";
   if (f.start < earliestStart(f.end)) return `The period can be at most ${WHATIF_MAX_YEARS} years.`;
-  const lump = f.lumpSum.trim() === "" ? 0 : Number(f.lumpSum);
-  const monthly = f.monthly.trim() === "" ? 0 : Number(f.monthly);
+  const lump = parseAmount(f.lumpSum);
+  const monthly = parseAmount(f.monthly);
   if (!Number.isFinite(lump) || lump < 0) return "The lump sum must be zero or a positive amount.";
   if (!Number.isFinite(monthly) || monthly < 0) return "The monthly amount must be zero or a positive amount.";
   if (lump === 0 && monthly === 0) return "Enter a lump sum, a monthly amount, or both.";
@@ -160,3 +170,7 @@ export function validateWhatIf(f: WhatIfForm, latest: string): string | null {
   if (monthly > 1e7) return "The monthly amount can be at most €10 million.";
   return null;
 }
+
+/** The benchmark in everyday words, or its ticker when the visitor chose another one. */
+export const benchmarkName = (ticker: string): string => (ticker === DEFAULTS.benchmark ? "world stocks" : ticker);
+export const sentenceCase = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

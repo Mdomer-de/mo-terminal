@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Position } from "@/lib/quant/positions";
-import { axisEur, earliestStart, groupAllocation, slices, sortPositions, validateWhatIf, type WhatIfForm } from "../portfolio";
+import { axisEur, earliestStart, groupAllocation, slices, sortPositions, validateWhatIf, type WhatIfForm, parseAmount } from "../portfolio";
 
 const pos = (ticker: string, value: number, currency = "EUR", target = 0.1): Position => ({
   ticker,
@@ -85,4 +85,13 @@ describe("axis labels", () => {
   it("drop trailing zeros", () => {
     expect([axisEur(2_400_000), axisEur(900_000), axisEur(45_500), axisEur(800), axisEur(-1_250_000)]).toEqual(["€2.4M", "€900K", "€45.5K", "€800", "€-1.25M"]);
   });
+});
+
+describe("amounts as people type them", () => {
+  it("reads thousands and decimals in English and German style", () => {
+    const read = ["10000", "10,000", "10.000", "1.250.000", "€ 500", "99.5", "99,50", " 1 000 ", "", "0"].map(parseAmount);
+    expect(read).toEqual([10000, 10000, 10000, 1_250_000, 500, 99.5, 99.5, 1000, 0, 0]);
+  });
+  it("rejects what is not an amount", () => expect(["abc", "1.2.3", "10,00,0", "5e3"].map(parseAmount)).toEqual([NaN, NaN, NaN, NaN]));
+  it("keeps a minus sign so that the form can explain it", () => expect(parseAmount("-50")).toBe(-50));
 });

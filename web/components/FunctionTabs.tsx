@@ -1,11 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { FUNCTION_MAP, TABS } from "@/lib/commands";
 
-/** Clickable function tabs for the active panel, with F1 … F7 shortcuts. */
-export function FunctionTabs({ current, onSelect }: { current: string; onSelect: (code: string) => void }) {
+/** Clickable function tabs for the active panel, with F1 … F5 shortcuts, and the dashboard's tools. */
+export function FunctionTabs({ current, onSelect, children }: { current: string; onSelect: (code: string) => void; children?: ReactNode }) {
   return (
-    <nav aria-label="Functions" className="flex h-7 shrink-0 items-stretch overflow-x-auto border-b border-line bg-bg px-1">
+    <div className="flex h-7 shrink-0 items-stretch justify-between gap-3 border-b border-line bg-bg px-1">
+    <nav aria-label="Functions" className="flex min-w-0 items-stretch overflow-x-auto">
       {TABS.map((code, i) => {
         const fn = FUNCTION_MAP.get(code);
         const on = current === code;
@@ -23,5 +25,7 @@ export function FunctionTabs({ current, onSelect }: { current: string; onSelect:
         );
       })}
     </nav>
+    <span className="num flex shrink-0 items-center gap-3 px-2 text-2xs">{children}</span>
+    </div>
   );
 }

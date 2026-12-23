@@ -125,6 +125,8 @@ mo-terminal/
       Shipped as v0.3.0 crisis replays · v0.3.1 custom shocks.
 - [x] **v0.3.2 — Website (before v0.4, Mo, 2026-12-23):** the website, every term explained, six plain
       questions, the terminal explained, and the panels as Dashboard.
+- [x] **v0.3.3 — What-if and Stress test pages (Mo, 2026-12-23):** both left the Portfolio page and the
+      dashboard for pages of their own in the top row.
 - [ ] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
 - [ ] **v0.5 — Portfolio construction:** min-variance, max-Sharpe, risk parity,
