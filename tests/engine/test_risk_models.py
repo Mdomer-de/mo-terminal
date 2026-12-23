@@ -310,3 +310,20 @@ def test_performance_hand_checked() -> None:
     mixed = series([0.02, -0.01, 0.03, -0.02])
     downside = math.sqrt((0.01**2 + 0.02**2) / 4)
     assert perf.sortino_ratio(mixed) == pytest.approx(0.005 / downside * math.sqrt(252))
+
+
+@pytest.mark.parametrize("rows", [250, 778, 1300])
+def test_covariance_matches_exact_arithmetic(rows: int) -> None:
+    """Guards against a faulty linear-algebra build: numpy 2.6.0rc1 computed X.T @ X wrongly
+    above ~600 rows, which moved the 3Y Monte Carlo VaR by 10%."""
+    x = np.random.default_rng(3).standard_normal((rows, 12)) * 0.01
+    columns = [[float(v) for v in col] for col in x.T]
+    means = [math.fsum(c) / rows for c in columns]
+    exact = [
+        [
+            math.fsum((a - mi) * (b - mj) for a, b in zip(ci, cj, strict=True)) / (rows - 1)
+            for cj, mj in zip(columns, means, strict=True)
+        ]
+        for ci, mi in zip(columns, means, strict=True)
+    ]
+    np.testing.assert_allclose(pd.DataFrame(x).cov().to_numpy(), exact, rtol=1e-9, atol=1e-15)

@@ -6,7 +6,9 @@ requires-python = ">=3.12"
 readme = "README.md"
 license = { text = "MIT" }
 dependencies = [
-  "numpy>=2.0",
+  # 2.6.0rc1 bundles an OpenBLAS that gets X.T @ X wrong above ~600 rows (3Y Monte Carlo VaR off
+  # by 10%). Raise the cap only when test_covariance_matches_exact_arithmetic passes on it.
+  "numpy>=2.0,<2.6",
   "pandas>=2.2",
   "scipy>=1.13",
   "scikit-learn>=1.5",

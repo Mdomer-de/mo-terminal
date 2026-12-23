@@ -685,6 +685,14 @@ risk-free rate in Sharpe and Sortino, with an optional manual rate.
   crash and no page error, and the page stops using the network after 3 seconds, so it was the
   test tool.
 
+- **A library update that computed risk wrongly.** CI installs the newest versions, and pulled in
+  `numpy 2.6.0rc1`. It first failed a type check. Running the tests on those versions then showed
+  the 3Y Monte Carlo VaR 10% too low (1.14% instead of 1.27%). Compared with exact arithmetic, that
+  numpy multiplies large matrices wrongly above about 600 rows. The locked regression numbers
+  caught it.
+  - The live snapshot and engine were recomputed and are correct: they never used that version.
+  - numpy is now capped below 2.6, and a new test checks the covariance against exact arithmetic.
+
 **v0.2 targets, measured on the production build** (Lighthouse, desktop)
 
 | Page | Performance | Accessibility | Largest paint |

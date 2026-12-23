@@ -66,7 +66,7 @@ class MarketData:
 
 
 def _sanitise(prices: pd.DataFrame, issues: list[DataIssue]) -> pd.DataFrame:
-    prices = prices.where(np.isfinite(prices) & (prices > 0))
+    prices = prices.where((prices > 0) & (prices < np.inf))  # also drops NaN
     prices = prices[pd.DatetimeIndex(prices.index).day_of_week < 5]
     filled = prices.ffill(limit=MAX_FILL_DAYS)
     for ticker in prices.columns:

@@ -26,6 +26,9 @@ Completes v0.2. **Sharpe and Sortino change on purpose**; no other number moves.
 - Accessibility: footer links are underlined (they differed by colour only), and allocation legend
   rows are at least 24 px high.
 
+- numpy is capped below 2.6: the 2.6.0rc1 build computes covariances wrongly above about 600 rows. A
+  test now checks them against exact arithmetic. Production never used that version.
+
 ## [0.2.5] — 2026-12-19 · V2·P4 (Portfolio page)
 
 No change to any risk-page number: the risk pages keep their constant-weight portfolio.
