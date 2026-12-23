@@ -951,4 +951,6 @@ process and how it was built. Not too detailed, but a recruiter should see what 
 - **The chart above is slightly shorter on a laptop**, so the title of the new section shows without scrolling.
 - Data sources are named in plain text, without logos.
 
-**Status:** waiting for Mo's OK to release.
+**Checks:** 195 unit, 279 engine and 112 browser tests. Laptop, tablet and phone looked at; the longer menu fits every width.
+
+**Status:** released 2026-12-24 on Mo's "just publish it". Website and engine both report 0.3.4.
