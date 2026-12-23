@@ -891,3 +891,7 @@ page, then the terminal, and an explanation of every term.
 desktop, in a narrow window and on a phone. The start page, the overview, two answers and the growth terms were
 also checked with a losing portfolio (−47%): the text stays true. The final review was done by Claude Code
 itself, without a second reviewer.
+
+**Released** on 23 December 2026 after Mo's OK ("Release v0.3.2"), tag `v0.3.2`. All automatic checks were green, and
+the website and the engine both report 0.3.2. Every page was opened on the live site, on a desktop and the main
+ones on a phone: today's prices, no errors.

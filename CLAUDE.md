@@ -123,7 +123,7 @@ mo-terminal/
 - [x] **v0.3 — Stress testing:** historical replays (2008 GFC, COVID crash 2020, 2022 rate
       shock) and custom multi-factor shocks (equities, rates, FX).
       Shipped as v0.3.0 crisis replays · v0.3.1 custom shocks.
-- [ ] **v0.3.2 — Website (before v0.4, Mo, 2026-12-23):** the website, every term explained, six plain
+- [x] **v0.3.2 — Website (before v0.4, Mo, 2026-12-23):** the website, every term explained, six plain
       questions, the terminal explained, and the panels as Dashboard.
 - [ ] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
