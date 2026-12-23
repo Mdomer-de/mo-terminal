@@ -322,6 +322,31 @@ class WhatIfOut(Schema):
     issues: list[DataIssueOut]
 
 
+class StressPathOut(Schema):
+    ticker: str
+    kind: Literal["actual", "estimated"]
+    stand_in: str | None  # name of the index behind an estimate
+    beta: float | None
+    growth: list[float]  # value of EUR 1 per date, first = 1
+
+
+class StressReplayOut(Schema):
+    id: str
+    name: str
+    description: str
+    dates: list[str]  # from the US share market's peak to its low
+    holdings: list[StressPathOut]  # empty: no holding has prices or a stand-in
+    benchmark: StressPathOut | None
+    issues: list[DataIssueOut]
+
+
+class StressReplaysOut(Schema):
+    """Each holding's path through past crises. The browser applies the weights."""
+
+    benchmark: str
+    replays: list[StressReplayOut]
+
+
 class MonteCarloEstimateOut(Schema):
     confidence: float
     var_1d: float

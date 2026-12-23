@@ -13,6 +13,7 @@ import pytest
 
 from engine.data.providers import SnapshotProvider
 from engine.data.rates import SavedRates
+from engine.scenarios import saved_history
 from scripts.build_snapshot import (
     FALLBACK_HOLIDAY_DAYS,
     build_payload,
@@ -67,6 +68,7 @@ def test_fallback_snapshot_is_current(fallback: dict[str, Any]) -> None:
     fresh = build_payload(
         SnapshotProvider(FROZEN),
         SavedRates(),
+        saved_history(),
         date(2026, 11, 30),
         "fallback",
         fallback["as_of"],
@@ -88,6 +90,10 @@ def test_fallback_snapshot_is_current(fallback: dict[str, Any]) -> None:
         (lambda p: p["dataset"].update(risk_free=None), "€STR"),
         (lambda p: p["dataset"]["risk_free"]["rates"].pop(), "€STR"),
         (lambda p: p["holidays"].pop("NYSE"), "holiday"),
+        (lambda p: p.pop("stress"), "crisis replays"),
+        (lambda p: p["stress"]["replays"].pop(), "crisis replays"),
+        (lambda p: p["stress"]["replays"][0]["holdings"].pop(), "crisis replays"),
+        (lambda p: p["stress"]["replays"][1].update(benchmark=None), "crisis replays"),
         (lambda p: p["dataset"]["prices"].pop(p["dataset"]["benchmark"]), "benchmark"),
     ],
 )

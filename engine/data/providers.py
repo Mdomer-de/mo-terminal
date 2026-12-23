@@ -19,7 +19,10 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 SourceName = Literal["live", "snapshot"]
-SNAPSHOT_PATH = Path(__file__).resolve().parents[2] / "data" / "snapshot" / "prices.csv"
+SNAPSHOT_DIR = Path(__file__).resolve().parents[2] / "data" / "snapshot"
+SNAPSHOT_PATH = SNAPSHOT_DIR / "prices.csv"
+CRISES_PATH = SNAPSHOT_DIR / "crises.csv"
+CRISES_FX_PATH = SNAPSHOT_DIR / "crises_fx.csv"  # official ECB rates
 CACHE_DIR = Path(__file__).resolve().parents[2] / ".cache"
 
 
@@ -96,20 +99,23 @@ class YFinanceProvider:
 
 
 class SnapshotProvider:
-    """Bundled offline snapshot of closes, used when live data is unavailable."""
+    """Bundled offline closes, used when live data is unavailable.
 
-    def __init__(self, path: Path = SNAPSHOT_PATH) -> None:
-        self._path = path
+    With several files, the first one that has a date provides that date's prices.
+    """
+
+    def __init__(self, *paths: Path) -> None:
+        self._paths = paths or (SNAPSHOT_PATH,)
         self._frame: pd.DataFrame | None = None
 
     def _load(self) -> pd.DataFrame:
         if self._frame is None:
-            if not self._path.exists():
-                self._frame = pd.DataFrame()
-            else:
-                self._frame = normalise_index(
-                    pd.read_csv(self._path, index_col=0, parse_dates=True)
-                )
+            frame = pd.DataFrame()
+            for path in self._paths:
+                if path.exists():
+                    more = normalise_index(pd.read_csv(path, index_col=0, parse_dates=True))
+                    frame = pd.concat([frame, more[~more.index.isin(frame.index)]])
+            self._frame = frame.sort_index()
         return self._frame
 
     def fetch(self, tickers: list[str], start: date, end: date) -> PriceFetch:

@@ -2,14 +2,15 @@
 
     python -m scripts.build_snapshot                 # refresh data/snapshot/prices.csv
     python -m scripts.build_snapshot --rates         # refresh data/snapshot/estr.csv (ECB)
+    python -m scripts.build_snapshot --crises        # refresh data/snapshot/crises*.csv
     python -m scripts.build_snapshot --json out.json # nightly web snapshot (live data)
     python -m scripts.build_snapshot --json web/public/data/snapshot.fallback.json \\
         --prices tests/fixtures/prices_2026-11-30.csv --end 2026-11-30 --kind fallback
 
 The web snapshot holds everything the terminal needs to open the demo portfolio without
 waking the API: five years of clean EUR prices, the €STR risk-free rate, Monte Carlo VaR for
-every lookback, and the upcoming XETRA and NYSE holidays (so the market clock knows when
-exchanges are closed).
+every lookback, the crisis replays, and the upcoming XETRA and NYSE holidays (so the market
+clock knows when exchanges are closed).
 """
 
 from __future__ import annotations
@@ -17,19 +18,23 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import urllib.request
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import exchange_calendars as xcals
+import pandas as pd
 
-from api.service import dataset_out, monte_carlo_out
+from api.service import dataset_out, monte_carlo_out, stress_replays_out
 from engine import __version__
 from engine.data.currency import fx_ticker, infer_currency
 from engine.data.dataset import LOOKBACK_YEARS, build_dataset
 from engine.data.market import DEFAULT_BENCHMARK
 from engine.data.portfolio import load_demo_portfolio
 from engine.data.providers import (
+    CRISES_FX_PATH,
+    CRISES_PATH,
     SNAPSHOT_PATH,
     FallbackProvider,
     PriceProvider,
@@ -43,12 +48,20 @@ from engine.data.rates import (
     RateProvider,
     SavedRates,
 )
+from engine.scenarios import CRISES, replay_crises, saved_history
+from engine.scenarios.replay import HISTORY_START, PADDING
+from engine.scenarios.stand_ins import stand_in_for
 
 EXTRA_TICKERS = ["^GDAXI", "^STOXX50E", "^GSPC", "BMW.DE", "BAS.DE", "AMZN", "GOOGL", "META"]
 SCHEMA_VERSION = 1
 HOLIDAY_DAYS = 30  # nightly: the next 30 days, as Mo specified
 FALLBACK_HOLIDAY_DAYS = 400  # committed fallback: long enough to outlive a release cycle
 MAX_AGE_DAYS = 4  # a nightly snapshot older than this is rejected (weekend + a holiday)
+ECB_FX_URL = (
+    "https://data-api.ecb.europa.eu/service/data/EXR/D.{currencies}.EUR.SP00.A"
+    "?startPeriod={start}&format=csvdata"
+)
+ECB_CURRENCIES = ["USD", "GBP", "CHF", "SEK", "DKK", "NOK", "CAD", "JPY", "HKD", "AUD"]
 EXCHANGE_CALENDARS = {"XETRA": "XETR", "NYSE": "XNYS"}
 
 
@@ -67,6 +80,7 @@ def exchange_holidays(start: date, days: int) -> dict[str, list[str]]:
 def build_payload(
     provider: PriceProvider,
     rates: RateProvider,
+    history: PriceProvider,
     end: date,
     kind: str,
     as_of: str,
@@ -91,6 +105,9 @@ def build_payload(
             for y in LOOKBACK_YEARS
             if y in ds.windows
         ],
+        "stress": stress_replays_out(
+            replay_crises(demo.tickers, history, end, DEFAULT_BENCHMARK)
+        ).model_dump(mode="json"),
         "holidays": exchange_holidays(end + timedelta(days=1), holiday_days),
     }
 
@@ -116,6 +133,11 @@ def validate(payload: dict[str, Any], now: datetime | None = None) -> list[str]:
     years = sorted(m["lookback_years"] for m in payload.get("monte_carlo", []))
     if years != sorted(w["years"] for w in ds.get("windows", [])):
         problems.append(f"Monte Carlo lookbacks {years} do not match the dataset windows")
+    replays = payload.get("stress", {}).get("replays", [])
+    if [r["id"] for r in replays] != [c.id for c in CRISES] or any(
+        [h["ticker"] for h in r["holdings"]] != demo or r["benchmark"] is None for r in replays
+    ):
+        problems.append("crisis replays missing or incomplete")
     if set(payload.get("holidays", {})) != set(EXCHANGE_CALENDARS):
         problems.append("holiday calendars missing")
     if payload.get("kind") == "nightly":
@@ -146,18 +168,55 @@ def write_rates() -> None:
     print(f"Wrote {percent.size} rates up to {percent.index[-1].date()} to {SAVED_RATES_PATH}")
 
 
+def _around_crises(frame: pd.DataFrame) -> pd.DataFrame:
+    parts = [
+        frame.loc[pd.Timestamp(c.start - PADDING) : pd.Timestamp(c.end + PADDING)] for c in CRISES
+    ]
+    return pd.concat(parts).dropna(how="all")
+
+
+def write_crisis_fx() -> None:
+    """Official ECB reference rates around each crisis, for every currency the engine knows."""
+    url = ECB_FX_URL.format(currencies="+".join(ECB_CURRENCIES), start=HISTORY_START)
+    with urllib.request.urlopen(url, timeout=100) as response:
+        table = pd.read_csv(response, usecols=["CURRENCY", "TIME_PERIOD", "OBS_VALUE"])
+    rates = table.pivot_table(index="TIME_PERIOD", columns="CURRENCY", values="OBS_VALUE")
+    rates.index = pd.to_datetime(rates.index)
+    rates.columns = [f"EUR{c}=X" for c in rates.columns]
+    rates = _around_crises(rates)
+    rates.to_csv(CRISES_FX_PATH, index_label="date", lineterminator="\n")
+    print(f"Wrote {rates.shape} to {CRISES_FX_PATH}")
+
+
+def write_crises() -> None:
+    """Closes around each crisis for the demo and extra tickers, their stand-ins and FX."""
+    tickers = [*load_demo_portfolio().tickers, DEFAULT_BENCHMARK, *EXTRA_TICKERS]
+    indices = [s.index for t in tickers if (s := stand_in_for(t)) is not None]
+    quoted = list(dict.fromkeys([*tickers, *indices]))
+    pairs = sorted({p for t in quoted if (p := fx_ticker(infer_currency(t))) is not None})
+    fetch = YFinanceProvider().fetch([*quoted, *pairs], HISTORY_START, date.today())
+    if fetch.errors:
+        raise SystemExit(f"Not written, missing: {fetch.errors}")
+    prices = _around_crises(fetch.prices)
+    prices.round(6).to_csv(CRISES_PATH, index_label="date", lineterminator="\n")
+    print(f"Wrote {prices.shape} to {CRISES_PATH}")
+
+
 def write_json(out: Path, prices: Path | None, end: date | None, kind: str) -> int:
     if prices is None:
         provider: PriceProvider = FallbackProvider(YFinanceProvider(), SnapshotProvider())
+        history: PriceProvider = FallbackProvider(YFinanceProvider(), saved_history())
         rates: RateProvider = FallbackRates(EcbRates(), SavedRates())
         as_of = datetime.now(UTC).isoformat(timespec="seconds")
     else:
         provider = SnapshotProvider(prices)
+        history = saved_history()
         rates = SavedRates()  # published rates are final, so past dates never change
         as_of = f"{end}T22:15:00+00:00"  # frozen data: a fixed stamp keeps the file stable
     payload = build_payload(
         provider,
         rates,
+        history,
         end or date.today(),
         kind,
         as_of,
@@ -178,6 +237,7 @@ def write_json(out: Path, prices: Path | None, end: date | None, kind: str) -> i
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rates", action="store_true", help="refresh the saved €STR history")
+    parser.add_argument("--crises", action="store_true", help="refresh the saved crisis prices")
     parser.add_argument("--json", type=Path, help="write the web snapshot here")
     parser.add_argument("--prices", type=Path, help="price CSV instead of live data")
     parser.add_argument("--end", type=date.fromisoformat, help="last day (with --prices)")
@@ -185,6 +245,10 @@ def main() -> None:
     args = parser.parse_args()
     if args.rates:
         write_rates()
+        return
+    if args.crises:
+        write_crises()
+        write_crisis_fx()
         return
     if args.json is None:
         write_csv()

@@ -42,6 +42,7 @@ CALENDARS: dict[str, str] = {
 }
 # Free data is delayed by 15-20 minutes: today's price is expected an hour after the open.
 PRICE_DUE_AFTER_OPEN = timedelta(hours=1)
+FIRST_SESSION = "2007-01-01"  # before the oldest crisis replay (2007-10-09)
 _CURRENCY_PAIR = re.compile(r"-[A-Z]{3,}$")  # BTC-USD trades every day; BRK-B is a US share
 _DATES_SHOWN = 3
 
@@ -65,7 +66,7 @@ def exchange_of(ticker: str) -> str | None:
 @lru_cache(maxsize=len(CALENDARS))
 def _opens(mic: str) -> pd.Series:
     """Opening time (UTC) of every session of an exchange."""
-    opens: pd.Series = xcals.get_calendar(mic).opens
+    opens: pd.Series = xcals.get_calendar(mic, start=FIRST_SESSION).opens
     return opens
 
 

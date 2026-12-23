@@ -46,10 +46,13 @@ from engine.risk import performance as perf
 from engine.risk import var as var_mod
 from engine.risk.report import CONFIDENCES
 from engine.risk.volatility import annualized_volatility
+from engine.scenarios import Basis, Replays, replay_crises, saved_history
 
 DATA_MODE_ENV = "MO_DATA_MODE"  # "live" (default: live with snapshot fallback) or "snapshot"
 CACHE_TTL_SECONDS = 900.0  # matches the price cache: live data is at most 15 minutes old
 CACHE_ENTRIES = 64
+STRESS_TTL_SECONDS = 6 * 3600.0  # past crises do not change; only the betas move, slowly
+STRESS_ENTRIES = 16
 LATE_START_DAYS = 7  # report a simulation that starts more than a week after the requested date
 
 
@@ -65,13 +68,18 @@ class TtlCache[K, V]:
         self._items: OrderedDict[K, tuple[float, V]] = OrderedDict()
         self._lock = threading.Lock()
 
-    def get_or_compute(self, key: K, compute: Callable[[], V]) -> V:
+    def get_or_compute(
+        self, key: K, compute: Callable[[], V], keep: Callable[[V], bool] = lambda _: True
+    ) -> V:
+        """The cached value, or a fresh one, which is stored only if ``keep`` accepts it."""
         with self._lock:
             hit = self._items.get(key)
             if hit is not None and time.monotonic() - hit[0] < self._ttl:
                 self._items.move_to_end(key)
                 return hit[1]
         value = compute()
+        if not keep(value):
+            return value
         with self._lock:
             self._items[key] = (time.monotonic(), value)
             self._items.move_to_end(key)
@@ -212,16 +220,56 @@ def monte_carlo_out(md: MarketData, lookback_years: int) -> schemas.MonteCarloOu
     )
 
 
+def _stress_path(ticker: str, growth: pd.Series, basis: Basis) -> schemas.StressPathOut:
+    return schemas.StressPathOut(
+        ticker=ticker,
+        kind=basis.kind,
+        stand_in=basis.stand_in,
+        beta=basis.beta,
+        growth=[round(float(v), 6) for v in growth],
+    )
+
+
+def stress_replays_out(result: Replays) -> schemas.StressReplaysOut:
+    return schemas.StressReplaysOut(
+        benchmark=result.benchmark,
+        replays=[
+            schemas.StressReplayOut(
+                id=r.crisis.id,
+                name=r.crisis.name,
+                description=r.crisis.description,
+                dates=[_iso(d) for d in r.dates],
+                holdings=[_stress_path(str(t), r.growth[t], r.bases[str(t)]) for t in r.growth],
+                benchmark=(
+                    None
+                    if r.benchmark is None
+                    else _stress_path(result.benchmark, r.benchmark, r.bases[result.benchmark])
+                ),
+                issues=[schemas.DataIssueOut.model_validate(i) for i in r.issues],
+            )
+            for r in result.replays
+        ],
+    )
+
+
 class TerminalService:
     def __init__(
-        self, provider: PriceProvider, data_mode: str, rates: RateProvider | None = None
+        self,
+        provider: PriceProvider,
+        data_mode: str,
+        rates: RateProvider | None = None,
+        history: PriceProvider | None = None,
     ) -> None:
+        """``history`` serves prices back to 2007 for the crisis replays."""
         self.provider = CachingProvider(provider)
         self.rates = rates or SavedRates()
         self.data_mode = data_mode
         self._datasets: TtlCache[str, MarketDataset] = TtlCache()
         self._monte_carlo: TtlCache[str, schemas.MonteCarloOut] = TtlCache()
         self._whatif: TtlCache[str, schemas.WhatIfOut] = TtlCache()
+        # Not cached by the provider: a failed download must be tried again on the next request.
+        self._history = history or saved_history()
+        self._stress: TtlCache[str, Replays] = TtlCache(STRESS_TTL_SECONDS, STRESS_ENTRIES)
 
     def _dataset(self, holdings: list[schemas.HoldingIn], benchmark: str) -> MarketDataset:
         """The canonical five-year dataset for a portfolio, cached and shared by all endpoints."""
@@ -281,6 +329,21 @@ class TerminalService:
 
         return self._whatif.get_or_compute(key, compute)
 
+    def stress_replays(self, request: schemas.DatasetRequest) -> schemas.StressReplaysOut:
+        """Past crises per holding. Weights do not matter here: the browser applies them."""
+        portfolio = Portfolio.from_weights({h.ticker: h.weight for h in request.holdings})
+        benchmark = request.benchmark.upper()
+        end = date.today()
+        key = request_hash(
+            {"tickers": portfolio.tickers, "benchmark": benchmark, "end": end.isoformat()}
+        )
+        result = self._stress.get_or_compute(
+            key,
+            lambda: replay_crises(portfolio.tickers, self._history, end, benchmark),
+            keep=lambda r: r.complete,
+        )
+        return stress_replays_out(result)
+
     def security(
         self,
         ticker: str,
@@ -338,4 +401,10 @@ def get_service() -> TerminalService:
         return TerminalService(SnapshotProvider(), mode, SavedRates())
     rates = BackgroundRates(EcbRates(), SavedRates())
     rates.refresh_if_due()  # start now, so rates are usually in by the time prices are
-    return TerminalService(FallbackProvider(YFinanceProvider(), SnapshotProvider()), mode, rates)
+    live = YFinanceProvider()
+    return TerminalService(
+        FallbackProvider(live, SnapshotProvider()),
+        mode,
+        rates,
+        history=FallbackProvider(live, saved_history()),
+    )

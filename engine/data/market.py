@@ -67,7 +67,7 @@ class MarketData:
         return "MIXED"
 
 
-def _sanitise(prices: pd.DataFrame) -> pd.DataFrame:
+def sanitise(prices: pd.DataFrame) -> pd.DataFrame:
     """Real weekday prices only: anything not positive and finite becomes missing."""
     prices = prices.where((prices > 0) & (prices < np.inf))  # also drops NaN
     return prices[pd.DatetimeIndex(prices.index).day_of_week < 5]
@@ -103,9 +103,10 @@ def _check_gaps(
     return moves
 
 
-def _to_eur(
+def to_eur(
     prices: pd.DataFrame, fx: pd.DataFrame, currencies: dict[str, str], issues: list[DataIssue]
 ) -> pd.DataFrame:
+    """Closes in EUR; a ticker without exchange rates is left out and reported."""
     converted: dict[str, pd.Series] = {}
     for ticker in prices.columns:
         currency = currencies[ticker]
@@ -171,10 +172,10 @@ def build_market_data(
         )
 
     fx = raw[[p for p in pairs if p in raw.columns]]
-    quotes = _sanitise(raw[[t for t in assets if t in raw.columns]])
+    quotes = sanitise(raw[[t for t in assets if t in raw.columns]])
     moves = _check_gaps(quotes, issues, end, now)
     local = quotes.ffill(limit=MAX_FILL_DAYS)
-    eur = _quality_filter(_to_eur(local, fx, currencies, issues), issues, benchmark)
+    eur = _quality_filter(to_eur(local, fx, currencies, issues), issues, benchmark)
 
     holdings = [t for t in portfolio.tickers if t in eur.columns]
     if not holdings:

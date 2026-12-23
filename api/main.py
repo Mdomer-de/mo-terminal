@@ -123,6 +123,12 @@ def what_if(body: schemas.WhatIfRequest, service: Service) -> schemas.WhatIfOut:
     return service.whatif(body)
 
 
+@app.post("/api/stress/replays", response_model=schemas.StressReplaysOut, responses=ERRORS)
+def stress_replays(body: schemas.DatasetRequest, service: Service) -> schemas.StressReplaysOut:
+    """Every holding's path through past crises, real or estimated, cached by input hash."""
+    return service.stress_replays(body)
+
+
 @app.get("/api/security/{ticker}", response_model=schemas.SecurityOut, responses=ERRORS)
 def security(
     ticker: str,
