@@ -47,6 +47,7 @@ were bridged), so they are recorded per lookback. A regression test proves that 
 |---|---|
 | Every metric in sections 2–8 except Monte Carlo VaR | Data download, cleaning and FX (`POST /api/dataset`) |
 | Recomputed on every toggle with no network request | Monte Carlo VaR/CVaR, 50,000 scenarios (`POST /api/mc`), cached by a SHA-256 hash of its inputs |
+| Average €STR per lookback, for Sharpe and Sortino (§8) | €STR download from the ECB, once a day in the background |
 | Buy-and-hold positions, P&L and allocation (§9) | What-if savings-plan simulator, up to ten years (`POST /api/whatif`), cached the same way |
 
 The browser downloads the five-year dataset once per portfolio, then recomputes the report for
@@ -56,7 +57,8 @@ any lookback, beta method, notional or risk-free rate locally (about 3–40 ms).
 cross-check test feeds it the same frozen dataset and requires every output to match the
 engine's golden reports (all KPIs, VaR rows, backtests, holdings, correlations, drawdown,
 histogram and every time series, for 1Y/3Y/5Y × daily/weekly/Dimson), and every field of the
-buy-and-hold positions (§9). The statistical building
+buy-and-hold positions (§9), and the €STR averages with the Sharpe and Sortino ratios that use
+them (§8). The statistical building
 blocks (normal quantile and CDF, chi-square tail, binomial CDF, quantiles, moments, histogram)
 are also checked against numpy/scipy reference values.
 
@@ -290,8 +292,40 @@ and 63 days is a short window (standard error of ρ ≈ 0.12 when ρ ≈ 0).
 - Total return `Π(1 + r) − 1`; annualised return `(Π(1 + r))^{252/n} − 1` (geometric).
 - Sharpe `= mean(r − r_f/252) / stdev(r − r_f/252) · √252`.
 - Sortino `= mean(r − r_f/252) / DD · √252`, where `DD = √(mean(min(r − r_f/252, 0)²))`.
-- The risk-free rate defaults to 0% and can be set in `PF`. A live €STR feed from the ECB is
-  planned.
+
+### Risk-free rate (`engine/data/rates.py`, v0.2.6)
+
+`r_f` is the average **€STR** (euro short-term rate) over the lookback. €STR is the volume-weighted
+trimmed mean rate at which euro-area banks borrow unsecured overnight. The ECB publishes it every
+TARGET business day (Data Portal series `EST.B.EU000A2X2A25.WT`). It fits a EUR-based portfolio:
+it is what cash in euros earned over the same period.
+
+- **Alignment:** each date takes the latest rate published for that day or before it, so weekends
+  and TARGET holidays carry the previous rate. No later rate is ever used.
+- **Average:** the simple mean over the lookback's *return* dates. 1Y, 3Y and 5Y therefore each get
+  their own rate, and the 5Y average includes the negative rates of 2021–22.
+- **Effect:** a constant rate lowers the mean return, not the volatility, so Sharpe falls by exactly
+  `r_f / σ` (annual rate over annualised volatility). No other number uses the rate.
+
+On the frozen 2026-11-30 data:
+
+| Lookback | Average €STR | Sharpe at 0% → €STR | Sortino at 0% → €STR |
+|---|---|---|---|
+| 1Y | 2.10% | 0.95 → 0.80 | 1.46 → 1.22 |
+| 3Y | 2.70% | 1.47 → 1.28 | 2.15 → 1.85 |
+| 5Y | 2.18% | 1.12 → 0.98 | 1.68 → 1.46 |
+
+- **Manual rate:** `PF` accepts a fixed rate from −5% to 20% instead (0% gives the v0.1 figures).
+- **Availability:** the ECB's server can take 10 seconds or hang, so no request waits for it. The API
+  answers from the rates it holds, first a copy saved in the repository
+  (`data/snapshot/estr.csv`), and refreshes them once a day in the background. `DATA` shows the
+  latest rate, the averages and whether the saved copy is in use. If no rate exists for the period,
+  the ratios use 0% and the tooltip says so.
+
+**Limitations.** €STR is quoted on a 360-day year; it is used as quoted, which understates the
+yearly rate by a factor 365/360 (about 0.04 points at 2.7%). One average per lookback ignores that
+the rate moved within it. €STR is an interbank rate, not what a private investor earns on cash. The
+saved copy carries its last value forward until live rates arrive.
 
 ## 9. Portfolio monitoring (`engine/portfolio/`, code `PORT`, v0.2.5)
 
@@ -381,4 +415,6 @@ holdings are today's survivors.
 - Scholes, M. & Williams, J. (1977). Estimating betas from nonsynchronous data. *Journal of Financial Economics*, 5(3).
 - Acerbi, C. & Tasche, D. (2002). On the coherence of expected shortfall. *Journal of Banking & Finance*, 26(7).
 - Bacon, C. (2008). *Practical Portfolio Performance Measurement and Attribution*, 2nd ed. (time- and money-weighted returns).
+- European Central Bank (2019). *The euro short-term rate (€STR) methodology and policies.*
+- Sharpe, W. (1994). The Sharpe ratio. *Journal of Portfolio Management*, 21(1).
 - CFA Institute (2020). *Global Investment Performance Standards (GIPS) for Firms* (time-weighted returns).

@@ -84,6 +84,8 @@ export interface RiskReport {
   settings: {
     notional_eur: number;
     risk_free_annual: number;
+    /** Set by the browser: where the rate came from ("missing" = no €STR history, 0% used). */
+    risk_free_source?: RiskFreeSource;
     ewma_lambda: number;
     mc_simulations: number;
     mc_dof: number;
@@ -147,6 +149,19 @@ export interface SecurityInfo {
 }
 
 /** Clean EUR closes over five years (POST /api/dataset): the browser computes the rest. */
+export type RiskFreeSource = "estr" | "manual" | "missing";
+
+/** Annual €STR (decimal) on every dataset date, for the risk-free rate in Sharpe and Sortino. */
+export interface RiskFree {
+  name: string;
+  /** ECB Data Portal series key. */
+  series: string;
+  /** "saved": the engine used its bundled copy because the ECB had not answered yet. */
+  source: "ecb" | "saved";
+  last_date: string;
+  rates: number[];
+}
+
 export interface Dataset {
   as_of: string;
   end: string;
@@ -162,6 +177,8 @@ export interface Dataset {
   windows: LookbackWindow[];
   /** Absent in snapshots built before v0.2.5: holdings then show as "Unclassified". */
   securities?: Record<string, SecurityInfo>;
+  /** Absent in snapshots built before v0.2.6; null when no rate history covers the dataset. */
+  risk_free?: RiskFree | null;
 }
 
 /** One investment path of the what-if simulator (the portfolio or the benchmark). */

@@ -8,9 +8,9 @@ conversion.
 **Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
 the first load after a quiet spell can take 30–60 s while the free-tier risk engine wakes up).
 
-![M-O Terminal v0.2.4: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.2.4.png)
+![M-O Terminal v0.2.6: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.2.6.png)
 
-<img src="docs/terminal-v0.2.4-phone.png" alt="M-O Terminal on a phone: one panel with function tabs" width="260">
+<img src="docs/terminal-v0.2.6-phone.png" alt="M-O Terminal on a phone: one panel with function tabs" width="260">
 
 ![The Portfolio page: positions since inception, value against the benchmark, allocation by sector and the holdings table with drifted and target weights](docs/portfolio-v0.2.5.png)
 
@@ -42,7 +42,7 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | `PAIR` | Pair analysis | `PAIR SAP.DE SIE.DE`: rolling 63-day correlation, return scatter with a fitted line, slope and R² (also opened by clicking a correlation cell) |
 | `DATA` | Market data | Data source and quality log; `DATA AAPL` shows price history in local currency and EUR |
 | `PORT` | Portfolio page | Buy-and-hold positions since inception, P&L, allocation donut, holdings table and the what-if simulator (opens `/portfolio`, also `F7`) |
-| `PF` | Holdings editor | Edit holdings, upload a `ticker,weight` CSV, set lookback, benchmark, notional, risk-free rate and the amount invested (on the Portfolio page) |
+| `PF` | Holdings editor | Edit holdings, upload a `ticker,weight` CSV, set lookback, benchmark, notional, risk-free rate (€STR or manual) and the amount invested (on the Portfolio page) |
 | `HELP` | Help | All codes and shortcuts |
 | `ABOUT` | About | Who built it, links to the source code, methodology, build log and license |
 
@@ -88,10 +88,14 @@ correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to
   Shows money-weighted (XIRR) and time-weighted returns, max drawdown and worst month, and the
   profit each holding contributed. See [METHODOLOGY.md §9](METHODOLOGY.md).
 
+**Euro risk-free rate (v0.2.6):** Sharpe and Sortino are measured against the average **€STR**
+(the ECB's euro overnight rate) over the selected lookback, not 0%. The Sharpe tooltip names the
+rate and period, `DATA` shows its source, and `PF` lets you set a manual rate instead.
+
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
-**Coming next:** €STR risk-free rate for Sharpe/Sortino (v0.2.6) · `STRS` stress testing (v0.3) ·
+**Coming next:** `STRS` stress testing (v0.3) ·
 `FCTR` factor models (v0.4) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
 reports (v0.7) · `INTL` AI risk briefing (v0.8).
 
@@ -103,13 +107,13 @@ Every model, with formulas, assumptions and limitations, is in **[METHODOLOGY.md
 
 ```
 engine/   Pure Python quant engine. Typed (mypy --strict), framework-free, fully tested
-  data/   providers (live → offline fallback, cache), cleaning, FX → EUR, quality gates
+  data/   providers (live → offline fallback, cache), cleaning, FX → EUR, €STR, quality gates
   risk/   volatility, beta, VaR/CVaR + backtest, drawdown, rolling, correlation, report
   portfolio/  buy-and-hold positions, what-if savings plan, XIRR (Newton + bisection)
 api/      FastAPI: pydantic schemas at the boundary, clear 422/503 errors, gzip, CORS
 web/      Next.js + TypeScript + Tailwind terminal UI, ECharts (Apache-2.0) for charts
   lib/quant/  browser port of the risk and position maths, cross-checked against the engine at 1e-6
-data/     demo portfolio, security classifications, bundled offline price snapshot
+data/     demo portfolio, security classifications, bundled offline price and €STR history
 tests/    pytest (engine + api, 98% coverage) · Vitest cross-check · Playwright smoke tests
 ```
 
@@ -173,8 +177,8 @@ uses the engine when live data is worth having:
 | Both markets closed (evenings, weekends, exchange holidays) | The nightly snapshot only: `DATA SNAPSHOT · markets closed · as of …` | Left asleep (`STANDBY`) |
 | Any time: custom portfolio, single-ticker `DATA`, Monte Carlo on a custom portfolio | Computed live | Woken on demand; the status bar shows `WAKING ENGINE… 12s` |
 
-The snapshot (≈ 320 KB) holds the demo portfolio's five-year EUR prices, Monte Carlo VaR for
-1Y/3Y/5Y, and the next 30 days of XETRA and NYSE holidays. The site serves it at
+The snapshot (≈ 330 KB) holds the demo portfolio's five-year EUR prices, the €STR rate for each
+date, Monte Carlo VaR for 1Y/3Y/5Y, and the next 30 days of XETRA and NYSE holidays. The site serves it at
 `/data/snapshot.json` through a rewrite in `web/vercel.json` (same address, no CORS); Vercel
 never builds the `snapshot-data` branch. If that file is missing (local runs, preview
 deployments, before the first nightly run) the terminal uses the committed fallback
@@ -208,6 +212,10 @@ Configuration and rationale: [`api/security.py`](api/security.py).
 
 Prices and FX from Yahoo Finance via `yfinance` (free; unofficial; for educational use). The
 bundled snapshot covers the demo portfolio and common benchmarks over five years.
+
+€STR (the risk-free rate) from the European Central Bank's Data Portal, series
+`EST.B.EU000A2X2A25.WT` (free, no key). `python -m scripts.build_snapshot --rates` refreshes the
+saved copy.
 
 ## License
 

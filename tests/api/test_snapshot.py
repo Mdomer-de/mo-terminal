@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from engine.data.providers import SnapshotProvider
+from engine.data.rates import SavedRates
 from scripts.build_snapshot import (
     FALLBACK_HOLIDAY_DAYS,
     build_payload,
@@ -65,6 +66,7 @@ def test_fallback_snapshot_is_current(fallback: dict[str, Any]) -> None:
     which may differ in the last digit between operating systems)."""
     fresh = build_payload(
         SnapshotProvider(FROZEN),
+        SavedRates(),
         date(2026, 11, 30),
         "fallback",
         fallback["as_of"],
@@ -83,6 +85,8 @@ def test_fallback_snapshot_is_current(fallback: dict[str, Any]) -> None:
         (lambda p: p["dataset"]["tickers"].pop(), "dataset tickers"),
         (lambda p: p["dataset"]["prices"]["SAP.DE"].pop(), "lengths"),
         (lambda p: p["monte_carlo"].pop(), "Monte Carlo"),
+        (lambda p: p["dataset"].update(risk_free=None), "€STR"),
+        (lambda p: p["dataset"]["risk_free"]["rates"].pop(), "€STR"),
         (lambda p: p["holidays"].pop("NYSE"), "holiday"),
         (lambda p: p["dataset"]["prices"].pop(p["dataset"]["benchmark"]), "benchmark"),
     ],

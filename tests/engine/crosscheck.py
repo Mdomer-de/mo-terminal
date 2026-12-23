@@ -8,6 +8,7 @@ engine, this module writes ``tests/fixtures/crosscheck.json`` with:
   golden reports in ``regression_v01.json`` (also produced by the engine) to 1e-6.
 - ``positions``: buy-and-hold positions for EUR 1,000,000 invested at the dataset's first
   date, from ``engine.portfolio.build_positions``. The TypeScript port must match to 1e-6.
+- ``risk_free``: average €STR per lookback, and the Sharpe and Sortino ratios that use it.
 - ``primitives``: reference values from numpy/scipy for the statistical building blocks
   (normal quantile and CDF, chi-square tail, binomial CDF, quantiles, moments, histogram).
 
@@ -25,8 +26,11 @@ import numpy as np
 from scipy import stats
 
 from api.service import dataset_out
+from engine.data.dataset import LOOKBACK_YEARS
+from engine.data.rates import SavedRates
 from engine.portfolio import build_positions
-from tests.engine.regression import FIXTURES, frozen_dataset
+from engine.risk import RiskSettings, build_risk_report
+from tests.engine.regression import FIXTURES, frozen_dataset, frozen_risk_free
 
 CROSSCHECK_PATH = FIXTURES / "crosscheck.json"
 FIXED_AS_OF = "2026-11-30T22:15:00+00:00"  # wall-clock stamp replaced so the file is stable
@@ -90,10 +94,25 @@ def positions() -> dict[str, Any]:
     }
 
 
+def risk_free() -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for years in LOOKBACK_YEARS:
+        md = frozen_dataset().lookback(years)
+        rate = frozen_risk_free().average(md.prices.index[0])
+        kpis = build_risk_report(md, RiskSettings(risk_free_annual=rate)).kpis
+        out[str(years)] = {"average": rate, "sharpe": kpis.sharpe, "sortino": kpis.sortino}
+    return out
+
+
 def crosscheck_payload() -> dict[str, Any]:
-    dataset = dataset_out(frozen_dataset()).model_dump(mode="json")
+    dataset = dataset_out(frozen_dataset(), SavedRates()).model_dump(mode="json")
     dataset["as_of"] = FIXED_AS_OF
-    return {"dataset": dataset, "positions": positions(), "primitives": primitives()}
+    return {
+        "dataset": dataset,
+        "positions": positions(),
+        "risk_free": risk_free(),
+        "primitives": primitives(),
+    }
 
 
 def render(payload: dict[str, Any]) -> str:

@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app
-from api.schemas import DatasetRequest, HoldingIn, MonteCarloRequest
+from api.schemas import DatasetRequest, HoldingIn, MonteCarloRequest, RiskRequest
 from api.service import TerminalService, TtlCache, get_service, request_hash
 from engine.data import SnapshotProvider
+from engine.data.rates import SavedRates
 
 DEMO = [
     {"ticker": "SAP.DE", "weight": 0.5},
@@ -46,6 +48,35 @@ def test_dataset_payload(client: TestClient) -> None:
     assert d["windows"][0]["start"] > d["windows"][1]["start"] > d["windows"][2]["start"]
     assert d["windows"][2]["start"] == d["dates"][0]
     assert d["end"] == d["dates"][-1]
+
+
+def test_dataset_carries_estr_on_every_date(client: TestClient) -> None:
+    d = client.post("/api/dataset", json={"holdings": DEMO}).json()
+    rf = d["risk_free"]
+    assert (rf["name"], rf["series"]) == ("€STR", "EST.B.EU000A2X2A25.WT")
+    assert rf["source"] == "saved"  # snapshot mode never calls the ECB
+    assert len(rf["rates"]) == len(d["dates"])
+    assert rf["last_date"] <= d["end"]
+
+
+def test_risk_report_uses_estr_unless_a_rate_is_given(client: TestClient) -> None:
+    body = {"holdings": DEMO, "lookback_years": 3}
+    d = client.post("/api/dataset", json={"holdings": DEMO}).json()
+    start = next(w["start"] for w in d["windows"] if w["years"] == 3)
+    rates = [r for day, r in zip(d["dates"], d["risk_free"]["rates"], strict=True) if day > start]
+    auto = client.post("/api/risk", json=body).json()
+    assert auto["settings"]["risk_free_annual"] == pytest.approx(sum(rates) / len(rates))
+    zero = client.post("/api/risk", json={**body, "risk_free_annual": 0}).json()
+    assert zero["settings"]["risk_free_annual"] == 0
+    assert zero["kpis"]["sharpe"] > auto["kpis"]["sharpe"]
+    assert client.post("/api/risk", json={**body, "risk_free_annual": 0.21}).status_code == 422
+
+
+def test_without_any_rate_history_the_ratios_use_zero(tmp_path: Path) -> None:
+    service = TerminalService(SnapshotProvider(), "snapshot", SavedRates(tmp_path / "none.csv"))
+    holdings = [HoldingIn(ticker="SAP.DE", weight=1)]
+    assert service.dataset(DatasetRequest(holdings=holdings)).risk_free is None
+    assert service.risk(RiskRequest(holdings=holdings)).settings.risk_free_annual == 0
 
 
 def test_benchmark_that_is_also_a_holding_appears_once(client: TestClient) -> None:

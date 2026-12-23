@@ -18,9 +18,12 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Literal
 
+import pandas as pd
+
 from engine.data import SnapshotProvider, build_market_data, load_demo_portfolio
 from engine.data.dataset import LOOKBACK_YEARS, MarketDataset, build_dataset, window_start
 from engine.data.market import MarketData
+from engine.data.rates import RiskFree, SavedRates, risk_free_on
 from engine.risk import RiskSettings, build_risk_report
 from engine.risk.market_sensitivity import BETA_METHODS
 
@@ -50,6 +53,14 @@ def frozen_market_data(years: int, via: Pipeline = "direct") -> MarketData:
         window_start(FROZEN_END, years),
         FROZEN_END,
     )
+
+
+@cache
+def frozen_risk_free() -> RiskFree:
+    """€STR on the frozen dataset's dates (published rates are final, so this never drifts)."""
+    rf = risk_free_on(pd.DatetimeIndex(frozen_dataset().market.prices.index), SavedRates())
+    assert rf is not None
+    return rf
 
 
 def _clean(value: Any) -> Any:

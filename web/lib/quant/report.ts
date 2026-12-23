@@ -18,7 +18,8 @@ export interface ReportSettings {
   lookbackYears: LookbackYears;
   betaMethod: BetaMethod;
   notionalEur: number;
-  riskFreeAnnual: number;
+  /** Annual rate as a decimal; null = average €STR over the lookback. */
+  riskFreeAnnual: number | null;
 }
 
 /** Returns for one lookback: the dataset slice from the window start (same as the engine). */
@@ -51,6 +52,16 @@ export function sliceLookback(ds: Dataset, years: LookbackYears): LookbackData {
     benchmark: pctChange(ds.prices[ds.benchmark].slice(from)),
     lastPrices: Object.fromEntries(ds.tickers.map((t) => [t, ds.prices[t][ds.prices[t].length - 1]])),
   };
+}
+
+/** Average €STR over a lookback's return dates (engine/data/rates.py RiskFree.average), or
+ *  null when the dataset carries no rates. */
+export function averageEstr(ds: Dataset, years: LookbackYears): number | null {
+  const window = ds.windows.find((w) => w.years === years);
+  const rates = ds.risk_free?.rates;
+  if (!window || !rates || rates.length !== ds.dates.length) return null;
+  const from = ds.dates.findIndex((d) => d >= window.start);
+  return q.mean(rates.slice(from + 1));
 }
 
 const finite = (x: number): number | null => (Number.isFinite(x) ? x : null);
@@ -116,6 +127,8 @@ export function buildRiskReport(
   const r = d.portfolio;
   const b = d.benchmark;
   const m = s.betaMethod;
+  const estr = averageEstr(ds, s.lookbackYears);
+  const rf = s.riskFreeAnnual ?? estr ?? 0;
   const dd = q.maxDrawdown(r, d.dates);
   const ewma = q.ewmaVolatility(r, EWMA_LAMBDA);
   const corr = q.correlationMatrix(d.assets, d.dates, m);
@@ -139,7 +152,8 @@ export function buildRiskReport(
     data_source: ds.data_source,
     settings: {
       notional_eur: s.notionalEur,
-      risk_free_annual: s.riskFreeAnnual,
+      risk_free_annual: rf,
+      risk_free_source: s.riskFreeAnnual != null ? "manual" : estr != null ? "estr" : "missing",
       ewma_lambda: EWMA_LAMBDA,
       mc_simulations: MC_SIMULATIONS,
       mc_dof: MC_DOF,
@@ -161,8 +175,8 @@ export function buildRiskReport(
       },
       correlation_to_benchmark: finite(q.correlation(r, b, d.dates, m)),
       tracking_error: finite(q.trackingError(r, b, d.dates, m)),
-      sharpe: finite(q.sharpeRatio(r, s.riskFreeAnnual)),
-      sortino: finite(q.sortinoRatio(r, s.riskFreeAnnual)),
+      sharpe: finite(q.sharpeRatio(r, rf)),
+      sortino: finite(q.sortinoRatio(r, rf)),
       max_drawdown: dd.max_drawdown,
       current_drawdown: dd.current_drawdown,
       var_95: q.historicalVar(r, 0.95),

@@ -4,12 +4,15 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { SectionTitle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { pct } from "@/lib/format";
-import { LOOKBACKS, toLookback, usePortfolio } from "@/lib/store";
-import type { Holding, LookbackYears } from "@/lib/types";
+import { LOOKBACKS, parseRiskFree, toLookback, type PortfolioSettings } from "@/lib/settings";
+import { usePortfolio } from "@/lib/store";
+import type { Holding } from "@/lib/types";
 
 // Mirror the engine's limits so users get instant feedback (the API enforces them too).
 const MAX_HOLDINGS = 50;
 const MAX_CSV_BYTES = 100 * 1024;
+
+const DEFAULT_MANUAL_RATE = 0.02; // starting value when switching from €STR to a manual rate
 
 const input =
   "w-full border border-line bg-bg px-1.5 py-0.5 text-fg outline-none focus:border-amber";
@@ -36,7 +39,7 @@ function PortfolioEditor({
   onReset,
 }: {
   initial: Holding[];
-  initialSettings: { lookbackYears: LookbackYears; benchmark: string; notionalEur: number; riskFreeAnnual: number; investedEur: number };
+  initialSettings: PortfolioSettings;
   onApply: ReturnType<typeof usePortfolio>["update"];
   onReset: () => Promise<void>;
 }) {
@@ -44,7 +47,8 @@ function PortfolioEditor({
   const [lookback, setLookback] = useState(initialSettings.lookbackYears);
   const [benchmark, setBenchmark] = useState(initialSettings.benchmark);
   const [notional, setNotional] = useState(String(initialSettings.notionalEur));
-  const [rf, setRf] = useState((initialSettings.riskFreeAnnual * 100).toFixed(2));
+  const [manualRf, setManualRf] = useState(initialSettings.riskFreeManual != null);
+  const [rf, setRf] = useState(((initialSettings.riskFreeManual ?? DEFAULT_MANUAL_RATE) * 100).toFixed(2));
   const [invested, setInvested] = useState(String(initialSettings.investedEur));
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -61,12 +65,14 @@ function PortfolioEditor({
     if (!(n > 0)) return setMessage({ kind: "err", text: "Notional must be a positive number." });
     const inv = Number(invested);
     if (!(inv > 0) || inv > 1e12) return setMessage({ kind: "err", text: "Amount invested must be a positive number up to €1 trillion." });
+    const rate = manualRf ? parseRiskFree(rf) : null;
+    if (typeof rate === "string") return setMessage({ kind: "err", text: rate });
     onApply({
       holdings,
       lookbackYears: lookback,
       benchmark: benchmark.trim().toUpperCase() || "IWDA.AS",
       notionalEur: n,
-      riskFreeAnnual: (Number(rf) || 0) / 100,
+      riskFreeManual: rate,
       investedEur: inv,
     });
   };
@@ -140,10 +146,18 @@ function PortfolioEditor({
           <span className="text-2xs text-muted">Risk notional (EUR)</span>
           <input className={`${input} text-right`} inputMode="numeric" value={notional} onChange={(e) => setNotional(e.target.value)} />
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-2xs text-muted">Risk-free % p.a.</span>
-          <input className={`${input} text-right`} inputMode="decimal" value={rf} onChange={(e) => setRf(e.target.value)} />
-        </label>
+        <div className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1">
+            <span className="text-2xs text-muted">Risk-free rate</span>
+            <select className={input} value={manualRf ? "manual" : "estr"} onChange={(e) => setManualRf(e.target.value === "manual")}>
+              <option value="estr">€STR average (auto)</option>
+              <option value="manual">Manual</option>
+            </select>
+          </label>
+          {manualRf && (
+            <input aria-label="Manual risk-free rate, % a year" className={`${input} text-right`} inputMode="decimal" value={rf} onChange={(e) => setRf(e.target.value)} />
+          )}
+        </div>
         <label className="flex flex-col gap-1">
           <span className="text-2xs text-muted">Invested at inception (EUR)</span>
           <input className={`${input} text-right`} inputMode="numeric" value={invested} onChange={(e) => setInvested(e.target.value)} />

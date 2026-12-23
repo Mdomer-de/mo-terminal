@@ -11,7 +11,8 @@ import { StatusBar } from "@/components/StatusBar";
 import { BETA_METHODS } from "@/components/ui";
 import { FUNCTION_MAP, GO_PARAM, pageFor, parseCommand, TABS, type PanelCommand } from "@/lib/commands";
 import { back, current, DEFAULT_LAYOUT, LAYOUT_KEY, LAYOUTS, move, nextPanel, parseLayout, show, type LayoutState } from "@/lib/layout";
-import { LOOKBACKS, useHolidays, usePortfolio, useRiskReport } from "@/lib/store";
+import { LOOKBACKS } from "@/lib/settings";
+import { useHolidays, usePortfolio, useRiskReport } from "@/lib/store";
 import { WorkspaceContext, type WorkspaceLinks } from "@/lib/workspace";
 
 const VERSION = process.env.NEXT_PUBLIC_APP_VERSION;

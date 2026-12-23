@@ -42,6 +42,9 @@ function HoldingRow({ h }: { h: HoldingRisk }) {
   );
 }
 
+/** The rate Sharpe and Sortino use, e.g. "€STR 2.9%" (or "rf 2.0%" when set by hand). */
+const riskFreeLabel = (s: RiskReport["settings"]) => `${s.risk_free_source === "estr" ? "€STR" : "rf"} ${pct(s.risk_free_annual, 1)}`;
+
 export function RiskView({ ticker }: { ticker?: string }) {
   const resource = useRiskReport(ticker);
   return (
@@ -59,7 +62,7 @@ export function RiskView({ ticker }: { ticker?: string }) {
               <Kpi label="VaR 99% 1d" value={pct(k.var_99)} sub={eur(var99?.var_1d_eur)} term="var" />
               <Kpi label="CVaR 95% 1d" value={pct(k.cvar_95)} sub="expected shortfall" term="cvar" />
               <Kpi label="Max Drawdown" value={pct(k.max_drawdown, 1)} className="text-down" sub={`now ${pct(k.current_drawdown, 1)}`} term="maxDrawdown" />
-              <Kpi label="Sharpe" value={num(k.sharpe)} sub={`Sortino ${num(k.sortino)}`} term="sharpe" />
+              <Kpi label="Sharpe" value={num(k.sharpe)} sub={`Sortino ${num(k.sortino)} · ${riskFreeLabel(r.settings)}`} term="sharpe" riskFree={{ annual: r.settings.risk_free_annual, source: r.settings.risk_free_source ?? "manual", start: r.start, end: r.end }} />
             </KpiStrip>
             <SectionTitle right={<SubjectNote ticker={ticker} report={r} />}>Cumulative performance (rebased 100, EUR)</SectionTitle>
             <div className="min-h-32 flex-1">

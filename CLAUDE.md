@@ -100,7 +100,7 @@ mo-terminal/
 - [x] **v0.1 — Foundation & core risk:** monorepo, CI, deployed skeleton, command bar, data
       layer with FX; annualized & EWMA volatility, beta, historical / parametric /
       Monte Carlo VaR (95/99%), CVaR, max drawdown, rolling metrics, correlation heatmap.
-- [ ] **v0.2 — Speed, interactivity & Portfolio page:** client-side risk maths (cross-checked
+- [x] **v0.2 — Speed, interactivity & Portfolio page:** client-side risk maths (cross-checked
       against the engine), market-clock hosting with nightly snapshots, clickable tabs,
       command palette, linked views; Portfolio page (allocation, P&L, what-if simulator with
       Sparplan); €STR risk-free rate; premium design pass. Ships phase by phase:

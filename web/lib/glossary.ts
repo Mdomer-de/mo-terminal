@@ -2,13 +2,22 @@
 // filled in with the current method and lookback so a tooltip always describes the number
 // on screen.
 
-import type { BetaMethod } from "./types";
+import type { BetaMethod, RiskFreeSource } from "./types";
 
 export interface GlossaryContext {
   lookbackYears: number;
   betaMethod: BetaMethod;
   benchmark: string;
-  riskFreeAnnual: number;
+  /** The risk-free rate behind the Sharpe and Sortino on screen (from their report). */
+  riskFree?: { annual: number; source: RiskFreeSource; start: string; end: string };
+}
+
+function describeRiskFree(rf: GlossaryContext["riskFree"]): string {
+  if (!rf) return "";
+  const rate = `${(rf.annual * 100).toFixed(2)}% a year`;
+  if (rf.source === "manual") return ` Risk-free rate: ${rate}, set by hand.`;
+  if (rf.source === "missing") return " Risk-free rate: 0%, because €STR is not available.";
+  return ` Risk-free rate: ${rate}, the average €STR (euro overnight rate, ECB) from ${rf.start} to ${rf.end}.`;
 }
 
 const BETA_HOW: Record<BetaMethod, string> = {
@@ -27,7 +36,6 @@ export type Term =
   | "cvar"
   | "maxDrawdown"
   | "sharpe"
-  | "sortino"
   | "skewness"
   | "kurtosis"
   | "trackingError"
@@ -66,9 +74,7 @@ export function define(term: Term, c: GlossaryContext): string {
     case "maxDrawdown":
       return `Largest fall from a previous peak to a later low within the ${window}.`;
     case "sharpe":
-      return `Excess return per unit of volatility, risk-free rate ${(c.riskFreeAnnual * 100).toFixed(1)}% a year.`;
-    case "sortino":
-      return "Like Sharpe, but divides by downside volatility only, so upside swings are not penalised.";
+      return `Return above the risk-free rate per unit of volatility. Sortino counts downside volatility only.${describeRiskFree(c.riskFree)}`;
     case "skewness":
       return "Asymmetry of daily returns. Negative = large losses more common than large gains.";
     case "kurtosis":

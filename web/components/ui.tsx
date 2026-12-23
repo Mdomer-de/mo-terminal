@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { define, type Term } from "@/lib/glossary";
-import { LOOKBACKS, usePortfolio, type Resource } from "@/lib/store";
+import { define, type GlossaryContext, type Term } from "@/lib/glossary";
+import { LOOKBACKS } from "@/lib/settings";
+import { usePortfolio, type Resource } from "@/lib/store";
 import type { BetaMethod, DataIssue, LookbackYears } from "@/lib/types";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -111,14 +112,14 @@ export function Tooltip({ text, children, className = "" }: { text: string; chil
 }
 
 /** Glossary definition for `term`, filled in with the current settings. */
-export function useDefinition(term: Term | undefined): string | undefined {
+export function useDefinition(term: Term | undefined, riskFree?: GlossaryContext["riskFree"]): string | undefined {
   const { settings } = usePortfolio();
   if (!term || !settings) return undefined;
   return define(term, {
     lookbackYears: settings.lookbackYears,
     betaMethod: settings.betaMethod,
     benchmark: settings.benchmark,
-    riskFreeAnnual: settings.riskFreeAnnual,
+    riskFree,
   });
 }
 
@@ -145,6 +146,7 @@ export function Kpi({
   className = "text-fg",
   sub,
   term,
+  riskFree,
   selected = false,
 }: {
   label: string;
@@ -155,8 +157,10 @@ export function Kpi({
   selected?: boolean;
   /** Glossary entry shown as a tooltip on the label. */
   term?: Term;
+  /** The rate behind this figure, named in its tooltip (Sharpe and Sortino). */
+  riskFree?: GlossaryContext["riskFree"];
 }) {
-  const definition = useDefinition(term);
+  const definition = useDefinition(term, riskFree);
   const flash = useFlashOnChange(value);
   return (
     <div className="min-w-0 bg-panel-2 px-2 py-1" data-selected={selected || undefined}>

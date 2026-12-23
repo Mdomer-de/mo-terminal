@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { BetaMethod, Dataset, LookbackYears, MonteCarlo, RiskReport } from "../../types";
-import { buildRiskReport } from "../report";
+import { averageEstr, buildRiskReport } from "../report";
 import { histogram } from "../risk";
 import { binomCdf, chi2Sf1, excessKurtosis, normCdf, normPpf, quantile, skewness, std } from "../stats";
 
@@ -26,7 +26,11 @@ interface Primitives {
   histogram: { edges: number[]; counts: number[]; normal_density: number[] };
 }
 
-const { dataset, primitives: P } = load<{ dataset: Dataset; primitives: Primitives }>("crosscheck.json");
+const { dataset, primitives: P, risk_free: riskFree } = load<{
+  dataset: Dataset;
+  primitives: Primitives;
+  risk_free: Record<string, { average: number; sharpe: number; sortino: number }>;
+}>("crosscheck.json");
 const golden = load<Record<string, Omit<RiskReport, "as_of">>>("regression_v01.json");
 
 /** Documented tolerance: relative 1e-6, with an absolute floor for values near zero. */
@@ -96,4 +100,25 @@ describe("browser risk report equals the engine report", () => {
       expect(mismatches(expected, actual, key)).toEqual([]);
     });
   }
+});
+
+describe("€STR as the risk-free rate equals the engine", () => {
+  const settings = { betaMethod: "weekly", notionalEur: 1e6 } as const;
+  for (const [key, ref] of Object.entries(riskFree)) {
+    const lookbackYears = Number(key) as LookbackYears;
+    it(`${key}Y average, Sharpe and Sortino`, () => {
+      const r = buildRiskReport(dataset, { ...settings, lookbackYears, riskFreeAnnual: null });
+      const actual = { average: r.settings.risk_free_annual, sharpe: r.kpis.sharpe, sortino: r.kpis.sortino };
+      expect(mismatches(ref, actual, key)).toEqual([]);
+      expect(r.settings.risk_free_source).toBe("estr");
+    });
+  }
+  it("a manual rate wins; without rates the report falls back to 0% and says so", () => {
+    const manual = buildRiskReport(dataset, { ...settings, lookbackYears: 3, riskFreeAnnual: 0.01 });
+    expect(manual.settings).toMatchObject({ risk_free_annual: 0.01, risk_free_source: "manual" });
+    const old = { ...dataset, risk_free: undefined }; // a snapshot built before v0.2.6
+    expect(averageEstr(old, 3)).toBeNull();
+    const report = buildRiskReport(old, { ...settings, lookbackYears: 3, riskFreeAnnual: null });
+    expect(report.settings).toMatchObject({ risk_free_annual: 0, risk_free_source: "missing" });
+  });
 });

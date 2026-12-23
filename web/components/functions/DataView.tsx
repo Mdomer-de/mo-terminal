@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { base, CHART, EChart, timeAxis, valueAxis } from "@/components/charts/EChart";
 import { IssueList, Kpi, KpiStrip, Load, SectionTitle, Segmented, TickerLink, useHighlightClass } from "@/components/ui";
 import { num, pct, price, tone } from "@/lib/format";
-import { useRiskReport, useSecurity } from "@/lib/store";
+import { averageEstr } from "@/lib/quant/report";
+import { LOOKBACKS } from "@/lib/settings";
+import { usePortfolioDataset, useRiskReport, useSecurity } from "@/lib/store";
 import type { HoldingRisk, Security } from "@/lib/types";
 
 function PriceChart({ sec, eurView }: { sec: Security; eurView: boolean }) {
@@ -105,11 +107,34 @@ function PortfolioData() {
               ))}
             </tbody>
           </table>
+          <SectionTitle>Risk-free rate</SectionTitle>
+          <RiskFreeData />
           <SectionTitle>Data quality log</SectionTitle>
           <IssueList issues={r.issues} />
         </div>
       )}
     </Load>
+  );
+}
+
+/** €STR behind the Sharpe and Sortino ratios: latest value, averages and where it came from. */
+function RiskFreeData() {
+  const dataset = usePortfolioDataset();
+  if (dataset.status !== "ready") return null;
+  const ds = dataset.data;
+  const rf = ds.risk_free;
+  if (!rf) return <div className="px-2 py-1 text-muted">€STR is not in this dataset, so Sharpe and Sortino use 0% unless you set a rate.</div>;
+  return (
+    <div className="px-2 py-1 text-muted" data-testid="risk-free">
+      {rf.name} <span className="num text-fg">{pct(rf.rates[rf.rates.length - 1], 3)}</span> on {rf.last_date} · average{" "}
+      {LOOKBACKS.filter((y) => averageEstr(ds, y) != null).map((y) => (
+        <span key={y}>
+          {y}Y <span className="num text-fg">{pct(averageEstr(ds, y), 2)}</span>{" "}
+        </span>
+      ))}
+      · European Central Bank, {rf.series}
+      {rf.source === "saved" && " · saved copy, the ECB has not answered yet"}
+    </div>
   );
 }
 

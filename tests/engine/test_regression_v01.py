@@ -36,7 +36,7 @@ def test_headline_numbers(report_3y_weekly: dict[str, Any]) -> None:
     assert k["beta_by_method"]["daily"] == pytest.approx(0.6832, abs=5e-5)
     assert k["beta_by_method"]["dimson"] == pytest.approx(0.9742, abs=5e-5)
     assert k["var_95"] == pytest.approx(0.01275, abs=5e-6)  # historical VaR 95% 1D
-    assert k["sharpe"] == pytest.approx(1.4711, abs=5e-5)  # risk-free 0% (fixed in v0.2)
+    assert k["sharpe"] == pytest.approx(1.4711, abs=5e-5)  # at 0%; with €STR: test_rates.py
     assert k["sortino"] == pytest.approx(2.1506, abs=5e-5)
     spy = next(h for h in report_3y_weekly["holdings"] if h["ticker"] == "SPY")
     assert spy["beta"] == pytest.approx(1.0461, abs=5e-5)
@@ -91,6 +91,8 @@ def test_crosscheck_fixture_is_current() -> None:
     fresh = json.loads(json.dumps(crosscheck_payload()))
     stale = "crosscheck.json is stale: run python -m tests.engine.crosscheck --update"
     assert stored["dataset"] == fresh["dataset"], stale
+    for block in ("risk_free", "positions"):
+        assert not _mismatches(stored[block], fresh[block], block, 1e-12, 0.0), stale
     assert not _mismatches(stored["primitives"], fresh["primitives"], "primitives", 1e-12, 0.0), (
         stale
     )

@@ -1,13 +1,15 @@
 """Build the offline price snapshot (CSV) or the nightly web snapshot (JSON).
 
     python -m scripts.build_snapshot                 # refresh data/snapshot/prices.csv
+    python -m scripts.build_snapshot --rates         # refresh data/snapshot/estr.csv (ECB)
     python -m scripts.build_snapshot --json out.json # nightly web snapshot (live data)
     python -m scripts.build_snapshot --json web/public/data/snapshot.fallback.json \\
         --prices tests/fixtures/prices_2026-11-30.csv --end 2026-11-30 --kind fallback
 
 The web snapshot holds everything the terminal needs to open the demo portfolio without
-waking the API: five years of clean EUR prices, Monte Carlo VaR for every lookback, and the
-upcoming XETRA and NYSE holidays (so the market clock knows when exchanges are closed).
+waking the API: five years of clean EUR prices, the €STR risk-free rate, Monte Carlo VaR for
+every lookback, and the upcoming XETRA and NYSE holidays (so the market clock knows when
+exchanges are closed).
 """
 
 from __future__ import annotations
@@ -31,6 +33,13 @@ from engine.data.providers import (
     PriceProvider,
     SnapshotProvider,
     YFinanceProvider,
+)
+from engine.data.rates import (
+    SAVED_RATES_PATH,
+    EcbRates,
+    FallbackRates,
+    RateProvider,
+    SavedRates,
 )
 
 EXTRA_TICKERS = ["^GDAXI", "^STOXX50E", "^GSPC", "BMW.DE", "BAS.DE", "AMZN", "GOOGL", "META"]
@@ -56,11 +65,16 @@ def exchange_holidays(start: date, days: int) -> dict[str, list[str]]:
 
 
 def build_payload(
-    provider: PriceProvider, end: date, kind: str, as_of: str, holiday_days: int
+    provider: PriceProvider,
+    rates: RateProvider,
+    end: date,
+    kind: str,
+    as_of: str,
+    holiday_days: int,
 ) -> dict[str, Any]:
     demo = load_demo_portfolio()
     ds = build_dataset(demo, provider, end, DEFAULT_BENCHMARK)
-    dataset = dataset_out(ds).model_dump(mode="json")
+    dataset = dataset_out(ds, rates).model_dump(mode="json")
     dataset["as_of"] = as_of
     return {
         "schema": SCHEMA_VERSION,
@@ -97,6 +111,8 @@ def validate(payload: dict[str, Any], now: datetime | None = None) -> list[str]:
         problems.append("price series lengths differ from the date index")
     if ds.get("benchmark") not in ds.get("prices", {}):
         problems.append("benchmark prices missing")
+    if len((ds.get("risk_free") or {}).get("rates", [])) != n:
+        problems.append("€STR rates missing or not aligned with the dates")
     years = sorted(m["lookback_years"] for m in payload.get("monte_carlo", []))
     if years != sorted(w["years"] for w in ds.get("windows", [])):
         problems.append(f"Monte Carlo lookbacks {years} do not match the dataset windows")
@@ -124,15 +140,24 @@ def write_csv() -> None:
     print(f"Wrote {fetch.prices.shape} to {SNAPSHOT_PATH}")
 
 
+def write_rates() -> None:
+    percent = (EcbRates().history().rates * 100).round(3)
+    percent.rename("percent").to_csv(SAVED_RATES_PATH, index_label="date", lineterminator="\n")
+    print(f"Wrote {percent.size} rates up to {percent.index[-1].date()} to {SAVED_RATES_PATH}")
+
+
 def write_json(out: Path, prices: Path | None, end: date | None, kind: str) -> int:
     if prices is None:
         provider: PriceProvider = FallbackProvider(YFinanceProvider(), SnapshotProvider())
+        rates: RateProvider = FallbackRates(EcbRates(), SavedRates())
         as_of = datetime.now(UTC).isoformat(timespec="seconds")
     else:
         provider = SnapshotProvider(prices)
+        rates = SavedRates()  # published rates are final, so past dates never change
         as_of = f"{end}T22:15:00+00:00"  # frozen data: a fixed stamp keeps the file stable
     payload = build_payload(
         provider,
+        rates,
         end or date.today(),
         kind,
         as_of,
@@ -145,16 +170,22 @@ def write_json(out: Path, prices: Path | None, end: date | None, kind: str) -> i
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, separators=(",", ":")) + "\n", "utf-8", newline="\n")
     print(f"Wrote {kind} snapshot to {out} ({out.stat().st_size / 1024:.0f} KB, as of {as_of})")
+    rf = payload["dataset"]["risk_free"]
+    print(f"€STR source: {rf['source']}, last rate {rf['last_date']}")
     return 0
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rates", action="store_true", help="refresh the saved €STR history")
     parser.add_argument("--json", type=Path, help="write the web snapshot here")
     parser.add_argument("--prices", type=Path, help="price CSV instead of live data")
     parser.add_argument("--end", type=date.fromisoformat, help="last day (with --prices)")
     parser.add_argument("--kind", choices=["nightly", "fallback"], default="nightly")
     args = parser.parse_args()
+    if args.rates:
+        write_rates()
+        return
     if args.json is None:
         write_csv()
         return

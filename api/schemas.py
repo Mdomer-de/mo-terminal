@@ -67,7 +67,9 @@ class RiskRequest(Schema):
     lookback_years: LookbackYears = 3
     benchmark: str = Field(default="IWDA.AS", max_length=20)
     notional_eur: float = Field(default=1_000_000.0, gt=0, le=1e12)
-    risk_free_annual: float = Field(default=0.0, ge=-0.05, le=0.2)
+    risk_free_annual: float | None = Field(
+        default=None, ge=-0.05, le=0.2, description="null: average €STR over the lookback"
+    )
     beta_method: BetaMethod = "weekly"
 
 
@@ -245,6 +247,16 @@ class LookbackWindowOut(Schema):
     issues: list[DataIssueOut]
 
 
+class RiskFreeOut(Schema):
+    """Annual €STR (decimal) on every dataset date; the browser averages it per lookback."""
+
+    name: str
+    series: str  # ECB Data Portal series key
+    source: Literal["ecb", "saved"]  # saved: the ECB was unreachable, bundled copy used
+    last_date: str  # latest published rate used
+    rates: list[float]
+
+
 class DatasetOut(Schema):
     """Clean EUR closes over the longest lookback: everything the browser needs to compute
     the light risk metrics for any lookback, method, confidence or horizon."""
@@ -262,6 +274,7 @@ class DatasetOut(Schema):
     prices: dict[str, list[float]]  # holdings and benchmark, EUR
     windows: list[LookbackWindowOut]
     securities: dict[str, SecurityInfoOut]  # holdings; unknown tickers are "Unclassified"
+    risk_free: RiskFreeOut | None  # null: no €STR history covers the dataset
 
 
 class OutcomeOut(Schema):

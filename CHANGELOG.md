@@ -3,6 +3,29 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.2.6] — 2026-12-23 · V2·P5 (€STR risk-free rate)
+
+Completes v0.2. **Sharpe and Sortino change on purpose**; no other number moves.
+
+### Changed
+- Sharpe and Sortino use the average €STR over the lookback instead of 0%. On the frozen demo data
+  (3Y): Sharpe 1.47 → 1.28 and Sortino 2.15 → 1.85, with an average €STR of 2.70%.
+- `POST /api/risk`: `risk_free_annual` now defaults to `null` (average €STR). Send `0` for the old
+  behaviour.
+- Saved settings move over by themselves: the old 0% default becomes €STR, and a rate you chose
+  stays as a manual rate.
+
+### Added
+- €STR history from the ECB Data Portal, refreshed daily in the background with a copy saved in the
+  repository. The nightly snapshot and `POST /api/dataset` carry the rate for every date.
+- `PF`: risk-free rate "€STR average (auto)" or manual, with validation (−5% to 20%).
+- The Sharpe tooltip names the rate and its period (the KPI too, in a wide panel); `DATA` shows the latest €STR, the
+  1Y/3Y/5Y averages and the source.
+
+### Fixed
+- Accessibility: footer links are underlined (they differed by colour only), and allocation legend
+  rows are at least 24 px high.
+
 ## [0.2.5] — 2026-12-19 · V2·P4 (Portfolio page)
 
 No change to any risk-page number: the risk pages keep their constant-weight portfolio.

@@ -27,6 +27,16 @@ from engine.data.calendar import EXCHANGES, session_status
 from engine.data.dataset import MarketDataset, build_dataset, window_start
 from engine.data.market import MarketData
 from engine.data.providers import CachingProvider, PriceProvider
+from engine.data.rates import (
+    ESTR_NAME,
+    ESTR_SERIES,
+    BackgroundRates,
+    EcbRates,
+    RateProvider,
+    RiskFree,
+    SavedRates,
+    risk_free_on,
+)
 from engine.data.securities import classify_all
 from engine.portfolio import whatif
 from engine.portfolio.whatif import Outcome
@@ -80,7 +90,19 @@ def _iso(ts: pd.Timestamp) -> str:
     return ts.date().isoformat()
 
 
-def dataset_out(ds: MarketDataset) -> schemas.DatasetOut:
+def _risk_free_out(rf: RiskFree | None) -> schemas.RiskFreeOut | None:
+    if rf is None:
+        return None
+    return schemas.RiskFreeOut(
+        name=ESTR_NAME,
+        series=ESTR_SERIES,
+        source=rf.source,
+        last_date=_iso(rf.last_date),
+        rates=[round(float(v), 7) for v in rf.rates],  # published to 0.001%, i.e. 1e-5
+    )
+
+
+def dataset_out(ds: MarketDataset, rates: RateProvider) -> schemas.DatasetOut:
     """Serialise a dataset for the browser. Prices keep full float precision so browser
     returns are bit-identical to the engine's."""
     m = ds.market
@@ -111,6 +133,7 @@ def dataset_out(ds: MarketDataset) -> schemas.DatasetOut:
             t: schemas.SecurityInfoOut.model_validate(info)
             for t, info in classify_all(tickers).items()
         },
+        risk_free=_risk_free_out(risk_free_on(pd.DatetimeIndex(panel.index), rates)),
     )
 
 
@@ -189,8 +212,11 @@ def monte_carlo_out(md: MarketData, lookback_years: int) -> schemas.MonteCarloOu
 
 
 class TerminalService:
-    def __init__(self, provider: PriceProvider, data_mode: str) -> None:
+    def __init__(
+        self, provider: PriceProvider, data_mode: str, rates: RateProvider | None = None
+    ) -> None:
         self.provider = CachingProvider(provider)
+        self.rates = rates or SavedRates()
         self.data_mode = data_mode
         self._datasets: TtlCache[str, MarketDataset] = TtlCache()
         self._monte_carlo: TtlCache[str, schemas.MonteCarloOut] = TtlCache()
@@ -211,17 +237,23 @@ class TerminalService:
             key, lambda: build_dataset(portfolio, self.provider, end, benchmark.upper())
         )
 
+    def _average_estr(self, md: MarketData) -> float:
+        """Average €STR over a lookback; 0% if no rate history is available (as in v0.1)."""
+        rf = risk_free_on(pd.DatetimeIndex(md.prices.index), self.rates)
+        return 0.0 if rf is None else rf.average(pd.Timestamp(md.prices.index[0]))
+
     def risk(self, request: schemas.RiskRequest) -> schemas.RiskReportOut:
         md = self._dataset(request.holdings, request.benchmark).lookback(request.lookback_years)
+        manual = request.risk_free_annual
         settings = RiskSettings(
             notional_eur=request.notional_eur,
-            risk_free_annual=request.risk_free_annual,
+            risk_free_annual=self._average_estr(md) if manual is None else manual,
             beta_method=request.beta_method,
         )
         return schemas.RiskReportOut.model_validate(build_risk_report(md, settings))
 
     def dataset(self, request: schemas.DatasetRequest) -> schemas.DatasetOut:
-        return dataset_out(self._dataset(request.holdings, request.benchmark))
+        return dataset_out(self._dataset(request.holdings, request.benchmark), self.rates)
 
     def monte_carlo(self, request: schemas.MonteCarloRequest) -> schemas.MonteCarloOut:
         """Monte Carlo VaR/CVaR (the heavy job), cached by a hash of its inputs."""
@@ -300,8 +332,8 @@ class TerminalService:
 @lru_cache(maxsize=1)
 def get_service() -> TerminalService:
     mode = os.environ.get(DATA_MODE_ENV, "live").lower()
-    snapshot = SnapshotProvider()
-    provider: PriceProvider = (
-        snapshot if mode == "snapshot" else FallbackProvider(YFinanceProvider(), snapshot)
-    )
-    return TerminalService(provider, mode)
+    if mode == "snapshot":
+        return TerminalService(SnapshotProvider(), mode, SavedRates())
+    rates = BackgroundRates(EcbRates(), SavedRates())
+    rates.refresh_if_due()  # start now, so rates are usually in by the time prices are
+    return TerminalService(FallbackProvider(YFinanceProvider(), SnapshotProvider()), mode, rates)

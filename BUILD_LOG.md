@@ -648,3 +648,51 @@ Checked on the live site:
 - A what-if run on the production engine (€10,000 plus €500 a month) returned an XIRR of 18.24%,
   against 12.87% for the benchmark, matching the local run.
 - The status bar reads v0.2.5, with no console errors.
+
+## 2026-12-23 — Release v0.2.6 (V2·P5): €STR risk-free rate, completes v0.2
+**Mo asked for:** the remaining phases today, to complete v0.2. Effort High: Mo wants the free
+extra usage (until 4 January) put to good use.
+
+**Decision Mo made earlier (applied here):** €STR from the ECB, averaged over the lookback, as the
+risk-free rate in Sharpe and Sortino, with an optional manual rate.
+
+**Before and after** (demo portfolio, frozen 2026-11-30 data; the only numbers that change)
+
+| Lookback | Average €STR | Sharpe before → after | Sortino before → after |
+|---|---|---|---|
+| 1Y | 2.10% | 0.95 → 0.80 | 1.46 → 1.22 |
+| 3Y | 2.70% | 1.47 → 1.28 | 2.15 → 1.85 |
+| 5Y | 2.18% | 1.12 → 0.98 | 1.68 → 1.46 |
+
+**My own choices (flag if you disagree)**
+- **The 0% results stay locked.** The v0.1 golden file is untouched, and the €STR values are locked
+  next to it. That proves the rate is the only thing that changed.
+- **Old settings move over.** A saved 0% was the old default, so it becomes €STR. A rate someone
+  typed in stays as a manual rate.
+- **The rate is visible.** The Sharpe tooltip gives the rate and period, `DATA` shows the latest rate,
+  the averages and the source, and the KPI itself shows "€STR 2.7%" when its panel is wide enough
+  (in the four-panel layout that part is cut off).
+
+**Problems found and solved**
+- **The ECB's server is slow and erratic.** The same small request took 9 to 15 seconds, or hung for
+  over a minute. The first design would have made users wait for it. Now the API answers from
+  the rates it holds (first a copy saved in the repository) and refreshes them in the background.
+  In a live test the first answer took under 0.1 s, the ECB data arrived 4.6 s later, and both
+  matched.
+- **Longer waits did not help.** A 60-second timeout still hung, so the client makes four attempts of
+  25 seconds each.
+- **A test browser crash.** Lighthouse's tab crashed once on the terminal page. 40 fresh loads gave no
+  crash and no page error, and the page stops using the network after 3 seconds, so it was the
+  test tool.
+
+**v0.2 targets, measured on the production build** (Lighthouse, desktop)
+
+| Page | Performance | Accessibility | Largest paint |
+|---|---|---|---|
+| Terminal (local build) | 98 | 96 | 0.7 s |
+| Portfolio (local build) | 99 | 93 | 0.9 s |
+| Terminal (live site, v0.2.5) | 96 | 96 | 1.0 s |
+
+Targets were 90 or higher, and a first paint under 1.5 s. Switching a method recomputes in 13–47 ms
+(target 100 ms). The two accessibility findings, colour-only footer links and low legend rows,
+were fixed after these runs.

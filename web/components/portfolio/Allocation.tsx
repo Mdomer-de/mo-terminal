@@ -113,7 +113,7 @@ export function Allocation({
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggle(g)}
-                  className={`grid w-full grid-cols-[10px_1fr_auto_52px] items-center gap-2 px-1.5 py-0.5 text-left hover:bg-raised ${on ? "bg-raised shadow-[inset_2px_0_0_var(--amber)]" : ""}`}
+                  className={`grid w-full grid-cols-[10px_1fr_auto_52px] min-h-6 items-center gap-2 px-1.5 py-0.5 text-left hover:bg-raised ${on ? "bg-raised shadow-[inset_2px_0_0_var(--amber)]" : ""}`}
                 >
                   <span className="h-2.5 w-2.5" style={{ background: colour(g.key) }} aria-hidden />
                   <span className="truncate">

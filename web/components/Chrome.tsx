@@ -38,11 +38,11 @@ export function SiteFooter() {
       <span>Educational tool. Not investment advice.</span>
       <span>
         Built by {AUTHOR} · Built with Claude Code ·{" "}
-        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg">
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-muted underline underline-offset-2 hover:text-fg">
           GitHub
         </a>{" "}
         ·{" "}
-        <a href={METHODOLOGY_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg">
+        <a href={METHODOLOGY_URL} target="_blank" rel="noopener noreferrer" className="text-muted underline underline-offset-2 hover:text-fg">
           Methodology
         </a>
       </span>

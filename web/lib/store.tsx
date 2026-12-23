@@ -15,8 +15,8 @@ import { anyMarketOpen } from "./marketClock";
 import { buildPositions, type PortfolioPositions } from "./quant/positions";
 import { buildRiskReport } from "./quant/report";
 import { isDemoPortfolio, isStale, loadSnapshot } from "./snapshot";
+import { DEFAULTS, restoreSettings, type PortfolioSettings } from "./settings";
 import type {
-  BetaMethod,
   Dataset,
   DatasetRequest,
   Holding,
@@ -33,32 +33,7 @@ import type {
 // Portfolio settings (persisted per browser)
 // ---------------------------------------------------------------------------------------
 
-export interface PortfolioSettings {
-  holdings: Holding[];
-  lookbackYears: LookbackYears;
-  benchmark: string;
-  notionalEur: number;
-  riskFreeAnnual: number;
-  betaMethod: BetaMethod;
-  /** Portfolio page: EUR bought at target weights on the first date of the five-year history. */
-  investedEur: number;
-}
-
 const STORAGE_KEY = "mo-terminal.portfolio.v1";
-
-export const LOOKBACKS: readonly LookbackYears[] = [1, 3, 5];
-
-/** Map any stored lookback (v0.1 allowed 1-5 years) onto the offered 1Y / 3Y / 5Y. */
-export const toLookback = (years: number): LookbackYears => (years <= 1 ? 1 : years <= 3 ? 3 : 5);
-
-const DEFAULTS: Omit<PortfolioSettings, "holdings"> = {
-  lookbackYears: 3,
-  benchmark: "IWDA.AS",
-  notionalEur: 1_000_000,
-  riskFreeAnnual: 0,
-  betaMethod: "weekly",
-  investedEur: 1_000_000,
-};
 
 interface PortfolioContextValue {
   settings: PortfolioSettings | null;
@@ -73,8 +48,7 @@ function readStored(): PortfolioSettings | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as PortfolioSettings;
-    return Array.isArray(parsed.holdings) && parsed.holdings.length > 0 ? parsed : null;
+    return restoreSettings(JSON.parse(raw));
   } catch {
     return null;
   }
@@ -101,7 +75,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     const stored = readStored();
     if (stored) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from browser storage once
-      setSettings({ ...DEFAULTS, ...stored, lookbackYears: toLookback(stored.lookbackYears) });
+      setSettings(stored);
     } else {
       void resetToDemo();
     }
@@ -291,7 +265,7 @@ function deriveReport(
     lookbackYears: settings.lookbackYears,
     betaMethod: settings.betaMethod,
     notionalEur: settings.notionalEur,
-    riskFreeAnnual: settings.riskFreeAnnual,
+    riskFreeAnnual: settings.riskFreeManual,
   };
   const key = JSON.stringify([s, mc ? "mc" : mcPending ? "pending" : "none"]);
   let byKey = reportCache.get(ds);
