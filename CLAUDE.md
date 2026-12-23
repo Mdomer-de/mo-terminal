@@ -55,13 +55,15 @@ Design: `docs/superpowers/specs/2026-12-23-website-design.md`.
 - A plain-language website a layman understands stands in front of the terminal: separate pages, no
   long scroll. White background, black text, amber as the one bold colour, red only for losses.
 - It analyses one example portfolio and says so early. Never promise more than its twelve holdings.
+- Page order: Home, What it answers, What's inside, Terms explained, Terminal (explains every panel),
+  Why it exists, What's next. The full set of panels is called **Dashboard** (Mo, 2026-12-23).
 - One product, called "Terminal". Never "Pro", "Simple" or anything that sounds like a paid version.
 - Website numbers come from the same snapshot and calculations as the terminal, never typed in.
   Sentences must stay true when the numbers turn bad.
 - **Every new feature ships with a plain answer and its terms explained**, next to its panel.
 
 ## Terminal look & feel
-The full terminal (`/terminal/panels`) and the Portfolio page:
+The dashboard (`/terminal/panels`) and the Portfolio page:
 - Dark background, monospace typography, amber primary accent, green/red only for up/down.
 - **Command bar** (always focused, keyboard-first): `<CODE> [TICKER] <GO>`, e.g. `RISK`,
   `STRS SAP.DE`, `PORT`. Autocomplete for codes and tickers. `HELP` lists all codes.
@@ -121,8 +123,8 @@ mo-terminal/
 - [x] **v0.3 — Stress testing:** historical replays (2008 GFC, COVID crash 2020, 2022 rate
       shock) and custom multi-factor shocks (equities, rates, FX).
       Shipped as v0.3.0 crisis replays · v0.3.1 custom shocks.
-- [ ] **v0.3.x — Website (before v0.4, Mo, 2026-12-23):** v0.3.2 the website and the terminal's new
-      address · v0.3.3 every term explained · v0.3.4 six plain questions in front of the panels.
+- [ ] **v0.3.2 — Website (before v0.4, Mo, 2026-12-23):** the website, every term explained, six plain
+      questions, the terminal explained, and the panels as Dashboard.
 - [ ] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
 - [ ] **v0.5 — Portfolio construction:** min-variance, max-Sharpe, risk parity,

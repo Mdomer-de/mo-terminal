@@ -1,8 +1,19 @@
 # M-O Terminal website: design
 
-Status: waiting for Mo's approval. Date: 23 December 2026.
+Status: approved by Mo on 23 December 2026, changed the same day (see "Changes after approval").
 Mockup (the reference for look and wording): `docs/superpowers/mockups/separate-pages-v1/index.html`,
 also at https://claude.ai/artifact/JmW3Wn4WyDk5r7SiiCL8qA (private to Mo).
+
+## Changes after approval
+
+Mo tried the first build and asked for the missing pages now, not in later releases:
+- **Everything ships together as v0.3.2**: Terms explained, What it answers and the Terminal page included.
+- **Terminal** (`/terminal`) explains: a start page describing every panel, then the six questions one by one.
+- **Dashboard** is the name of the full panels (`/terminal/panels`). Menu button and links say "Open the dashboard".
+- `/terms` opens with a list of all 27 terms; the VaR demo has its own address, `/terms/value-at-risk`.
+- The page links stay visible in narrow windows; only phones get a Menu button.
+
+Where the sections below say otherwise, this list wins.
 
 ## 1. Why
 

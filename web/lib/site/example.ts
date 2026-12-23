@@ -12,11 +12,11 @@ export const EXAMPLE_SCOPE = "nine companies and three funds";
 const inMonth = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const onDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const longDate = (iso: string): string => onDay.format(new Date(iso));
-const monthOf = (iso: string): string => inMonth.format(new Date(iso));
+export const monthOf = (iso: string): string => inMonth.format(new Date(iso));
 const yearOf = (iso: string): string => iso.slice(0, 4);
 
 /** €2.15 million: the precision used wherever two amounts are compared in words. */
-const millions = (v: number): string => `€${(v / 1e6).toFixed(2)} million`;
+export const millions = (v: number): string => `€${(v / 1e6).toFixed(2)} million`;
 
 // --- Growth since the first day ---------------------------------------------------------
 
@@ -129,7 +129,14 @@ const SECTORS: Record<string, string> = {
   Financials: "Banks and insurers",
   Industrials: "Industry",
   "Communication Services": "Telecom",
+  Diversified: "Stock funds",
+  "Fixed Income": "Bonds",
 };
+
+export const sectorName = (sector: string): string => SECTORS[sector] ?? sector;
+
+/** The everyday name of a holding; its ticker when nothing better is known. */
+export const holdingName = (ds: Dataset, ticker: string): string => FUND_NAMES[ticker] ?? ds.securities?.[ticker]?.name ?? ticker;
 
 export function holdingGroups(ds: Dataset, investedEur: number): BlockGroup[] {
   const groups = new Map<BlockGroup["key"], BlockGroup>();
@@ -142,8 +149,8 @@ export function holdingGroups(ds: Dataset, investedEur: number): BlockGroup[] {
     group.weight += p.weight;
     group.blocks.push({
       ticker: p.ticker,
-      name: fund ?? s?.name ?? p.ticker,
-      note: fund || !s ? grew : `${SECTORS[s.sector] ?? s.sector}. ${grew}`,
+      name: holdingName(ds, p.ticker),
+      note: fund || !s ? grew : `${sectorName(s.sector)}. ${grew}`,
       weight: p.weight,
     });
     groups.set(key, group);

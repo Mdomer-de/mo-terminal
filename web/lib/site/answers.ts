@@ -1,0 +1,257 @@
+// The six questions every portfolio manager has to answer: one sentence for the overview, and
+// the figure with its explanation for the Terminal page. Every sentence has a wording for good
+// and bad outcomes. Figures come from Facts, so they equal the dashboard's.
+
+import { eur, num, pct } from "../format";
+import { annualise, daysBetween } from "../quant/positions";
+import { replayOutcome, type ReplayOutcome } from "../quant/stress";
+import type { StressReplay } from "../types";
+import { holdingName, longDate, millions, monthOf, sectorName } from "./example";
+import { benchmarkValue, extremePairs, marketName, worstDay, type Facts } from "./facts";
+
+export type QuestionId = "growing" | "bad-day" | "falls" | "2008" | "together" | "inside";
+
+export interface Question {
+  id: QuestionId;
+  question: string;
+  /** What to look for, or what the answer leaves out. */
+  hint: [title: string, text: string];
+  /** The professional name. */
+  called: string;
+  /** Its entry in Terms explained, and its panel in the dashboard. */
+  term: string;
+  code: string;
+}
+
+export const QUESTIONS: readonly Question[] = [
+  {
+    id: "growing",
+    question: "Is it growing?",
+    hint: ["What to look for", "The gap between the two lines. It shows whether picking these holdings beat simply buying everything."],
+    called: "CAGR against a benchmark",
+    term: "cagr",
+    code: "PORT",
+  },
+  {
+    id: "bad-day",
+    question: "How bad can a bad day get?",
+    hint: ["What it can’t tell you", "How bad the worst days get."],
+    called: "Value at Risk (VaR)",
+    term: "value-at-risk",
+    code: "VAR",
+  },
+  {
+    id: "falls",
+    question: "How far has it fallen?",
+    hint: ["Why managers care", "People tend to sell near the bottom. Knowing what a normal fall looks like helps you sit through one."],
+    called: "Maximum drawdown",
+    term: "max-drawdown",
+    code: "DD",
+  },
+  {
+    id: "2008",
+    question: "What if 2008 happened again?",
+    hint: ["What it can’t tell you", "The next crisis will be different. These holdings also all survived 2008, which makes the result look kinder than it was."],
+    called: "Stress testing",
+    term: "crisis-replay",
+    code: "STRS",
+  },
+  {
+    id: "together",
+    question: "Do the holdings move together?",
+    hint: ["What to look for", "Short bars are good news. They mean one holding can hold steady while another drops."],
+    called: "Correlation of weekly returns",
+    term: "correlation",
+    code: "CORR",
+  },
+  {
+    id: "inside",
+    question: "What’s in it?",
+    hint: ["What to look for", "A holding that has grown far beyond its starting share. It now decides more of your result than you planned."],
+    called: "Allocation and drift",
+    term: "drift",
+    code: "PORT",
+  },
+];
+
+const minus = (s: string): string => s.replace("-", "−");
+const size = (v: number, digits = 1): string => pct(Math.abs(v), digits);
+const upper = (s: string): string => s[0].toUpperCase() + s.slice(1);
+const YEARS: Record<number, string> = { 1: "one year", 3: "three years", 5: "five years" };
+export const period = (years: number): string => YEARS[years] ?? `${years} years`;
+
+export interface Answer {
+  big: string;
+  means: string;
+  /** Extra line for the hint, when it depends on the numbers. */
+  more?: string;
+}
+
+// --- Is it growing? ---------------------------------------------------------------------
+
+/** Two changes that round to the same percentage are called the same. */
+const same = (a: number, b: number): boolean => Math.round(a * 100) === Math.round(b * 100);
+
+export function growingSentence(total: number, market: number, name = "the market"): string {
+  const own = Math.round(total * 100);
+  const start = own > 105 ? "It more than doubled" : own > 0 ? `It grew ${own}%` : own < 0 ? `It lost ${-own}%` : "It ended where it started";
+  if (same(total, market)) return `${start}, the same as ${name}.`;
+  if (total > market) return own < 0 ? `${start}, but ${name} lost more.` : `${start}, and beat ${name}.`;
+  return own < 0 && market < 0 ? `${start}, and ${name} lost less.` : `${start}, but ${name} did better.`;
+}
+
+const yearly = (rate: number): string => (Math.round(rate * 1000) === 0 ? "stayed level" : `${rate > 0 ? "grew" : "lost"} ${size(rate)} a year`);
+
+export function growing(f: Facts): Answer {
+  const q = f.positions;
+  const now = benchmarkValue(f).at(-1) ?? q.invested_eur;
+  const market = annualise(now / q.invested_eur, daysBetween(q.inception, q.as_of));
+  return {
+    big: q.value_eur >= 1e6 ? millions(q.value_eur) : eur(q.value_eur),
+    means: `That is what ${eur(q.invested_eur)} invested on ${longDate(q.inception)} is worth now. It ${yearly(q.cagr)}. ${upper(marketName(f.ds))} ${yearly(market)}.`,
+  };
+}
+
+// --- How bad can a bad day get? ---------------------------------------------------------
+
+export function badDay(f: Facts, confidence: 0.95 | 0.99): Answer {
+  const v = confidence === 0.95 ? f.report.kpis.var_95 : f.report.kpis.var_99;
+  const worst = worstDay(f);
+  return {
+    big: eur(v * f.amount),
+    means: `On ${confidence === 0.95 ? "19 days out of 20" : "99 days out of 100"}, ${eur(f.amount)} invested this way lost less than this in a day.`,
+    more: `The worst one here, ${longDate(worst.date)}, lost ${eur(worst.loss)}.`,
+  };
+}
+
+// --- How far has it fallen? -------------------------------------------------------------
+
+export function falls(f: Facts): Answer {
+  const d = f.report.drawdown;
+  if (!d.trough_date) return { big: "0%", means: `It never fell below its starting value or an earlier high in ${period(f.years)}.` };
+  return {
+    big: minus(pct(d.max_drawdown, 1)),
+    means: `Its biggest fall in ${period(f.years)}, ${d.peak_date ? `from ${longDate(d.peak_date)} to` : "down to its lowest point on"} ${longDate(d.trough_date)}. ${d.recovery_date ? `It was back at its old high by ${longDate(d.recovery_date)}.` : "It has not been back at its old high yet."}`,
+  };
+}
+
+// --- What if 2008 happened again? -------------------------------------------------------
+
+/** Everyday names of the replayed crises: on the button, and in the question. */
+const CRISES: Record<string, [button: string, inQuestion: string]> = {
+  "gfc-2008": ["2008 crisis", "2008"],
+  "covid-2020": ["COVID 2020", "the COVID crash"],
+  "rates-2022": ["2022 rate shock", "2022"],
+};
+export const crisisButton = (r: StressReplay): string => CRISES[r.id]?.[0] ?? r.name;
+export const crisisQuestion = (r: StressReplay): string => `What if ${CRISES[r.id]?.[1] ?? r.name} happened again?`;
+
+export interface CrisisAnswer extends Answer {
+  outcome: ReplayOutcome;
+  market: number | null;
+  /** Names of the holdings estimated from an index, in a sentence; empty when none is. */
+  estimated: string;
+}
+
+export function crisis(f: Facts, replay: StressReplay): CrisisAnswer | null {
+  const outcome = replayOutcome(replay, f.ds.weights);
+  if (!outcome) return null;
+  const r = outcome.total_return;
+  const guessed = outcome.holdings.filter((h) => h.path.kind === "estimated").map((h) => holdingName(f.ds, h.path.ticker));
+  const g = replay.benchmark?.growth;
+  const left = outcome.left_out_share > 0.0005 ? ` ${pct(outcome.left_out_share, 0)} of the portfolio has no prices for that time and is left out.` : "";
+  return {
+    outcome,
+    market: g ? g[g.length - 1] - 1 : null,
+    big: `${r < 0 ? "−" : "+"}${size(r)}`,
+    means: `Holding this portfolio from ${longDate(replay.dates[0])} to ${longDate(replay.dates[replay.dates.length - 1])}, ${eur(f.amount)} would have ${r < 0 ? "lost" : "gained"} ${eur(Math.abs(r) * f.amount)}.`,
+    estimated: `${guessed.length ? `Estimated from an index, because there are no prices that far back: ${guessed.join(", ")}.` : ""}${left}`.trim(),
+  };
+}
+
+// --- Do the holdings move together? -----------------------------------------------------
+
+export const alike = (c: number): string => (c >= 0.6 ? "very alike" : c >= 0.3 ? "somewhat" : c > -0.1 ? "hardly" : "opposite");
+
+/** One holding against all others, most alike first. */
+export function togetherWith({ ds, report }: Facts, ticker: string): { ticker: string; name: string; value: number }[] {
+  const { labels, matrix } = report.correlation;
+  const i = labels.indexOf(ticker);
+  return labels
+    .map((t, j) => ({ ticker: t, name: holdingName(ds, t), value: matrix[i]?.[j] ?? NaN }))
+    .filter((x) => x.ticker !== ticker && Number.isFinite(x.value))
+    .sort((a, b) => b.value - a.value);
+}
+
+export function together(f: Facts, ticker: string): Answer {
+  const others = togetherWith(f, ticker);
+  const rule = "When everything moves together, everything falls together.";
+  if (!others.length) return { big: holdingName(f.ds, ticker), means: "There is no second holding to compare it with." };
+  return {
+    big: holdingName(f.ds, ticker),
+    means: others.length === 1 ? `Compared with ${others[0].name}. ${rule}` : `It moves most like ${others[0].name} and least like ${others[others.length - 1].name}. ${rule}`,
+  };
+}
+
+// --- What's in it? ----------------------------------------------------------------------
+
+export function inside(f: Facts): Answer {
+  const { positions } = f.positions;
+  const top = positions.reduce((a, b) => (b.weight > a.weight ? b : a));
+  const name = holdingName(f.ds, top.ticker);
+  const [then, now] = [pct(top.target_weight, 0), pct(top.weight, 0)];
+  return {
+    big: positions.length === 1 ? "1 holding" : `${positions.length} holdings`,
+    means: `The largest is ${name}. It started at ${then} of the portfolio and is ${then === now ? "still" : "now"} ${now}. Nothing was bought or sold in between.`,
+  };
+}
+
+/** Share of today's value per sector, largest first. */
+export function sectors(f: Facts): { name: string; weight: number }[] {
+  const sums = new Map<string, number>();
+  for (const p of f.positions.positions) {
+    const name = sectorName(f.ds.securities?.[p.ticker]?.sector ?? "Other");
+    sums.set(name, (sums.get(name) ?? 0) + p.weight);
+  }
+  return [...sums].map(([name, weight]) => ({ name, weight })).sort((a, b) => b.weight - a.weight);
+}
+
+// --- One sentence each, for the overview ------------------------------------------------
+
+export function shortAnswer(id: QuestionId, f: Facts): string | null {
+  switch (id) {
+    case "growing": {
+      const { invested_eur: put, pnl_pct } = f.positions;
+      return growingSentence(pnl_pct, (benchmarkValue(f).at(-1) ?? put) / put - 1);
+    }
+    case "bad-day":
+      return `On 19 days out of 20, it lost less than ${eur(f.report.kpis.var_95 * f.amount)}.`;
+    case "falls": {
+      const d = f.report.drawdown;
+      if (!d.trough_date) return `Not at all in ${period(f.years)}.`;
+      return `${size(d.max_drawdown)} by ${monthOf(d.trough_date)}. ${d.recovery_date ? `It was back by ${monthOf(d.recovery_date)}.` : "It is not back yet."}`;
+    }
+    case "2008": {
+      const replay = f.stress?.replays.find((r) => r.id === "gfc-2008");
+      const c = replay && crisis(f, replay);
+      if (!c) return null;
+      const verb = (v: number) => `${v < 0 ? "lost" : "gained"} ${size(v, 0)}`;
+      return `It would have ${verb(c.outcome.total_return)}.${c.market === null ? "" : ` The market ${verb(c.market)}.`}`;
+    }
+    case "together": {
+      const c = f.report.kpis.average_correlation;
+      if (c === null) return null;
+      return c < 0.3 ? "Mostly not, and that is good. It softens the falls." : c < 0.6 ? "Partly. Some fall together, others hold steady." : "Mostly yes. When one falls, the others tend to fall too.";
+    }
+    case "inside": {
+      const [top] = sectors(f);
+      return `${top.name}: the biggest part, now ${pct(top.weight, 0)}.`;
+    }
+  }
+}
+
+/** The most and the least similar pair, for the overview's bars. */
+export function pairBars(f: Facts): { label: string; value: number; text: string }[] {
+  const pairs = extremePairs(f);
+  return pairs ? [pairs.most, pairs.least].map((x) => ({ label: `${x.a} and ${x.b}`, value: x.value, text: `${alike(x.value)}, ${minus(num(x.value))}` })) : [];
+}

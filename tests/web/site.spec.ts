@@ -29,11 +29,6 @@ test.describe("the terminal at its own address", () => {
     await expect(page.getByTestId("panel-1")).toBeVisible();
   });
 
-  test("the short address leads to the terminal", async ({ page }) => {
-    await page.goto("/terminal");
-    await expect(page).toHaveURL(/\/terminal\/panels$/);
-  });
-
   for (const address of ["/terminal/panels", "/portfolio"])
     test(`${address} has a way back to the website`, async ({ page }) => {
       await page.goto(address);
@@ -42,8 +37,11 @@ test.describe("the terminal at its own address", () => {
 });
 
 const PAGES = [
-  { address: "/", heading: "See a portfolio the way its manager does", next: "/holdings" },
-  { address: "/holdings", heading: "One portfolio, twelve holdings", next: "/why" },
+  { address: "/", heading: "See a portfolio the way its manager does", next: "/answers" },
+  { address: "/answers", heading: "Six questions every portfolio manager has to answer", next: "/holdings" },
+  { address: "/holdings", heading: "One portfolio, twelve holdings", next: "/terms" },
+  { address: "/terms", heading: "The terminal’s terms, in plain words", next: "/terminal" },
+  { address: "/terminal", heading: "The terminal, explained", next: "/terminal/growing" },
   { address: "/why", heading: "Why I built this", next: "/next" },
   { address: "/next", heading: "What it will answer next", next: "/terminal/panels" },
 ];
@@ -87,7 +85,7 @@ test.describe("every website page", () => {
       titles.add(await page.title());
     }
     expect(titles.size).toBe(PAGES.length);
-    await menu.getByRole("link", { name: "Open the terminal" }).click();
+    await menu.getByRole("link", { name: "Open the dashboard" }).click();
     await expect(page).toHaveURL(/\/terminal\/panels$/);
     await expect(page.getByTestId("panel-1")).toBeVisible({ timeout: 30_000 });
     // The previous page stays in the document, hidden: the colours must follow the visible one.
@@ -115,6 +113,161 @@ test.describe("every website page", () => {
   });
 });
 
+test.describe("menu width", () => {
+  for (const [width, links] of [
+    [1366, true],
+    [900, true],
+    [760, true],
+    [375, false],
+  ] as const)
+    test(`at ${width} px the page links are ${links ? "visible" : "behind the Menu button"}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 768 });
+      await page.goto("/why");
+      const menu = page.getByRole("navigation", { name: "Main", includeHidden: true }).getByRole("link", { includeHidden: true });
+      await expect(menu).toHaveText(["What it answers", "What’s inside", "Terms explained", "Terminal", "Why it exists", "What’s next", "Open the dashboard"]);
+      for (const link of await menu.all()) await expect(link).toBeVisible({ visible: links });
+      await expect(page.getByRole("button", { name: "Menu" })).toBeVisible({ visible: !links });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+});
+
+test.describe("Terms explained", () => {
+  const entry = (page: Page, name: string) => page.locator("details").filter({ has: page.getByText(name, { exact: true }) });
+
+  test("lists all 27 terms, and each opens with its worked example", async ({ page }) => {
+    await page.goto("/terms");
+    await expect(page.locator("main .names a")).toHaveCount(27);
+    await page.getByRole("link", { name: "Sharpe ratio" }).click();
+    await expect(page).toHaveURL(/\/terms\/sharpe$/);
+    await expect(page).toHaveTitle(/^Sharpe ratio explained/);
+    await expect(entry(page, "Sharpe ratio")).toHaveAttribute("open", "");
+    await expect(entry(page, "Sharpe ratio").getByText(/^Divide by the volatility, [\d.]+%\.$/)).toBeVisible();
+    await expect(page.locator("details[open]")).toHaveCount(1);
+    await entry(page, "Benchmark").locator("summary").click();
+    await expect(page.locator("details[open]")).toHaveCount(1);
+    await expect(entry(page, "Benchmark").getByText("Watch out")).toBeVisible();
+  });
+
+  test("search finds everyday words, says when nothing fits, and leads to the term", async ({ page }) => {
+    await page.goto("/terms/crises");
+    const find = page.getByRole("searchbox", { name: "Find a term" });
+    await find.fill("bumpy");
+    await expect(page.locator("main .names a")).toHaveText(["Volatility", "EWMA volatility"]);
+    await find.fill("banana");
+    await expect(page.getByText("No term matches “banana”.")).toBeVisible();
+    await find.fill("beta");
+    await page.locator("main .names").getByRole("link", { name: "Beta" }).click();
+    await expect(page).toHaveURL(/\/terms\/beta$/);
+    await expect(find).toHaveValue("");
+    await expect(entry(page, "Beta")).toHaveAttribute("open", "");
+  });
+
+  test("the slider walks in from the worst day", async ({ page }) => {
+    await page.goto("/terms/value-at-risk");
+    const said = page.locator("main output");
+    const loss = async () => Number((await said.innerText()).match(/less than €([\d,]+)/)?.[1].replaceAll(",", ""));
+    await expect(said).toContainText("On 95 days out of 100");
+    const usual = await loss();
+    await page.getByRole("slider").focus();
+    await page.keyboard.press("End");
+    await expect(said).toContainText("On 99 days out of 100");
+    await expect(page.locator(".walk")).toContainText("Pass the worst 1% of days.");
+    expect(await loss()).toBeGreaterThan(usual);
+  });
+
+  test("the explanations are in the page itself, for search engines", async ({ request }) => {
+    expect(await (await request.get("/terms/beta")).text()).toContain("How far the portfolio tends to move when the world market moves 1%.");
+  });
+
+  for (const address of ["/terms/nonsense", "/terminal/nonsense"])
+    test(`${address} is not found`, async ({ page }) => {
+      await page.goto(address);
+      await expect(page.getByText("This page could not be found.")).toBeVisible();
+    });
+});
+
+const QUESTIONS = ["growing", "bad-day", "falls", "2008", "together", "inside"];
+
+test.describe("the six questions", () => {
+  test("the overview answers each one and leads on", async ({ page }) => {
+    await page.goto("/answers");
+    await expect(page.locator("article")).toHaveCount(6);
+    await expect(page.locator("article").nth(3)).toContainText("It would have lost 44%. The market lost 54%.");
+    const hrefs = await page.getByRole("link", { name: "See the full answer" }).evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+    expect(hrefs).toEqual(QUESTIONS.map((q) => `/terminal/${q}`));
+  });
+
+  for (const q of QUESTIONS)
+    test(`${q}: an answer on a desktop and on a phone, without errors`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await page.goto(`/terminal/${q}`);
+      await expect(page.locator(".pane .big")).toHaveText(/\S/, { timeout: 30_000 });
+      await expect(page.locator(".pane").locator("svg, .bars").first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(922);
+      await page.setViewportSize({ width: 375, height: 812 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      expect(errors).toEqual([]);
+    });
+
+  test("a bad day costs the same in the dashboard", async ({ page }) => {
+    // Saved prices only: the test engine's window starts later, so its arrival changes the figure.
+    await page.route("**/api/dataset", (route) => route.abort());
+    await page.goto("/terminal/bad-day");
+    await expect(page.locator(".pane .big")).toHaveText(/^€[\d,]+$/, { timeout: 30_000 });
+    const figure = await page.locator(".pane .big").innerText();
+    await page.getByRole("button", { name: "1 bad day in 100" }).click();
+    await expect(page.locator(".pane .big")).not.toHaveText(figure);
+    await page.getByRole("link", { name: "Open it in the dashboard" }).click();
+    await expect(page.getByTestId("panel-1").locator("header")).toContainText("VAR", { timeout: 30_000 });
+    await expect(page.getByTestId("panel-1").getByText(figure).first()).toBeVisible({ timeout: 30_000 });
+  });
+
+  test("another crisis changes the question, the figure and the picture", async ({ page }) => {
+    await page.goto("/terminal/2008");
+    await expect(page.locator(".pane .big")).toHaveText("−44.3%", { timeout: 30_000 });
+    await expect(page.getByText("Estimated from an index, because there are no prices that far back: German stocks fund.")).toBeVisible();
+    await page.getByRole("button", { name: "COVID 2020" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("What if the COVID crash happened again?");
+    await expect(page.locator(".pane .big")).toHaveText(/^−31\.\d%$/);
+    await expect(page.getByText("Estimated from an index")).toHaveCount(0);
+  });
+
+  test("without any data the answer says so, and trying again brings it back", async ({ page }) => {
+    let down = true;
+    for (const address of ["**/data/snapshot*.json", "**/api/**"]) await page.route(address, (route) => (down ? route.abort() : route.continue()));
+    await page.goto("/terminal/growing");
+    const again = page.locator(".pane").getByRole("button", { name: "Try again" });
+    await expect(again).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".pane .big")).toHaveCount(0);
+    down = false;
+    await again.click();
+    await expect(page.locator(".pane .big")).toHaveText(/^€[\d.]+ million$/, { timeout: 30_000 });
+  });
+
+  test("a visitor's own list is named as such, and the example is one click away", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() =>
+      window.localStorage.setItem("mo-terminal.portfolio.v1", JSON.stringify({ holdings: [{ ticker: "SAP.DE", weight: 0.5 }, { ticker: "AAPL", weight: 0.5 }] })),
+    );
+    await page.goto("/terminal/inside");
+    await expect(page.getByText("Analysis of your own list: 2 holdings.")).toBeVisible();
+    await expect(page.locator(".pane .big")).toHaveText("2 holdings", { timeout: 30_000 });
+    await page.getByRole("button", { name: "Back to the example" }).click();
+    await expect(page.locator(".pane .big")).toHaveText("12 holdings", { timeout: 30_000 });
+    await expect(page.getByText("Analysis of one example portfolio")).toBeVisible();
+  });
+
+  test("every panel is explained and linked", async ({ page }) => {
+    await page.goto("/terminal");
+    await expect(page.locator(".panels kbd")).toHaveText(["RISK", "PORT", "VAR", "DD", "ROLL", "CORR", "STRS", "DATA"]);
+    await page.locator(".panels").getByRole("link", { name: "Falls" }).click();
+    await expect(page.getByTestId("panel-1").locator("header")).toContainText("DD", { timeout: 30_000 });
+  });
+});
+
 test.describe("the words", () => {
   test("Mo's story, with product names only there", async ({ request }) => {
     const story = await (await request.get("/why")).text();
@@ -134,7 +287,6 @@ test.describe("the words", () => {
   test("what comes next, in roadmap order", async ({ page }) => {
     await page.goto("/next");
     await expect(page.locator("main li")).toContainText([
-      "What does each number mean?",
       "What is really driving the returns?",
       "Is there a better mix?",
       "Would my strategy have worked?",
@@ -181,7 +333,7 @@ test.describe("the example portfolio on the website", () => {
     await expect(page.locator("main li")).toHaveCount(12);
   });
 
-  for (const address of ["/", "/holdings"])
+  for (const address of ["/", "/answers", "/holdings", "/terms/growth", "/terms/value-at-risk"])
     test(`${address} says so when the numbers cannot be loaded, and recovers`, async ({ page }) => {
       await page.route("**/data/*.json", (route) => route.abort());
       await page.goto(address);

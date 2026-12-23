@@ -374,15 +374,20 @@ keeps risk comparable across lookbacks. The Portfolio page models **buy-and-hold
 weights (NVDA from 7% to about 17% in the demo). Every headline number states its basis:
 `3Y · constant weights · €1.00M notional` on the risk pages, `since <date> · buy-and-hold` here.
 
-### The same numbers on the website (`web/lib/site/example.ts`, v0.3.2)
+### The same numbers on the website (`web/lib/site/`, v0.3.2)
 Home and What's inside show these positions for the example portfolio with the standard settings:
 €1,000,000 bought on the first day of the five-year history and held, dividends reinvested. World
 stocks are the benchmark, bought with the same amount on the same day. "Down 20% in 2022" is the
 deepest fall of that buy-and-hold value below its previous high. It differs from the maximum drawdown
 on the risk pages, which uses constant weights over the chosen lookback.
 
-The website always uses the nightly snapshot and shows its price date. While a market is open the
-terminal may show newer prices.
+What it answers and Terms explained use the terminal's own report (three years, constant weights), so
+Value at Risk, drawdown, Sharpe ratio and the rest are the dashboard's figures, not a second
+calculation. Only growth covers five years, buy-and-hold. Terms explained writes out each step with
+these inputs. The Value at Risk slider applies the same historical method at 90% to 99%.
+
+These pages always use the nightly snapshot and show its price date. The Terminal pages and the
+dashboard share one source, which may be newer, and follow the visitor's own list.
 
 ### Allocation
 

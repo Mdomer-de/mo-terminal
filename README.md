@@ -12,6 +12,8 @@ the first load after a quiet spell can take 30–60 s while the free-tier risk e
 
 ![What's inside: the twelve holdings as blocks, sized by their share today](docs/holdings-v0.3.2.png)
 
+![Terms explained: Value at Risk worked out by lining up every trading day from worst to best](docs/terms-v0.3.2.png)
+
 ![M-O Terminal v0.2.6: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.2.6.png)
 
 <img src="docs/terminal-v0.2.6-phone.png" alt="M-O Terminal on a phone: one panel with function tabs" width="260">
@@ -39,8 +41,15 @@ decisions are recorded in [`BUILD_LOG.md`](BUILD_LOG.md).
 
 You do not need to know finance to start. The [start page](https://mo-terminal.vercel.app) shows in plain
 language what the example portfolio of nine companies and three funds did over five years, what is in it,
-why Mo built this, and what comes next. The terminal is one click away, at
-[/terminal/panels](https://mo-terminal.vercel.app/terminal/panels). Older links such as `/?go=VAR` still work.
+why Mo built this, and what comes next.
+
+- **What it answers:** six questions every portfolio manager has to answer, from "Is it growing?" to "What if
+  2008 happened again?"
+- **Terms explained:** 27 terms, each with its everyday meaning, its weak spot and the calculation step by
+  step with real numbers. Value at Risk has a slider to try.
+- **Terminal:** what every panel shows, and each question answered with a chart you can change.
+- **Dashboard:** the full working tool with all panels, at
+  [/terminal/panels](https://mo-terminal.vercel.app/terminal/panels). Older links such as `/?go=VAR` still work.
 
 ---
 

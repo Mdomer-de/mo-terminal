@@ -40,14 +40,14 @@ test("a manual rate replaces €STR, and auto brings it back", async ({ page }) 
   await expect(page.getByText("The risk-free rate must be a percentage between -5 and 20.")).toBeVisible();
   await rate.fill("0");
   await page.getByRole("button", { name: "APPLY" }).click();
-  await page.getByRole("link", { name: "TERMINAL" }).click();
+  await page.getByRole("link", { name: "DASHBOARD" }).click();
   await expect(sharpe(page)).toContainText("1.47"); // the v0.1 figure at 0%
   await expect(sharpe(page)).toContainText("rf 0.0%");
 
   await page.getByRole("link", { name: "PORTFOLIO" }).click();
   await source.selectOption("estr");
   await page.getByRole("button", { name: "APPLY" }).click();
-  await page.getByRole("link", { name: "TERMINAL" }).click();
+  await page.getByRole("link", { name: "DASHBOARD" }).click();
   await expect(sharpe(page)).toContainText("1.28");
 });
 

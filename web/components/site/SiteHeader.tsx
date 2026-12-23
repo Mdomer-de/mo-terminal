@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { OPEN_TERMINAL, SITE_PAGES } from "@/lib/site/pages";
+import { DASHBOARD, inPage, SITE_PAGES } from "@/lib/site/pages";
 
-/** Logo and menu. On a narrow screen the links fold behind a button. */
+/** Logo and menu. The links move to a second row when the window is narrow; only on a phone do
+ *  they fold behind a button. */
 export function SiteHeader() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -34,12 +35,12 @@ export function SiteHeader() {
         </button>
         <nav id="site-links" aria-label="Main" className={open ? "links open" : "links"}>
           {SITE_PAGES.slice(1).map((p) => (
-            <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined} onClick={close}>
+            <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : inPage(path, p.href) ? "true" : undefined} onClick={close}>
               {p.label}
             </Link>
           ))}
-          <Link className="btn" href={OPEN_TERMINAL.href}>
-            {OPEN_TERMINAL.label}
+          <Link className="btn" href={DASHBOARD.href}>
+            {DASHBOARD.label}
           </Link>
         </nav>
       </div>

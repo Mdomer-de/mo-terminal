@@ -7,11 +7,11 @@ import { AUTHOR, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
 
 const PAGES = [
   { href: "/", label: "HOME", title: "The M-O Terminal website" },
-  { href: TERMINAL_PATH, label: "TERMINAL", title: "Risk terminal: panels, function codes and the command bar" },
+  { href: TERMINAL_PATH, label: "DASHBOARD", title: "Risk dashboard: panels, function codes and the command bar" },
   { href: "/portfolio", label: "PORTFOLIO", title: "Positions, P&L, allocation and the what-if simulator (PORT)" },
 ] as const;
 
-/** Switch between the website, the terminal and the Portfolio page; the current page is marked in amber. */
+/** Switch between the website, the dashboard and the Portfolio page; the current page is marked in amber. */
 export function PageSwitch() {
   const path = usePathname();
   return (

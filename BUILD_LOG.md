@@ -848,7 +848,7 @@ shares, interest rates, dollar against the euro).
 snapshot rebuilt by hand. Checked on the live site, with links up to 23 December: shares −30% gives −28.9%,
 and the model check shows −50.3%, −32.5% and −18.2% against −44.3%, −31.4% and −19.3%. v0.3 is complete.
 
-## 2026-12-23 — v0.3.2 (Website, part 1 of 3): a website around the terminal
+## 2026-12-23 — v0.3.2 (Website): a website around the terminal
 **Mo asked for:** a proper website a layman can understand, at the quality of a €100–200K project: a start
 page, then the terminal, and an explanation of every term.
 
@@ -858,24 +858,36 @@ page, then the terminal, and an explanation of every term.
 - One "Terminal". No "Simple" or "Pro" names: they look like a paid upgrade.
 - Say openly that it analyses one portfolio of twelve holdings, so nobody expects every stock.
 - His own story on "Why it exists", with Bloomberg and Aladdin named there and nowhere else.
-- Approved the written design and its three releases, before v0.4.
+- Approved the written design, planned as three releases before v0.4.
+- After trying the first preview: all pages now instead of in three steps, a new **Terminal** page that
+  explains things, and the full set of panels linked from it as **Dashboard**. Changes to the terminal
+  itself come later.
 
 **What was built**
 - Home, What's inside, Why it exists and What's next. The terminal moved to `/terminal/panels`; old links
   still work.
+- What it answers: six questions with a short answer and a chart each.
+- Terms explained: 27 terms, each worked out step by step with the example's real numbers, plus Value at Risk
+  by hand with a slider.
+- Terminal: what each panel shows, and each question in full. It follows a visitor's own list.
 - The numbers come from the nightly snapshot and the Portfolio page's calculation. The wording changes when
   the portfolio is down, trails the market or has not recovered.
 
 **My own choices (flag if you disagree)**
-- **Home says "measures what professionals measure" for now.** The mockup's "answers in plain language" would
-  promise the six questions, which arrive in v0.3.4.
-- **What's next starts with "What does each number mean?"**, because the explanations come before v0.4.
+- **The page links stay visible down to a small tablet.** Mo could not find the pages because a narrow
+  window hid them behind the Menu button. Only phones have that button now.
+- **"Open the terminal" on Home leads to the explanation**, and the button in the menu leads straight to the
+  dashboard.
+- **Terms explained opens with a list of all 27 terms**, so nobody has to know what to search for.
 
 **Problems found and solved**
 - After a click from the website into the terminal, the page behind it stayed white: the framework keeps the
   previous page hidden in the document. A test now checks the colour both ways.
+- On the deepest-fall chart the label vanished into the red area when the portfolio was still down. It now
+  sits below the lowest point.
 - "€100 became €488" did not say since when. A line under the blocks now does.
 
-**Checks:** 71 browser tests, 146 unit tests, engine tests at 98% coverage. The start page was also drawn
-with a losing portfolio (−47%): the text stays true and readable. The final review was done by Claude Code
+**Checks:** 101 browser tests, 176 unit tests, engine tests at 98% coverage. Every page was looked at on a
+desktop, in a narrow window and on a phone. The start page, the overview, two answers and the growth terms were
+also checked with a losing portfolio (−47%): the text stays true. The final review was done by Claude Code
 itself, without a second reviewer.

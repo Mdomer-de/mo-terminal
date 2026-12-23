@@ -60,6 +60,9 @@ describe("website tokens", () => {
     ["paper", "ink"], // buttons and US companies
     ["foot-text", "ink"], // footer
     ["hill", "ink"],
+    ["ink", "tint"], // formulas and the current link
+    ["soft", "tint"],
+    ["loss", "paper"],
   ];
   for (const [text, surface] of PAIRS)
     it(`${text} on ${surface} meets AA (4.5:1)`, () => {
