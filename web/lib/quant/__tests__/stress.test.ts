@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Dataset, RiskReport, Sensitivity, Shock, StressReplay, StressReplays, StressSensitivities } from "../../types";
-import { FACTORS, modelCheck, replayOutcome, shockOutcome, varAtWeights, type Weights } from "../stress";
+import type { Weights } from "../report";
+import { FACTORS, modelCheck, replayOutcome, shockOutcome, varAtWeights } from "../stress";
 
 const FIXTURES = path.resolve(__dirname, "../../../../tests/fixtures");
 const load = <T>(name: string): T => JSON.parse(readFileSync(path.join(FIXTURES, name), "utf-8")) as T;

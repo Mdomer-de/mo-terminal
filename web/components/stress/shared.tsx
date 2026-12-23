@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { Tooltip, useDefinition } from "@/components/ui";
 import { eur, pct, tone } from "@/lib/format";
 import type { Term } from "@/lib/glossary";
-import { varAtWeights, type Weights } from "@/lib/quant/stress";
+import type { Weights } from "@/lib/quant/report";
+import { varAtWeights } from "@/lib/quant/stress";
 import { useDatasetWith, usePortfolio } from "@/lib/store";
 
 export interface StressProps {

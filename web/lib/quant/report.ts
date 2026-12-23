@@ -54,6 +54,16 @@ export function sliceLookback(ds: Dataset, years: LookbackYears): LookbackData {
   };
 }
 
+/** Weight per ticker; they need not add up to 1. */
+export type Weights = Record<string, number>;
+
+/** The same slice at other weights than the dataset's own. */
+export function sliceAtWeights(ds: Dataset, years: LookbackYears, weights: Weights): LookbackData {
+  const total = ds.tickers.reduce((s, t) => s + (weights[t] ?? 0), 0);
+  const scaled = Object.fromEntries(ds.tickers.map((t) => [t, (weights[t] ?? 0) / total]));
+  return sliceLookback({ ...ds, weights: scaled }, years);
+}
+
 /** Average €STR over a lookback's return dates (engine/data/rates.py RiskFree.average), or
  *  null when the dataset carries no rates. */
 export function averageEstr(ds: Dataset, years: LookbackYears): number | null {

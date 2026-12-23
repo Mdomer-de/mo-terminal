@@ -16,10 +16,8 @@ import type {
   StressReplays,
   StressSensitivities,
 } from "../types";
-import { sliceLookback } from "./report";
+import { sliceAtWeights, type Weights } from "./report";
 import { historicalVar } from "./risk";
-
-export type Weights = Record<string, number>;
 
 export interface HoldingOutcome {
   path: StressPath;
@@ -168,7 +166,5 @@ export function modelCheck(links: StressSensitivities, replays: StressReplays, w
 
 /** One-day historical VaR of the dataset's holdings at other weights than its own. */
 export function varAtWeights(ds: Dataset, years: LookbackYears, weights: Weights, confidence: number): number {
-  const total = ds.tickers.reduce((s, t) => s + (weights[t] ?? 0), 0);
-  const scaled = Object.fromEntries(ds.tickers.map((t) => [t, (weights[t] ?? 0) / total]));
-  return historicalVar(sliceLookback({ ...ds, weights: scaled }, years).portfolio, confidence);
+  return historicalVar(sliceAtWeights(ds, years, weights).portfolio, confidence);
 }

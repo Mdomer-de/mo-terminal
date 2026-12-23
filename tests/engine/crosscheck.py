@@ -12,6 +12,8 @@ engine, this module writes ``tests/fixtures/crosscheck.json`` with:
   from ``engine.scenarios.outcome`` at target and at drifted weights. Must match to 1e-6.
 - ``shocks``: the demo portfolio's sensitivities as the API serves them, and the results of a
   few custom shocks from ``engine.scenarios.shock_portfolio``. Must match to 1e-6.
+- ``contributions``: each holding's part of the risk from ``engine.risk.risk_contributions``, at
+  target and at drifted weights, for every lookback. Must match to 1e-6.
 - ``whatif``: savings plans on that dataset from ``engine.portfolio.simulate``: a lump sum with
   a monthly plan, each alone, and a shorter period. Must match to 1e-6.
 - ``risk_free``: average €STR per lookback, and the Sharpe and Sortino ratios that use it.
@@ -40,7 +42,7 @@ from engine.data.dataset import LOOKBACK_YEARS
 from engine.data.rates import SavedRates
 from engine.portfolio import build_positions, simulate
 from engine.portfolio.whatif import Outcome
-from engine.risk import RiskSettings, build_risk_report
+from engine.risk import CONFIDENCES, RiskSettings, build_risk_report, risk_contributions
 from engine.scenarios import (
     Sensitivity,
     Shock,
@@ -138,6 +140,17 @@ def stress(target: dict[str, float], drifted: dict[str, float]) -> dict[str, Any
     return {"replays": replays.model_dump(mode="json"), "outcomes": outcomes}
 
 
+def contributions(target: dict[str, float], drifted: dict[str, float]) -> list[dict[str, Any]]:
+    out = []
+    for years in LOOKBACK_YEARS:
+        returns = frozen_dataset().lookback(years).returns
+        for weights in (target, drifted):
+            for confidence in CONFIDENCES:
+                result = risk_contributions(returns, pd.Series(weights), confidence)
+                out.append({"years": years, "weights": weights, "result": asdict(result)})
+    return out
+
+
 SHOCKS = [
     Shock(us=-0.3, europe=-0.3),
     Shock(rates=2.0),
@@ -229,14 +242,14 @@ def crosscheck_payload() -> dict[str, Any]:
     dataset["as_of"] = FIXED_AS_OF
     held = positions()
     rows = held["positions"]
+    target = {p["ticker"]: p["target_weight"] for p in rows}
+    drifted = {p["ticker"]: p["weight"] for p in rows}
     return {
         "dataset": dataset,
         "positions": held,
-        "shocks": shocks({p["ticker"]: p["target_weight"] for p in rows}),
-        "stress": stress(
-            {p["ticker"]: p["target_weight"] for p in rows},
-            {p["ticker"]: p["weight"] for p in rows},
-        ),
+        "contributions": contributions(target, drifted),
+        "shocks": shocks(target),
+        "stress": stress(target, drifted),
         "whatif": whatif(dataset),
         "risk_free": risk_free(),
         "primitives": primitives(),
