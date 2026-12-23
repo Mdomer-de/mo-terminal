@@ -704,3 +704,9 @@ risk-free rate in Sharpe and Sortino, with an optional manual rate.
 Targets were 90 or higher, and a first paint under 1.5 s. Switching a method recomputes in 13–47 ms
 (target 100 ms). The two accessibility findings, colour-only footer links and low legend rows,
 were fixed after these runs.
+
+**Released 2026-12-23.** Mo: "Release v0.2.6". Merged to `main` and tagged `v0.2.6`; CI and Vercel
+green, Render on 0.2.6. The nightly snapshot was rebuilt by hand so the demo shows €STR at once.
+Checked on the live site: 3Y Sharpe 1.23 and Sortino 1.79 at an average €STR of 2.7%, ECB data up
+to 22 December, no console errors on either page. Monte Carlo VaR from the snapshot and the engine
+matches a separate recomputation to four decimals. **v0.2 is complete.** Next: v0.3 stress testing.
