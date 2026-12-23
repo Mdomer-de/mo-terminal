@@ -17,8 +17,8 @@ export function AboutView() {
       <div className="space-y-2 p-2 leading-relaxed">
         <p>
           <span className="font-medium text-fg">M-O Terminal</span> is an open-source, institutional-style portfolio risk and
-          analytics terminal: market data, volatility, beta, Value at Risk, drawdowns, rolling metrics and correlation,
-          computed in EUR with daily FX conversion. {live} function codes are live; stress testing, factor models,
+          analytics terminal: market data, volatility, beta, Value at Risk, drawdowns, rolling metrics, correlation and
+          crisis replays, computed in EUR with daily FX conversion. {live} function codes are live; factor models,
           portfolio construction, backtesting, reporting and intelligence follow on the roadmap.
         </p>
         <p>

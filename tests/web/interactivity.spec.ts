@@ -21,7 +21,7 @@ test("function tabs and F-keys switch the active panel, keeping its ticker", asy
   await page.keyboard.press("F3");
   await expect(header(page, 1)).toContainText("DD");
   await page.keyboard.press("F6");
-  await expect(page.getByTestId("panel-1")).toContainText("arrives in v0.3", { ignoreCase: true });
+  await expect(page.getByTestId("panel-1")).toContainText("Crisis replays · SAP.DE");
 });
 
 test("command palette runs a function for a ticker and changes settings", async ({ page }) => {

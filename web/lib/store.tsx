@@ -25,6 +25,7 @@ import type {
   RiskReport,
   Security,
   Snapshot,
+  StressReplays,
   WhatIf,
   WhatIfRequest,
 } from "./types";
@@ -327,6 +328,14 @@ export function usePortfolioDataset(): Resource<Dataset> {
   return useSource().dataset;
 }
 
+/** Dataset that holds `ticker`: the portfolio's when it is one of its holdings (no extra
+ *  download), otherwise one of its own. */
+export function useDatasetWith(ticker?: string): Resource<Dataset> {
+  const { settings } = usePortfolio();
+  const held = !ticker || !!settings?.holdings.some((h) => h.ticker.toUpperCase() === ticker);
+  return useSource(held ? undefined : ticker).dataset;
+}
+
 /** Risk report for the portfolio, or for a single ticker when `ticker` is given. */
 export function useRiskReport(ticker?: string): Resource<RiskReport> {
   const { settings } = usePortfolio();
@@ -385,6 +394,45 @@ export function usePositions(): Resource<PortfolioState> {
       return { status: "error", error: e instanceof Error ? e.message : "Could not value the portfolio", retry: () => {} };
     }
   }, [dataset, settings]);
+}
+
+// ---------------------------------------------------------------------------------------
+// Stress testing: each holding's path through past crises
+// ---------------------------------------------------------------------------------------
+
+/** One holding's replays out of a portfolio's. */
+function onlyTicker(all: StressReplays, ticker: string): StressReplays {
+  const keep = new Set([ticker, all.benchmark]);
+  return {
+    ...all,
+    replays: all.replays.map((r) => ({
+      ...r,
+      holdings: r.holdings.filter((h) => h.ticker === ticker),
+      issues: r.issues.filter((i) => keep.has(i.ticker)),
+    })),
+  };
+}
+
+/** Crisis replays for the portfolio or one ticker. Past crises do not change, so the demo
+ *  portfolio always uses the snapshot. Otherwise the engine gets the tickers only: weights stay
+ *  in the browser, and changing them needs no new request. */
+export function useStress(ticker?: string): Resource<StressReplays> {
+  const { settings } = usePortfolio();
+  const snapshot = useSnapshot();
+  const snap = snapshot.status === "ready" ? snapshot.data : null;
+  const demo = !!snap?.stress && !!settings && isDemoPortfolio(snap, settings.holdings, settings.benchmark);
+  const saved = demo && (!ticker || snap.demo.holdings.some((h) => h.ticker === ticker)) ? snap.stress : undefined;
+
+  const wanted = settings && !saved && snapshot.status !== "loading";
+  const tickers = ticker ? [ticker] : (settings?.holdings ?? []).filter((h) => h.weight > 0).map((h) => h.ticker.toUpperCase());
+  const key = wanted ? `stress:${JSON.stringify([tickers, settings.benchmark])}` : null;
+  const live = useResource(key, () =>
+    api.stressReplays({ holdings: tickers.map((t) => ({ ticker: t, weight: 1 })), benchmark: settings?.benchmark ?? DEFAULTS.benchmark }),
+  );
+  return useMemo<Resource<StressReplays>>(
+    () => (saved ? { status: "ready", data: ticker ? onlyTicker(saved, ticker) : saved } : live),
+    [saved, ticker, live],
+  );
 }
 
 /** What-if simulation on the engine (up to ten years of data); null until the plan is run. */

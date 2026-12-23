@@ -747,3 +747,52 @@ matches a separate recomputation to four decimals. **v0.2 is complete.** Next: v
 **Released** on Mo's "Release v0.2.7" (tag `v0.2.7` at 0f264c8). CI and Vercel green, live API 0.2.7,
 snapshot rebuilt by hand. Checked on the live site: the six US holdings show a dash, the Portfolio
 page names them, no console errors, and the Monte Carlo VaR matches a local recalculation.
+
+## 2026-12-23 — v0.3.0 (V3·P1): crisis replays
+**Mo asked for:** "Plan v0.3", then approved the plan. It ships as two releases: crisis replays (v0.3.0)
+and custom shocks (v0.3.1).
+
+**Decisions by Mo**
+| Topic | Decision |
+|---|---|
+| Weights | Both, with a switch. Starts on target weights; one click shows today's drifted holdings. |
+| Holdings without prices in a crisis | Home share index scaled by beta, always labelled as an estimate, with the estimated share shown. |
+| Custom shocks (v0.3.1) | Only what the user sets moves. |
+| Shock controls (v0.3.1) | Four: US shares, European shares, interest rates, dollar against the euro. |
+
+**What was built**
+- `STRS`: three crises side by side, the path against the benchmark, and each holding's share of the loss.
+- New engine module `engine/scenarios/`, tests written first, and `POST /api/stress/replays`.
+- The demo portfolio's replays travel in the nightly snapshot, so the page opens without the engine.
+
+**Results on the demo portfolio** (EUR, US market peak to low)
+| Crisis | Target weights | Today's weights | Benchmark |
+|---|---|---|---|
+| 2008 | −44.3% | −50.3% | −53.8% (estimated) |
+| COVID 2020 | −31.4% | −33.4% | −33.6% |
+| 2022 | −19.3% | −22.5% | −13.3% |
+
+Today's weights as of 30 November 2026. They lose more because five years of gains moved the portfolio
+towards shares that fall harder.
+
+**My own choices (flag if you disagree)**
+- Crisis dates are the US market's peak and low, for every portfolio.
+- Bought on day one and held: no rebalancing inside a crisis.
+- "Worst day / VaR" compares day with day. Comparing a 17-month loss with a 1-day VaR would mislead.
+- **Changed from the plan:** live requests make one download from 2007 to today, not three windows.
+  The betas and the proof that a holding is young need the later prices anyway. Measured with 50
+  holdings: 28 seconds, and about 50 MB more memory on top of 150 MB (the free host allows 512 MB).
+- **Changed from the plan:** the 2022 benchmark is the real fund (−13.3%), not the world index (−14.4%).
+
+**Problems found and solved**
+- **The free source has no euro exchange rates for most of August 2008.** That dropped every US holding
+  from the 2008 replay. The dollar moved 5% in those weeks, so bridging the hole would have bent the
+  path. Official ECB rates now fill it.
+- **A straight-line beta gave one share a 127% loss.** The compounding form cannot pass −100%.
+- **VaR and replay did not cover the same holdings** when one was left out. Found by hand with a
+  cryptocurrency in the portfolio, and fixed.
+- **On a phone the `ESTIMATED` label was cut off.** The € column now hides there instead.
+
+**Independent check:** a separate script without engine code gave 2008 −44.37%, COVID −31.69% and 2022
+−19.37%. The engine gives −44.34%, −31.41% and −19.29%. The exchange rate is taken at another time
+of day.

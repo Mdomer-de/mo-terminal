@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import { AboutView } from "@/components/functions/AboutView";
-import { ComingSoonView } from "@/components/functions/ComingSoonView";
 import { CorrelationView } from "@/components/functions/CorrelationView";
 import { DataView } from "@/components/functions/DataView";
 import { DrawdownView } from "@/components/functions/DrawdownView";
@@ -11,6 +10,7 @@ import { PairView } from "@/components/functions/PairView";
 import Link from "next/link";
 import { RiskView } from "@/components/functions/RiskView";
 import { RollingView } from "@/components/functions/RollingView";
+import { StressView } from "@/components/functions/StressView";
 import { VarView } from "@/components/functions/VarView";
 import { FUNCTION_MAP, pageFor, type PanelCommand } from "@/lib/commands";
 
@@ -31,7 +31,6 @@ function OnItsOwnPage({ code }: { code: string }) {
 const DRAG_TYPE = "application/x-mo-panel";
 
 function render({ code, ticker, ticker2 }: PanelCommand): ReactNode {
-  if (FUNCTION_MAP.get(code)?.available === false) return <ComingSoonView code={code} />;
   switch (code) {
     case "RISK":
       return <RiskView ticker={ticker} />;
@@ -45,6 +44,8 @@ function render({ code, ticker, ticker2 }: PanelCommand): ReactNode {
       return <CorrelationView />;
     case "DATA":
       return <DataView ticker={ticker} />;
+    case "STRS":
+      return <StressView key={ticker} ticker={ticker} />;
     case "PAIR":
       return <PairView ticker={ticker} ticker2={ticker2} />;
     case "PF":

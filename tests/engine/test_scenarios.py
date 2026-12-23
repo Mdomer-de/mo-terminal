@@ -157,7 +157,10 @@ def test_young_share_uses_its_home_index_scaled_by_beta() -> None:
     assert basis.beta == pytest.approx(1.5, abs=0.02)
     moved = index.loc[pd.Timestamp(GFC.end)] / index.loc[pd.Timestamp(GFC.start)]
     assert gfc.growth["NEW.DE"].iloc[-1] == pytest.approx(moved**basis.beta)
-    assert any(i.ticker == "NEW.DE" and "2015-01-01" in i.message for i in gfc.issues)
+    assert any(
+        i.ticker == "NEW.DE" and "no prices at the start of this crisis" in i.message
+        for i in gfc.issues
+    )
     covid = next(r for r in out.replays if r.crisis is COVID)
     assert covid.bases["NEW.DE"].kind == "actual"
     assert out.complete

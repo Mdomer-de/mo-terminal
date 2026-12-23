@@ -2,7 +2,7 @@
 
 Prices are converted to EUR at each day's rate. Nothing is rebalanced inside a crisis. A holding
 without prices for a crisis is estimated from its stand-in index and labelled as such, but only
-when its own later prices prove that it is too young. A failed download is never estimated.
+when its other prices prove that the download worked. A failed download is never estimated.
 """
 
 from __future__ import annotations
@@ -157,7 +157,8 @@ def _estimate(
     """The path of a holding without prices for this crisis, from its stand-in index."""
     traded = pd.DatetimeIndex(history.quotes[ticker].dropna().index)
     young = len(traded) > 0 and traded[0] > pd.Timestamp(crisis.start)
-    why = f"first price {traded[0].date()}" if young else "incomplete prices"
+    # No date: in the saved history the first price is only where the file begins.
+    why = "no prices at the start of this crisis" if young else "incomplete prices"
     stand_in = history.stand_ins.get(ticker)
     if stand_in is None:
         raise _LeftOutError(f"{why} and no similar index", failed=False)

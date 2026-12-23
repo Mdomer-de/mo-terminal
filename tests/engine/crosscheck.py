@@ -8,6 +8,8 @@ engine, this module writes ``tests/fixtures/crosscheck.json`` with:
   golden reports in ``regression_v01.json`` (also produced by the engine) to 1e-6.
 - ``positions``: buy-and-hold positions for EUR 1,000,000 invested at the dataset's first
   date, from ``engine.portfolio.build_positions``. The TypeScript port must match to 1e-6.
+- ``stress``: the demo portfolio's crisis replays as the API serves them, and their outcomes
+  from ``engine.scenarios.outcome`` at target and at drifted weights. Must match to 1e-6.
 - ``risk_free``: average €STR per lookback, and the Sharpe and Sortino ratios that use it.
 - ``primitives``: reference values from numpy/scipy for the statistical building blocks
   (normal quantile and CDF, chi-square tail, binomial CDF, quantiles, moments, histogram).
@@ -20,21 +22,25 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import date
 from typing import Any
 
 import numpy as np
+import pandas as pd
 from scipy import stats
 
-from api.service import dataset_out
+from api.service import dataset_out, stress_replays_out
 from engine.data.dataset import LOOKBACK_YEARS
 from engine.data.rates import SavedRates
 from engine.portfolio import build_positions
 from engine.risk import RiskSettings, build_risk_report
+from engine.scenarios import outcome, replay_crises, saved_history
 from tests.engine.regression import FIXTURES, frozen_dataset, frozen_risk_free
 
 CROSSCHECK_PATH = FIXTURES / "crosscheck.json"
 FIXED_AS_OF = "2026-11-30T22:15:00+00:00"  # wall-clock stamp replaced so the file is stable
 INVESTED_EUR = 1_000_000.0
+DATA_END = date(2026, 11, 30)
 
 NORM_PPF_P = [1e-10, 1e-4, 0.001, 0.01, 0.025, 0.05, 0.1, 0.3, 0.5, 0.7, 0.95, 0.99, 0.999]
 NORM_CDF_X = [-7.5, -5, -3, -2.326, -1.645, -1, -0.5, 0, 0.5, 1, 1.645, 2.326, 3, 5, 7.5]
@@ -94,6 +100,29 @@ def positions() -> dict[str, Any]:
     }
 
 
+def stress(target: dict[str, float], drifted: dict[str, float]) -> dict[str, Any]:
+    replays = stress_replays_out(replay_crises(list(target), saved_history(), DATA_END))
+    outcomes = []
+    for weights in (target, drifted):
+        for replay in replays.replays:
+            paths = {h.ticker: h.growth for h in replay.holdings}  # rounded, as the browser sees
+            growth = pd.DataFrame(paths, index=pd.DatetimeIndex(replay.dates))
+            o = outcome(growth, pd.Series(weights))
+            outcomes.append(
+                {
+                    "weights": weights,
+                    "crisis": replay.id,
+                    "total_return": o.total_return,
+                    "worst_return": o.worst_return,
+                    "worst_date": o.worst_date.isoformat(),
+                    "worst_day_return": o.worst_day_return,
+                    "worst_day_date": o.worst_day_date.isoformat(),
+                    "contributions": o.contributions,
+                }
+            )
+    return {"replays": replays.model_dump(mode="json"), "outcomes": outcomes}
+
+
 def risk_free() -> dict[str, Any]:
     out: dict[str, Any] = {}
     for years in LOOKBACK_YEARS:
@@ -107,9 +136,15 @@ def risk_free() -> dict[str, Any]:
 def crosscheck_payload() -> dict[str, Any]:
     dataset = dataset_out(frozen_dataset(), SavedRates()).model_dump(mode="json")
     dataset["as_of"] = FIXED_AS_OF
+    held = positions()
+    rows = held["positions"]
     return {
         "dataset": dataset,
-        "positions": positions(),
+        "positions": held,
+        "stress": stress(
+            {p["ticker"]: p["target_weight"] for p in rows},
+            {p["ticker"]: p["weight"] for p in rows},
+        ),
         "risk_free": risk_free(),
         "primitives": primitives(),
     }

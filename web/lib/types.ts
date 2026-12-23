@@ -231,6 +231,33 @@ export interface WhatIf {
   issues: DataIssue[];
 }
 
+/** One holding's (or the benchmark's) path through a past crisis, in EUR. */
+export interface StressPath {
+  ticker: string;
+  kind: "actual" | "estimated";
+  /** Name of the index behind an estimate. */
+  stand_in: string | null;
+  beta: number | null;
+  /** Value of EUR 1 on every date of the replay, first = 1. */
+  growth: number[];
+}
+
+export interface StressReplay {
+  id: string;
+  name: string;
+  description: string;
+  dates: string[];
+  holdings: StressPath[];
+  benchmark: StressPath | null;
+  issues: DataIssue[];
+}
+
+/** Past crises per holding (POST /api/stress/replays): the browser applies the weights. */
+export interface StressReplays {
+  benchmark: string;
+  replays: StressReplay[];
+}
+
 export interface MonteCarloEstimate {
   confidence: number;
   var_1d: number;
@@ -252,7 +279,7 @@ export interface DatasetRequest {
 }
 
 /** Nightly web snapshot (/data/snapshot.json, or the committed fallback): the demo portfolio's
- *  dataset, Monte Carlo VaR per lookback and upcoming exchange holidays. */
+ *  dataset, Monte Carlo VaR per lookback, crisis replays and upcoming exchange holidays. */
 export interface Snapshot {
   schema: 1;
   kind: "nightly" | "fallback";
@@ -261,5 +288,7 @@ export interface Snapshot {
   demo: { holdings: Holding[]; benchmark: string };
   dataset: Dataset;
   monte_carlo: MonteCarlo[];
+  /** Absent in snapshots built before v0.3.0. */
+  stress?: StressReplays;
   holidays: Partial<Record<"XETRA" | "NYSE", string[]>>;
 }

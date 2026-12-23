@@ -422,6 +422,72 @@ holdings are today's survivors.
 
 ---
 
+## 10. Stress testing (`engine/scenarios/`, code `STRS`, v0.3.0)
+
+VaR describes a bad *ordinary* day. A crisis replay answers another question: what would these
+holdings have lost if a past crisis happened to them again, day by day?
+
+| Crisis | First day (US market peak) | Last day (US market low) |
+|---|---|---|
+| 2008 financial crisis | 2007-10-09 | 2009-03-09 |
+| COVID crash 2020 | 2020-02-19 | 2020-03-23 |
+| 2022 rate shock | 2022-01-03 | 2022-10-12 |
+
+The dates are the closing high and low of the US large-cap index. They are the same for every
+portfolio. A portfolio's own low can fall on another day, so the page shows that point too.
+
+### Replay (`replay.py`)
+
+- `g_i(t)` is the value on day `t` of €1 put into holding `i` on the first day: adjusted price in EUR
+  on `t` divided by the one on the first day.
+- Portfolio: `V(t) = Σ w_i · g_i(t)`. Bought once and held: **no rebalancing inside the crisis**.
+- Worst point: `min V(t) − 1`. Worst day: the lowest `V(t) / V(t−1) − 1`.
+- P&L per holding: `w_i · (g_i(T) − 1)`. These add up exactly to the portfolio's return; the "share of
+  loss" is each part divided by the total.
+- Weights are either the **target** weights (as on the risk pages) or **today's** drifted weights from
+  the Portfolio page. The browser applies them (`web/lib/quant/stress.ts`), cross-checked against the
+  engine to 1e-6.
+- **Worst day / VaR** divides the worst day by today's 1-day historical VaR 99% of the same holdings
+  at the same weights.
+
+### Holdings without prices in a crisis (`stand_ins.py`)
+
+A younger holding is **estimated and always labelled**, and the page shows the estimated share of the
+portfolio.
+
+- Its stand-in is the share index of its home exchange: `g(t) = (I_t / I_0)^β`, in the holding's own
+  currency, then converted to EUR.
+- `β` is the weekly beta to that index over the latest three years (1 with under a year of data).
+- An index fund younger than its index (EXS1.DE, and IWDA.AS as the benchmark) follows the index
+  one-for-one.
+- **Why a power and not `β × return`:** in a trial on 2008, the straight line gave one share a loss of
+  127%. The power form cannot pass −100%, and it cut the mean error per holding from 13.0 to 7.8
+  percentage points.
+- Without a home index (crypto, for example) the holding is left out, the others are scaled up to
+  100%, and the page says how much is missing.
+- **A failed download is never estimated.** It is reported as an error and tried again on the next
+  request.
+
+### Data
+
+- Prices since 2007 come from the regular source. A saved copy of the three crises
+  (`data/snapshot/crises.csv`) serves tests and offline use.
+- The source has no euro exchange rates for most of August 2008. Those days are filled with the
+  **ECB's official reference rates** (`data/snapshot/crises_fx.csv`).
+
+**Checks.** Each demo crisis was recomputed in a separate script without engine code, from raw
+closes, dividends added by hand and ECB rates: 2008 −44.37% (engine −44.34%), COVID −31.69%
+(−31.41%), 2022 −19.37% (−19.29%). The differences come from the time of day of the exchange rate.
+
+**Limitations.**
+- History does not repeat: these are three past crises, not a forecast of the next one.
+- **Survivorship bias:** today's holdings all survived 2008, so the replay looks kinder than reality was.
+- A company in 2008 was a different business from today's, with other debts and products.
+- Estimates know the market's fall, not the company's own news, and betas usually rise in a crisis.
+- No trading costs, taxes, forced selling or recovery period.
+
+---
+
 ## References
 
 - J.P. Morgan/Reuters (1996). *RiskMetrics — Technical Document*, 4th ed.

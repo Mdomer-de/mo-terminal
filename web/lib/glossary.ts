@@ -52,7 +52,13 @@ export type Term =
   | "drift"
   | "xirr"
   | "twr"
-  | "worstMonth";
+  | "worstMonth"
+  | "replayBasis"
+  | "replayWeights"
+  | "worstPoint"
+  | "worstDayVsVar"
+  | "estimatedShare"
+  | "shareOfLoss";
 
 export function define(term: Term, c: GlossaryContext): string {
   const window = `${c.lookbackYears}-year lookback`;
@@ -103,6 +109,18 @@ export function define(term: Term, c: GlossaryContext): string {
       return "Time-weighted return: the portfolio's own growth with every payment stripped out, so it ignores how much was invested and when.";
     case "worstMonth":
       return "Worst calendar month on the time-weighted index, so a payment in that month cannot hide the loss.";
+    case "replayBasis":
+      return "Bought on the day the US share market peaked, held without rebalancing until its low, in EUR. Dividends are reinvested. Past crises, not a forecast.";
+    case "replayWeights":
+      return "TARGET: the weights the risk pages use. TODAY: the weights the holdings have drifted to on the Portfolio page.";
+    case "worstPoint":
+      return "Lowest value during the crisis compared with the first day. It can fall on another day than the US market's low.";
+    case "worstDayVsVar":
+      return `Worst single day of the crisis divided by today's 1-day historical VaR 99% (${window}). 4× = that day lost four times what VaR calls a bad day.`;
+    case "estimatedShare":
+      return "Share of the portfolio without prices in this crisis. Those holdings are estimated from their home share index, scaled by their beta.";
+    case "shareOfLoss":
+      return "This holding's part of the total loss; all parts add up to 100%. Negative = it gained and cushioned the loss.";
     case "pairCorrelation":
       return `Correlation of the two holdings' daily EUR returns over the ${window}.`;
     case "pairBeta":

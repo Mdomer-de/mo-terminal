@@ -3,6 +3,24 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.3.0] — 2026-12-23 · V3·P1 (crisis replays)
+
+### Added
+- **`STRS` stress testing:** your portfolio, day by day, through the 2008 financial crisis, the COVID
+  crash and the 2022 rate shock, in EUR. Shows the loss, worst point, worst day against today's VaR,
+  the benchmark, and each holding's share of the loss. `STRS SAP.DE` replays one security.
+- A switch between target weights and today's drifted holdings.
+- Holdings too young for a crisis are estimated from their home share index and labelled
+  `ESTIMATED`. A failed download is reported and never estimated.
+- API: `POST /api/stress/replays`. The nightly snapshot carries the demo portfolio's replays, so the
+  page opens without waking the engine.
+- Saved crisis prices and official ECB exchange rates; the ECB rates fill a hole in the price source
+  (August 2008).
+
+### Changed
+- The `STRS` placeholder is gone.
+- No existing risk number changes.
+
 ## [0.2.7] — 2026-12-23 · Missing prices are no longer hidden
 
 ### Fixed
