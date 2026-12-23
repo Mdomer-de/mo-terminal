@@ -796,3 +796,8 @@ towards shares that fall harder.
 **Independent check:** a separate script without engine code gave 2008 −44.37%, COVID −31.69% and 2022
 −19.37%. The engine gives −44.34%, −31.41% and −19.29%. The exchange rate is taken at another time
 of day.
+
+**Released** on Mo's "Release v0.3.0" (tag `v0.3.0` at b9ff45f). CI and Vercel green, live API 0.3.0,
+snapshot rebuilt by hand. Checked on the live site: the three replays at target weights match the
+tested figures, today's weights give −50.3%, −33.4% and −22.6%, and a share outside the demo portfolio
+is replayed by the live engine. No console errors.
