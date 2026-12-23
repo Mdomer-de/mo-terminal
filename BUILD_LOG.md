@@ -743,3 +743,7 @@ matches a separate recomputation to four decimals. **v0.2 is complete.** Next: v
   exchange had one, so a whole missing market went unnoticed. A ten-year check against the official
   calendars showed it, and the calendars replaced the rule. They cost about 7 MB of memory.
 - **The benchmark had gaps too** (IWDA.AS: 6 March, 18 and 21 December 2026).
+
+**Released** on Mo's "Release v0.2.7" (tag `v0.2.7` at 0f264c8). CI and Vercel green, live API 0.2.7,
+snapshot rebuilt by hand. Checked on the live site: the six US holdings show a dash, the Portfolio
+page names them, no console errors, and the Monte Carlo VaR matches a local recalculation.
