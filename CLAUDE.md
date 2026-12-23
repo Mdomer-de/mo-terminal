@@ -7,6 +7,7 @@ reporting and AI-driven intelligence. It is a public, continuously updated proje
 
 - Not affiliated with any company or platform. Never use third-party brand names or logos in the UI.
   One exception (Mo, 2026-12-23): his story on `/why` names Bloomberg and Aladdin in plain text, no logos.
+  Second exception (Mo, 2026-12-23): "How it works" on Home names the data sources (Yahoo Finance, ECB).
 - Educational tool. "Not investment advice" appears in the footer of every view.
 
 ## How this project is built — AI-native development

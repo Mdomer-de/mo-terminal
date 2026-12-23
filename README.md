@@ -10,6 +10,8 @@ the first load after a quiet spell can take 30–60 s while the free-tier risk e
 
 ![The start page: five years of the example portfolio as an amber chart, with a slider through time](docs/website-v0.3.2.png)
 
+![How it works: the way of the data and the way the project is built, drawn as two lines that meet](docs/how-it-works-v0.3.4.png)
+
 ![What's inside: the twelve holdings as blocks, sized by their share today](docs/holdings-v0.3.2.png)
 
 ![Terms explained: Value at Risk worked out by lining up every trading day from worst to best](docs/terms-v0.3.2.png)
@@ -43,6 +45,7 @@ You do not need to know finance to start. The [start page](https://mo-terminal.v
 language what the example portfolio of nine companies and three funds did over five years, what is in it,
 why Mo built this, and what comes next.
 
+- **How it works:** a map on the start page, from the price source to the screen and from an idea to a release.
 - **What it answers:** six questions every portfolio manager has to answer, from "Is it growing?" to "What if
   2008 happened again?"
 - **Terms explained:** 27 terms, each with its everyday meaning, its weak spot and the calculation step by

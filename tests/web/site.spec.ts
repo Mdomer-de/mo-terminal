@@ -60,8 +60,8 @@ test.describe("every website page", () => {
       await expect(page.getByText("Prices as of 30 November 2026.")).toBeVisible();
       await expect(page.getByRole("contentinfo").getByRole("link", { name: /^Next: / })).toHaveAttribute("href", next);
       await expect(page.locator("header [aria-current=page]")).toHaveCount(1);
-      // One screen, or a short scroll (at most 20% more).
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(922);
+      // One screen, or a short scroll (at most 20% more). Home has two: the chart and "How it works".
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(address === "/" ? 2 * 768 : 922);
       expect(errors).toEqual([]);
     });
 
@@ -265,6 +265,31 @@ test.describe("the six questions", () => {
     await expect(page.locator(".panels kbd")).toHaveText(["RISK", "PORT", "WHIF", "VAR", "DD", "ROLL", "CORR", "STRS", "DATA"]);
     await page.locator(".panels").getByRole("link", { name: "Falls" }).click();
     await expect(page.getByTestId("panel-1").locator("header")).toContainText("DD", { timeout: 30_000 });
+  });
+});
+
+test.describe("how it works", () => {
+  test("Home maps the way of the data and the way it was built", async ({ page }) => {
+    await page.goto("/");
+    const map = page.getByRole("region", { name: "How it works" });
+    const stops = (line: string) => map.getByRole("region", { name: line }).getByRole("listitem");
+    await expect(stops("From a price to an answer")).toHaveText([/^Collect.*Yahoo Finance.*European Central Bank/, /^Clean/, /^Calculate/, /^Save/]);
+    await expect(stops("From an idea to a release")).toHaveText([/^Decide/, /^Design/, /^Build.*Claude Code/, /^Test/]);
+    await expect(map).toContainText("Mohammed Omer Khan");
+    for (const [name, href] of [
+      ["Source code", /mo-terminal$/],
+      ["Every formula", /METHODOLOGY\.md$/],
+      ["Every decision", /BUILD_LOG\.md$/],
+    ] as const)
+      await expect(map.getByRole("link", { name })).toHaveAttribute("href", href);
+    await map.getByRole("link", { name: "See what it shows" }).click();
+    await expect(page).toHaveURL(/\/terminal$/);
+  });
+
+  test("on a laptop its title is visible without scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "How it works" })).toBeInViewport({ ratio: 1 });
   });
 });
 

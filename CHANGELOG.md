@@ -3,6 +3,16 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.3.4] — 2026-12-23 · How it works
+
+### Added
+- **"How it works" on Home:** a map with two lines that meet at the terminal. One follows the data from the price
+  source to the screen, the other shows how the project is built. It links to the source code, the formulas and
+  the build log.
+
+### Changed
+- No risk number changes.
+
 ## [0.3.3] — 2026-12-23 · What-if and Stress test pages
 
 ### Added

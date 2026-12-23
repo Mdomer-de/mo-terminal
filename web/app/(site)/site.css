@@ -676,9 +676,10 @@ html:has(.site:not([style*="none"])) body {
 }
 
 /* Home: the amber hill is the one bold element of the website */
+/* The first screen leaves room for the title of what follows. */
 .site .home {
   display: flex;
-  flex: 1;
+  min-height: calc(100svh - 160px);
   flex-direction: column;
 }
 .site .lead {
@@ -931,6 +932,154 @@ html:has(.site:not([style*="none"])) body {
   font: 600 clamp(26px, 2.8vw, 38px) / 1.1 var(--font-plex-condensed), sans-serif;
 }
 
+/* How it works: two lines that meet at the terminal */
+.site .how {
+  --stroke: 10px;
+  --title: 44px;
+  padding-block: 24px 36px;
+}
+.site .how h2 {
+  font-size: clamp(34px, 4vw, 54px);
+  line-height: 1;
+}
+.site .how h2 + p {
+  margin-top: 8px;
+  font-size: 19px;
+}
+.site .route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 26px 0;
+  margin-top: 22px;
+}
+.site .route h3 {
+  height: var(--title);
+  font-size: 20px;
+  font-weight: 600;
+}
+.site .route ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.site .line-data ol {
+  border-top: var(--stroke) solid var(--hill);
+}
+.site .line-build ol {
+  border-bottom: var(--stroke) solid var(--ink);
+}
+.site .route li {
+  position: relative;
+  padding-right: 32px;
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.site .line-data li {
+  padding-top: 20px;
+}
+.site .line-build li {
+  padding-bottom: 28px;
+}
+.site .route li::before {
+  position: absolute;
+  left: -4px; /* covers the end of the line */
+  width: 24px;
+  height: 24px;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  content: "";
+}
+.site .line-data li::before {
+  top: calc(var(--stroke) / -2 - 12px);
+}
+.site .line-build li::before {
+  bottom: calc(var(--stroke) / -2 - 12px);
+}
+.site .route li b,
+.site .arrive b {
+  display: block;
+  color: var(--ink);
+  font-size: 20px;
+}
+.site .arrive {
+  position: relative;
+  display: flex;
+  grid-row: 1 / 3;
+  grid-column: 2;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  margin-top: var(--title);
+  padding-right: 56px;
+  padding-left: 16px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.site .arrive b {
+  font-size: 26px;
+}
+.site .arrive a {
+  font-weight: 500;
+  text-decoration: underline;
+}
+/* The two bends, and the station where they meet */
+.site .arrive::before,
+.site .arrive::after {
+  position: absolute;
+  right: 15px;
+  left: -4px;
+  height: 50%;
+  border: 0 solid var(--hill);
+  content: "";
+  pointer-events: none;
+}
+.site .arrive::before {
+  top: 0;
+  border-width: var(--stroke) var(--stroke) 0 0;
+  border-top-right-radius: 56px;
+  clip-path: inset(0 0 2px 2px); /* no hairlines on scaled screens */
+}
+.site .arrive::after {
+  bottom: 0;
+  border-color: var(--ink);
+  border-width: 0 var(--stroke) var(--stroke) 0;
+  border-bottom-right-radius: 56px;
+  clip-path: inset(2px 0 0 2px);
+}
+.site .arrive i {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - 20px);
+  right: 0;
+  width: 40px;
+  height: 40px;
+  border: 6px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.site .proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 40px;
+  margin-top: 28px;
+}
+.site .proof ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.site .proof li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
 @media (max-width: 1180px) {
   .site .nav {
     flex-wrap: wrap;
@@ -1009,6 +1158,52 @@ html:has(.site:not([style*="none"])) body {
   }
   .site .map.waiting {
     min-height: 500px;
+  }
+  .site .home {
+    min-height: 0;
+  }
+  .site .route {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .site .route h3 {
+    height: auto;
+    padding-bottom: 14px;
+  }
+  .site .line-build h3 {
+    padding-top: 22px;
+  }
+  .site .route ol {
+    grid-template-columns: minmax(0, 1fr);
+    margin-left: 7px;
+    border: 0 solid var(--hill);
+    border-left-width: var(--stroke);
+  }
+  .site .line-build ol {
+    border-color: var(--ink);
+  }
+  .site .route li {
+    padding: 0 0 20px 26px;
+  }
+  .site .route li::before {
+    top: -2px;
+    bottom: auto;
+    left: calc(var(--stroke) / -2 - 12px);
+  }
+  .site .arrive {
+    grid-row: auto;
+    grid-column: auto;
+    margin-top: 0;
+    padding: 0 0 0 43px;
+  }
+  .site .arrive::before,
+  .site .arrive::after {
+    display: none;
+  }
+  .site .arrive i {
+    top: 0;
+    right: auto;
+    left: -8px;
   }
   .site .group,
   .site .group li {

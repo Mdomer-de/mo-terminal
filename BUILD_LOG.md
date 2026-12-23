@@ -933,3 +933,19 @@ three times on its own (at most 41 ms). Looked at on a laptop, a tablet and a ph
 **Released** on 23 December 2026 after Mo's OK ("Release v0.3.3"), tag `v0.3.3` at fd1e29e. The automatic checks
 on the release request were green, and the website and the engine both report 0.3.3. Home, the dashboard, Portfolio, What-if,
 Stress test and an old link were opened on the live site on a laptop and a phone: no errors. A plan from 2019 ran on the engine.
+
+## 2026-12-23 — v0.3.4: "How it works" on the start page
+**Mo asked for:** a section on the home page that says how it works, like a map: the data from Yahoo Finance, the
+process and how it was built. Not too detailed, but a recruiter should see what he has done.
+
+**What was built**
+- A map with two lines that meet at the terminal. "From a price to an answer": collect, clean, calculate, save.
+  "From an idea to a release": decide, design, build, test.
+- Below it: Mo's name and role, and links to the source code, the formulas and this log.
+
+**My own choices (flag if you disagree)**
+- **The building line speaks in Mo's voice**, like "Why it exists", and says openly that Claude Code writes the code.
+- **The chart above is slightly shorter on a laptop**, so the title of the new section shows without scrolling.
+- Data sources are named in plain text, without logos.
+
+**Status:** waiting for Mo's OK to release.
