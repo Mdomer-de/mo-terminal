@@ -42,7 +42,8 @@ const PAGES = [
   { address: "/holdings", heading: "One portfolio, twelve holdings", next: "/terms" },
   { address: "/terms", heading: "The terminal’s terms, in plain words", next: "/terminal" },
   { address: "/terminal", heading: "The terminal, explained", next: "/terminal/growing" },
-  { address: "/why", heading: "Why I built this", next: "/next" },
+  { address: "/why", heading: "Why I built this", next: "/how-it-works" },
+  { address: "/how-it-works", heading: "How it works", next: "/next" },
   { address: "/next", heading: "What it will answer next", next: "/terminal/panels" },
 ];
 
@@ -116,6 +117,7 @@ test.describe("every website page", () => {
 test.describe("menu width", () => {
   for (const [width, links] of [
     [1366, true],
+    [1241, true],
     [900, true],
     [760, true],
     [375, false],
@@ -124,8 +126,11 @@ test.describe("menu width", () => {
       await page.setViewportSize({ width, height: 768 });
       await page.goto("/why");
       const menu = page.getByRole("navigation", { name: "Main", includeHidden: true }).getByRole("link", { includeHidden: true });
-      await expect(menu).toHaveText(["What it answers", "What’s inside", "Terms explained", "Terminal", "Why it exists", "What’s next", "Open the dashboard"]);
-      for (const link of await menu.all()) await expect(link).toBeVisible({ visible: links });
+      await expect(menu).toHaveText(["What it answers", "What’s inside", "Terms explained", "Terminal", "Why it exists", "How it works", "What’s next", "Open the dashboard"]);
+      for (const link of await menu.all()) {
+        await expect(link).toBeVisible({ visible: links });
+        if (links) expect((await link.boundingBox())!.height).toBeLessThanOrEqual(52); // one line each
+      }
       await expect(page.getByRole("button", { name: "Menu" })).toBeVisible({ visible: !links });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     });
@@ -269,8 +274,8 @@ test.describe("the six questions", () => {
 });
 
 test.describe("how it works", () => {
-  test("Home maps the way of the data and the way it was built", async ({ page }) => {
-    await page.goto("/");
+  for (const address of ["/", "/how-it-works"]) test(`${address} maps the way of the data and the way it was built`, async ({ page }) => {
+    await page.goto(address);
     const map = page.getByRole("region", { name: "How it works" });
     const stops = (line: string) => map.getByRole("region", { name: line }).getByRole("listitem");
     await expect(stops("From a price to an answer")).toHaveText([/^Collect.*Yahoo Finance.*European Central Bank/, /^Clean/, /^Calculate/, /^Save/]);

@@ -6,7 +6,7 @@ versions follow the roadmap in `CLAUDE.md`.
 ## [0.3.4] — 2026-12-23 · How it works
 
 ### Added
-- **"How it works" on Home:** a map with two lines that meet at the terminal. One follows the data from the price
+- **"How it works" on Home and as a page of its own** after "Why it exists": a map with two lines that meet at the terminal. One follows the data from the price
   source to the screen, the other shows how the project is built. It links to the source code, the formulas and
   the build log.
 

@@ -57,7 +57,7 @@ Design: `docs/superpowers/specs/2026-12-23-website-design.md`.
   long scroll. White background, black text, amber as the one bold colour, red only for losses.
 - It analyses one example portfolio and says so early. Never promise more than its twelve holdings.
 - Page order: Home, What it answers, What's inside, Terms explained, Terminal (explains every panel),
-  Why it exists, What's next. The full set of panels is called **Dashboard** (Mo, 2026-12-23).
+  Why it exists, How it works, What's next. The full set of panels is called **Dashboard** (Mo, 2026-12-23).
 - One product, called "Terminal". Never "Pro", "Simple" or anything that sounds like a paid version.
 - Website numbers come from the same snapshot and calculations as the terminal, never typed in.
   Sentences must stay true when the numbers turn bad.

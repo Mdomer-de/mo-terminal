@@ -634,6 +634,7 @@ html:has(.site:not([style*="none"])) body {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  white-space: nowrap;
 }
 .site .links .btn {
   padding: 0 20px;
@@ -938,11 +939,11 @@ html:has(.site:not([style*="none"])) body {
   --title: 44px;
   padding-block: 24px 36px;
 }
-.site .how h2 {
+.site .how :is(h1, h2) {
   font-size: clamp(34px, 4vw, 54px);
   line-height: 1;
 }
-.site .how h2 + p {
+.site .how :is(h1, h2) + p {
   margin-top: 8px;
   font-size: 19px;
 }
@@ -1080,7 +1081,7 @@ html:has(.site:not([style*="none"])) body {
   text-decoration: underline;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1240px) {
   .site .nav {
     flex-wrap: wrap;
     gap: 0 24px;
@@ -1095,6 +1096,19 @@ html:has(.site:not([style*="none"])) body {
     top: 12px;
     right: 0;
   }
+}
+
+@media (max-width: 800px) {
+  .site .links {
+    gap: 12px;
+    font-size: 14px;
+  }
+  .site .links .btn {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 1180px) {
   .site .six {
     grid-template-columns: 1fr 1fr;
   }

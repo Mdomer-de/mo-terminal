@@ -943,6 +943,9 @@ process and how it was built. Not too detailed, but a recruiter should see what 
   "From an idea to a release": decide, design, build, test.
 - Below it: Mo's name and role, and links to the source code, the formulas and this log.
 
+- After seeing the preview, Mo asked for "How it works" after "Why it exists" too. It is now also a page of its
+  own in the menu, with the same map.
+
 **My own choices (flag if you disagree)**
 - **The building line speaks in Mo's voice**, like "Why it exists", and says openly that Claude Code writes the code.
 - **The chart above is slightly shorter on a laptop**, so the title of the new section shows without scrolling.

@@ -35,11 +35,12 @@ function Line({ id, title, stops }: { id: string; title: string; stops: readonly
   );
 }
 
-/** The project as a transit map: the data's line and the building line meet at the terminal. */
-export function HowItWorks() {
+/** The project as a transit map: the data's line and the building line meet at the terminal.
+ *  A section of Home, and a page of its own. */
+export function HowItWorks({ title: Title = "h2" }: { title?: "h1" | "h2" }) {
   return (
     <section id="how" className="how wrap" aria-labelledby="how-title">
-      <h2 id="how-title">How it works</h2>
+      <Title id="how-title">How it works</Title>
       <p>Two lines lead to this site: the way of the data, and the way I built it.</p>
       <div className="route">
         <Line id="data" title="From a price to an answer" stops={DATA} />

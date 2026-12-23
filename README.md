@@ -45,7 +45,7 @@ You do not need to know finance to start. The [start page](https://mo-terminal.v
 language what the example portfolio of nine companies and three funds did over five years, what is in it,
 why Mo built this, and what comes next.
 
-- **How it works:** a map on the start page, from the price source to the screen and from an idea to a release.
+- **How it works:** a map on the start page and in the menu, from the price source to the screen and from an idea to a release.
 - **What it answers:** six questions every portfolio manager has to answer, from "Is it growing?" to "What if
   2008 happened again?"
 - **Terms explained:** 27 terms, each with its everyday meaning, its weak spot and the calculation step by
