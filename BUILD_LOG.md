@@ -716,6 +716,30 @@ matches a separate recomputation to four decimals. **v0.2 is complete.** Next: v
   log. The test pressed F7 0.1–0.2 s after switching pages, before the terminal listens for keys. The
   app is fine; the test now waits until a chart is drawn.
 - **A gap in the price source (open).** It has no EXS1.DE prices for 18, 21 and 22 December, so the
-  23 December "1D" figure (+4.14%) covers four sessions. `DATA` does not say so. With the gap
+  23 December "1D" figure (+4.14%) covers four sessions. `DATA` only counts it together with
+  holidays ("20 non-trading/missing days bridged" at 3Y). With the gap
   estimated from the DAX, the day is about +0.8% for the ETF and +0.61% instead of +0.94% for the
   portfolio. 3Y volatility and VaR do not change at the precision shown.
+
+## 2026-12-23 — Release v0.2.7: missing prices are no longer hidden
+**Mo asked for:** the price-gap fix before v0.3 ("Fix it first").
+
+**What was built**
+- Every day without a price is checked against the official calendar of its exchange. Missing
+  trading days are warnings in `DATA`; holidays are only noted.
+- A change that covers several trading days is labelled, e.g. `4D`. A holding without a current price
+  shows a dash and its last price date. The Portfolio page names the holdings that distort "Today".
+
+**My own choices (flag if you disagree)**
+- **The risk numbers stay as they are.** Filling a gap with estimated prices would put invented data
+  into the VaR, and the measured effect is negligible. The v0.1 golden file is untouched.
+- **A dash, not 0%,** when the latest price is missing: 0% would claim that nothing happened.
+
+**Problems found and solved**
+- **The gap was wider than reported.** The source also had no US closes at all for 22 December. The
+  live site showed every US holding at the same -0.24%, which was only the dollar. SPY really lost
+  about 0.4%.
+- **My first design missed that.** It called a price missing when another listing on the same
+  exchange had one, so a whole missing market went unnoticed. A ten-year check against the official
+  calendars showed it, and the calendars replaced the rule. They cost about 7 MB of memory.
+- **The benchmark had gaps too** (IWDA.AS: 6 March, 18 and 21 December 2026).

@@ -7,13 +7,14 @@ Pipeline: fetch (live -> snapshot fallback) -> sanitise -> calendar-align -> FX-
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 import numpy as np
 import pandas as pd
 
 from engine.data.currency import fx_ticker, infer_currency, major_currency
+from engine.data.gaps import LastMove, describe_gaps, find_gaps, last_move
 from engine.data.portfolio import Portfolio
 from engine.data.providers import PriceProvider, SourceName
 from engine.errors import DataUnavailableError
@@ -46,6 +47,7 @@ class MarketData:
     weights: pd.Series  # renormalised over usable holdings
     currencies: dict[str, str]
     sources: dict[str, SourceName]
+    last_moves: dict[str, LastMove]  # what the latest price change covers, per column
     issues: tuple[DataIssue, ...]
     benchmark: str
 
@@ -65,20 +67,40 @@ class MarketData:
         return "MIXED"
 
 
-def _sanitise(prices: pd.DataFrame, issues: list[DataIssue]) -> pd.DataFrame:
+def _sanitise(prices: pd.DataFrame) -> pd.DataFrame:
+    """Real weekday prices only: anything not positive and finite becomes missing."""
     prices = prices.where((prices > 0) & (prices < np.inf))  # also drops NaN
-    prices = prices[pd.DatetimeIndex(prices.index).day_of_week < 5]
-    filled = prices.ffill(limit=MAX_FILL_DAYS)
+    return prices[pd.DatetimeIndex(prices.index).day_of_week < 5]
+
+
+def _check_gaps(
+    prices: pd.DataFrame, issues: list[DataIssue], end: date, now: datetime | None
+) -> dict[str, LastMove]:
+    """Report missing prices apart from holidays; return what each latest change covers."""
+    moves: dict[str, LastMove] = {}
     for ticker in prices.columns:
-        first = prices[ticker].first_valid_index()
+        col = prices[ticker]
+        first = col.first_valid_index()
         if first is None:
             continue
-        gaps = int(prices.loc[first:, ticker].isna().sum())
-        if gaps:
+        gaps = find_gaps(col, end, now)
+        moves[ticker] = last_move(col, gaps)
+        empty = col.loc[first:].index[col.loc[first:].isna()]
+        if gaps is None:
+            if len(empty):
+                note = (
+                    f"{len(empty)} days without a price bridged (closed market or gap, not checked)"
+                )
+                issues.append(DataIssue(ticker, "info", note))
+            continue
+        if len(gaps):
+            issues.append(DataIssue(ticker, "warning", describe_gaps(gaps)))
+        closed = len(empty.difference(gaps))
+        if closed:
             issues.append(
-                DataIssue(ticker, "info", f"{gaps} non-trading/missing days bridged (max 5)")
+                DataIssue(ticker, "info", f"{closed} days bridged while its market was closed")
             )
-    return filled
+    return moves
 
 
 def _to_eur(
@@ -129,8 +151,12 @@ def build_market_data(
     start: date,
     end: date,
     benchmark: str = DEFAULT_BENCHMARK,
+    now: datetime | None = None,
 ) -> MarketData:
-    """Fetch, clean and FX-convert prices for a portfolio and its benchmark."""
+    """Fetch, clean and FX-convert prices for a portfolio and its benchmark.
+
+    ``now`` (default: the clock) decides whether a price for the latest day is due yet.
+    """
     issues: list[DataIssue] = []
     assets = list(dict.fromkeys([*portfolio.tickers, benchmark]))
     currencies = {t: infer_currency(t) for t in assets}
@@ -145,7 +171,9 @@ def build_market_data(
         )
 
     fx = raw[[p for p in pairs if p in raw.columns]]
-    local = _sanitise(raw[[t for t in assets if t in raw.columns]], issues)
+    quotes = _sanitise(raw[[t for t in assets if t in raw.columns]])
+    moves = _check_gaps(quotes, issues, end, now)
+    local = quotes.ffill(limit=MAX_FILL_DAYS)
     eur = _quality_filter(_to_eur(local, fx, currencies, issues), issues, benchmark)
 
     holdings = [t for t in portfolio.tickers if t in eur.columns]
@@ -182,6 +210,7 @@ def build_market_data(
         weights=raw_weights / raw_weights.sum(),
         currencies={t: currencies[t] for t in holdings},
         sources={t: fetch.sources[t] for t in columns if t in fetch.sources},
+        last_moves={t: moves[t] for t in columns},
         issues=tuple(issues),
         benchmark=benchmark,
     )

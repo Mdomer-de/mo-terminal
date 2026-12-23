@@ -110,6 +110,7 @@ function holdingRows(ds: Dataset, d: LookbackData, m: BetaMethod): HoldingRisk[]
       annualized_volatility: q.annualizedVolatility(r),
       beta: finite(q.beta(r, d.benchmark, d.dates, m)),
       var_95: q.historicalVar(r, 0.95),
+      last_move: ds.last_moves?.[t],
     };
   });
   return rows.sort((a, b) => b.weight - a.weight); // stable: ties keep portfolio order

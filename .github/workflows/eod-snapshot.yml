@@ -63,7 +63,7 @@ jobs:
       - name: Build and validate the snapshot
         if: steps.fresh.outputs.build == 'true'
         run: |
-          pip install -e ".[snapshot]"
+          pip install -e .
           python -m scripts.build_snapshot --json "$RUNNER_TEMP/out/snapshot.json"
 
       - name: Publish to the snapshot-data branch

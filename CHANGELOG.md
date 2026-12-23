@@ -3,6 +3,25 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.2.7] — 2026-12-23 · Missing prices are no longer hidden
+
+### Fixed
+- A price change that covers several trading days, because the source had no prices in between, was
+  shown as a one-day move (EXS1.DE: "+4.14%" for four days). It is now labelled, e.g. `4D`.
+- A holding without a current price showed 0%, or only the currency move for US shares. It now shows
+  a dash and the date of its last price.
+
+### Added
+- Every day without a price is checked against the official calendar of its exchange. `DATA` lists
+  missing trading days as warnings, separately from holidays.
+- The Portfolio page names the holdings that distort "Today".
+- API: `last_move` (`price_date`, `sessions`) for each holding and security; `last_moves` in
+  `/api/dataset` and the nightly snapshot.
+
+### Changed
+- `exchange_calendars` is now a dependency of the engine, not only of the nightly job.
+- No risk number changes.
+
 ## [0.2.6] — 2026-12-23 · V2·P5 (€STR risk-free rate)
 
 Completes v0.2. **Sharpe and Sortino change on purpose**; no other number moves.

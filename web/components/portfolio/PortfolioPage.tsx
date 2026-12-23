@@ -6,6 +6,7 @@ import { CHART, EChart, base, timeAxis, valueAxis } from "@/components/charts/EC
 import { StatusBar } from "@/components/StatusBar";
 import { ErrorBox, Kpi, KpiStrip, PanelSkeleton, SectionTitle } from "@/components/ui";
 import { eur, eurCompact, pct, tone } from "@/lib/format";
+import { todayNote } from "@/lib/moves";
 import { axisEur, info } from "@/lib/portfolio";
 import { annualise, daysBetween } from "@/lib/quant/positions";
 import { useHolidays, usePortfolio, usePositions, useRiskReport, type PortfolioState } from "@/lib/store";
@@ -106,6 +107,7 @@ function Body({ state }: { state: PortfolioState }) {
 
   const best = p.positions.find((x) => x.ticker === p.best);
   const worst = p.positions.find((x) => x.ticker === p.worst);
+  const note = todayNote(dataset.tickers, dataset.last_moves);
   const basis = `since ${p.inception} · buy-and-hold · ${eurCompact(p.invested_eur)} invested · valued ${p.as_of}`;
 
   return (
@@ -121,6 +123,11 @@ function Body({ state }: { state: PortfolioState }) {
           <Kpi label="Best" value={p.best} sub={`${pct(best?.pnl_pct, 0, true)} · ${info(securities, p.best).name}`} />
           <Kpi label="Worst" value={p.worst} sub={`${pct(worst?.pnl_pct, 0, true)} · ${info(securities, p.worst).name}`} />
         </KpiStrip>
+        {note && (
+          <div className="border-b border-line px-2 py-1 text-xs text-muted" role="note">
+            {note}
+          </div>
+        )}
       </div>
       <div className="grid grid-cols-1 gap-px xl:grid-cols-[3fr_2fr]">
         <section className="flex flex-col bg-panel" aria-label="Value since inception">
@@ -131,7 +138,7 @@ function Body({ state }: { state: PortfolioState }) {
         </section>
         <Allocation positions={p.positions} securities={securities} total={p.value_eur} filter={filter} onFilter={setFilter} />
       </div>
-      <HoldingsTable data={p} securities={securities} filter={filter} onClearFilter={() => setFilter(null)} />
+      <HoldingsTable data={p} securities={securities} moves={dataset.last_moves} filter={filter} onClearFilter={() => setFilter(null)} />
       {/* Keyed by the latest close: the default dates follow when live data replaces the snapshot. */}
       <WhatIfPanel key={p.as_of} firstDate={p.inception} latest={p.as_of} />
     </div>

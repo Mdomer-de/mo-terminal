@@ -97,7 +97,9 @@ describe("browser risk report equals the engine report", () => {
         { lookbackYears, betaMethod: method, notionalEur: expected.settings.notional_eur, riskFreeAnnual: expected.settings.risk_free_annual },
         monteCarloFrom(expected, lookbackYears),
       );
-      expect(mismatches(expected, actual, key)).toEqual([]);
+      // The data-quality notes are text from the engine, reworded in v0.2.7 (tests/engine/test_gaps.py).
+      expect(mismatches({ ...expected, issues: [] }, { ...actual, issues: [] }, key)).toEqual([]);
+      expect(actual.holdings.every((h) => h.last_move?.sessions === 1)).toBe(true);
     });
   }
 });

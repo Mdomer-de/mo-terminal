@@ -21,6 +21,8 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import exchange_calendars as xcals
+
 from api.service import dataset_out, monte_carlo_out
 from engine import __version__
 from engine.data.currency import fx_ticker, infer_currency
@@ -52,8 +54,6 @@ EXCHANGE_CALENDARS = {"XETRA": "XETR", "NYSE": "XNYS"}
 
 def exchange_holidays(start: date, days: int) -> dict[str, list[str]]:
     """Weekdays in [start, start + days) on which each exchange has no regular session."""
-    import exchange_calendars as xcals  # build-time only; the API does not need it
-
     end = start + timedelta(days=days - 1)
     out: dict[str, list[str]] = {}
     for code, mic in EXCHANGE_CALENDARS.items():

@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { SectionTitle, Tooltip, useDefinition } from "@/components/ui";
+import { DayChange, SectionTitle, Tooltip, useDefinition } from "@/components/ui";
 import { terminalLink } from "@/lib/commands";
 import { eur, num, pct, price, tone } from "@/lib/format";
 import { drift, firstDirectionDesc, groupKey, info, sortPositions, type SortKey, type SortState } from "@/lib/portfolio";
 import type { PortfolioPositions } from "@/lib/quant/positions";
-import type { SecurityInfo } from "@/lib/types";
+import type { LastMove, SecurityInfo } from "@/lib/types";
 import type { AllocationFilter } from "./Allocation";
 
 interface Column {
@@ -41,11 +41,14 @@ const COLUMNS: Column[] = [
 export function HoldingsTable({
   data,
   securities,
+  moves,
   filter,
   onClearFilter,
 }: {
   data: PortfolioPositions;
   securities?: Record<string, SecurityInfo>;
+  /** What each holding's latest change covers. */
+  moves?: Record<string, LastMove>;
   filter: AllocationFilter | null;
   onClearFilter: () => void;
 }) {
@@ -122,7 +125,7 @@ export function HoldingsTable({
                   <td className="hidden text-right md:table-cell">{`${d > 0 ? "+" : ""}${(d * 100).toFixed(1)}pp`}</td>
                   <td className={`hidden text-right sm:table-cell ${tone(p.pnl_eur)}`}>{eur(p.pnl_eur)}</td>
                   <td className={`text-right ${tone(p.pnl_pct)}`}>{pct(p.pnl_pct, 1, true)}</td>
-                  <td className={`hidden text-right md:table-cell ${tone(p.day_change_pct)}`}>{pct(p.day_change_pct, 2, true)}</td>
+                  <td className="hidden text-right md:table-cell"><DayChange value={p.day_change_pct} move={moves?.[p.ticker]} /></td>
                 </tr>
               );
             })}

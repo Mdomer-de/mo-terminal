@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { pct, tone } from "@/lib/format";
 import { define, type GlossaryContext, type Term } from "@/lib/glossary";
+import { moveNote } from "@/lib/moves";
 import { LOOKBACKS } from "@/lib/settings";
 import { usePortfolio, type Resource } from "@/lib/store";
-import type { BetaMethod, DataIssue, LookbackYears } from "@/lib/types";
+import type { BetaMethod, DataIssue, LastMove, LookbackYears } from "@/lib/types";
 import { useWorkspace } from "@/lib/workspace";
 
 /** After this long, a load is probably a cold start of the free-tier API host. */
@@ -218,6 +220,25 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
       <span className="truncate text-xs font-medium text-fg">{children}</span>
       {right && <span className="flex min-w-0 shrink items-center truncate text-2xs text-muted">{right}</span>}
     </div>
+  );
+}
+
+/** A latest price change. One that covers several trading days says so ("+4.14% 4D"); one that
+ *  is unknown because prices are missing shows a dash instead of a misleading 0%. */
+export function DayChange({ value, move }: { value: number; move?: LastMove }) {
+  const change = <span className={tone(value)}>{pct(value, 2, true)}</span>;
+  const note = moveNote(move);
+  if (!move || !note) return change;
+  return (
+    <Tooltip text={note}>
+      {move.sessions === 0 ? (
+        <span className="text-muted">—</span>
+      ) : (
+        <>
+          {change} <span className="text-2xs text-muted">{move.sessions}D</span>
+        </>
+      )}
+    </Tooltip>
   );
 }
 

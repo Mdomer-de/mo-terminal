@@ -158,6 +158,14 @@ class BacktestOut(Schema):
     zone: Literal["green", "yellow", "red"]
 
 
+class LastMoveOut(Schema):
+    """What a latest price change covers. 1 session is normal, more means that the source had no
+    prices in between, 0 that prices are missing since ``price_date``."""
+
+    price_date: date
+    sessions: int
+
+
 class HoldingRiskOut(Schema):
     ticker: str
     weight: float
@@ -169,6 +177,7 @@ class HoldingRiskOut(Schema):
     annualized_volatility: float
     beta: float
     var_95: float
+    last_move: LastMoveOut
 
 
 class DrawdownOut(Schema):
@@ -231,6 +240,7 @@ class SecurityOut(Schema):
     dates: list[str]
     close: list[float]
     close_eur: list[float]
+    last_move: LastMoveOut
     issues: list[DataIssueOut]
 
 
@@ -272,6 +282,7 @@ class DatasetOut(Schema):
     sources: dict[str, str]
     dates: list[str]
     prices: dict[str, list[float]]  # holdings and benchmark, EUR
+    last_moves: dict[str, LastMoveOut]  # holdings and benchmark
     windows: list[LookbackWindowOut]
     securities: dict[str, SecurityInfoOut]  # holdings; unknown tickers are "Unclassified"
     risk_free: RiskFreeOut | None  # null: no €STR history covers the dataset

@@ -118,8 +118,9 @@ tests/    pytest (engine + api, 98% coverage) · Vitest cross-check · Playwrigh
 ```
 
 **Bad data is handled deliberately.** Missing tickers are retried, then filled from the offline
-snapshot, then excluded with a logged reason, and the remaining weights are rescaled. Holiday
-gaps are bridged. Stale or delisted series and missing FX are excluded. The UI always shows
+snapshot, then excluded with a logged reason, and the remaining weights are rescaled. Holidays
+are bridged. A trading day the source skipped is found with the exchange's official calendar and
+listed in `DATA`, and a change that covers several days is labelled (e.g. `4D`), not shown as "1D". Stale or delisted series and missing FX are excluded. The UI always shows
 whether numbers come from `LIVE`, `SNAPSHOT` or `MIXED` data.
 
 ---

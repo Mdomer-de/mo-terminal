@@ -73,9 +73,13 @@ GOLDEN: dict[str, dict[str, Any]] = json.loads(GOLDEN_PATH.read_text(encoding="u
 @pytest.mark.parametrize("via", ["direct", "dataset"])
 @pytest.mark.parametrize("case", sorted(GOLDEN))
 def test_report_matches_golden(case: str, via: Pipeline) -> None:
-    """Both v0.1's per-lookback pipeline and v0.2's sliced dataset reproduce every value."""
+    """Both v0.1's per-lookback pipeline and v0.2's sliced dataset reproduce every value.
+
+    The data-quality notes are text, reworded in v0.2.7, and tested in test_gaps.py.
+    """
     years, method = case.split("Y-")
-    mismatches = _mismatches(GOLDEN[case], frozen_report(int(years), method, via), case)
+    actual = frozen_report(int(years), method, via)
+    mismatches = _mismatches({**GOLDEN[case], "issues": []}, {**actual, "issues": []}, case)
     assert not mismatches, f"{len(mismatches)} changed value(s), first: {mismatches[:5]}"
 
 

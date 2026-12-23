@@ -121,6 +121,7 @@ def dataset_out(ds: MarketDataset, rates: RateProvider) -> schemas.DatasetOut:
         sources={t: str(s) for t, s in m.sources.items()},
         dates=[_iso(pd.Timestamp(d)) for d in panel.index],
         prices={str(c): [float(v) for v in panel[c].to_numpy(dtype=float)] for c in panel},
+        last_moves={t: schemas.LastMoveOut.model_validate(v) for t, v in m.last_moves.items()},
         windows=[
             schemas.LookbackWindowOut(
                 years=w.years,
@@ -309,6 +310,7 @@ class TerminalService:
             dates=[d.date().isoformat() for d in eur.index],
             close=[round(float(v), 4) for v in local],
             close_eur=[round(float(v), 4) for v in eur],
+            last_move=schemas.LastMoveOut.model_validate(md.last_moves[t]),
             issues=[schemas.DataIssueOut.model_validate(i) for i in md.issues],
         )
 

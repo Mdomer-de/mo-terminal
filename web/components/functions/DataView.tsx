@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { base, CHART, EChart, timeAxis, valueAxis } from "@/components/charts/EChart";
-import { IssueList, Kpi, KpiStrip, Load, SectionTitle, Segmented, TickerLink, useHighlightClass } from "@/components/ui";
+import { DayChange, IssueList, Kpi, KpiStrip, Load, SectionTitle, Segmented, TickerLink, useHighlightClass } from "@/components/ui";
 import { num, pct, price, tone } from "@/lib/format";
+import { moveNote } from "@/lib/moves";
 import { averageEstr } from "@/lib/quant/report";
 import { LOOKBACKS } from "@/lib/settings";
 import { usePortfolioDataset, useRiskReport, useSecurity } from "@/lib/store";
@@ -38,7 +39,11 @@ function SecurityData({ ticker }: { ticker: string }) {
           <KpiStrip showBasis={false}>
             <Kpi label={`Last (${s.currency})`} value={price(s.last_price)} />
             <Kpi label="Last (EUR)" value={price(s.last_price_eur)} />
-            <Kpi label="1D" value={pct(s.day_change, 2, true)} className={tone(s.day_change)} />
+            {s.last_move?.sessions === 0 ? (
+              <Kpi label="1D" value="—" className="text-muted" sub={`no price since ${s.last_move.price_date}`} />
+            ) : (
+              <Kpi label={`${s.last_move?.sessions ?? 1}D`} value={pct(s.day_change, 2, true)} className={tone(s.day_change)} sub={moveNote(s.last_move) ? "prices missing in between" : undefined} />
+            )}
             <Kpi label="Period return" value={pct(s.period_return, 1, true)} className={tone(s.period_return)} sub="in EUR" />
             <Kpi label="52W high" value={price(s.high_52w)} />
             <Kpi label="52W low" value={price(s.low_52w)} />
@@ -145,7 +150,7 @@ function HoldingDataRow({ h }: { h: HoldingRisk }) {
       <td>{h.currency}</td>
       <td className="text-muted">{h.currency === "EUR" ? "—" : `EUR${h.currency.toUpperCase()}=X`}</td>
       <td>{price(h.last_price_eur)}</td>
-      <td className={tone(h.day_change)}>{pct(h.day_change, 2, true)}</td>
+      <td><DayChange value={h.day_change} move={h.last_move} /></td>
       <td className={h.source === "live" ? "text-fg" : "text-muted"}>{h.source}</td>
     </tr>
   );

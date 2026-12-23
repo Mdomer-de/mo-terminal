@@ -60,6 +60,15 @@ export interface Backtest {
   zone: "green" | "yellow" | "red";
 }
 
+/** What a latest price change covers: normally one trading day. */
+export interface LastMove {
+  /** Latest day with a real price. */
+  price_date: string;
+  /** Trading days covered: above 1 when the source had no prices in between, 0 when prices
+   *  are missing since `price_date`. */
+  sessions: number;
+}
+
 export interface HoldingRisk {
   ticker: string;
   weight: number;
@@ -71,6 +80,8 @@ export interface HoldingRisk {
   annualized_volatility: number;
   beta: number | null;
   var_95: number;
+  /** Absent with snapshots built before v0.2.7. */
+  last_move?: LastMove;
 }
 
 export interface RiskReport {
@@ -127,6 +138,7 @@ export interface Security {
   dates: string[];
   close: number[];
   close_eur: number[];
+  last_move?: LastMove;
   issues: DataIssue[];
 }
 
@@ -174,6 +186,8 @@ export interface Dataset {
   sources: Record<string, string>;
   dates: string[];
   prices: Record<string, number[]>;
+  /** Absent in snapshots built before v0.2.7: every move then counts as one day. */
+  last_moves?: Record<string, LastMove>;
   windows: LookbackWindow[];
   /** Absent in snapshots built before v0.2.5: holdings then show as "Unclassified". */
   securities?: Record<string, SecurityInfo>;

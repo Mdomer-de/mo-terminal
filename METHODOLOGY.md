@@ -20,12 +20,32 @@ limitations, and references. Conventions used throughout:
 |---|---|---|
 | Fetch | yfinance adjusted closes for holdings, benchmark and FX pairs. Bulk download, then **one retry per missing ticker**. | Bulk downloads fail transiently; one retry recovers most gaps. |
 | Fallback | Tickers still missing are filled from a bundled offline snapshot (`data/snapshot/prices.csv`). The status bar shows `LIVE`, `SNAPSHOT` or `MIXED`. | The terminal stays usable when the data source is down, and says so honestly. |
-| Sanitise | Non-positive/non-finite prices → missing. Weekends dropped. Gaps of **≤ 5 days** forward-filled. | Exchange holidays differ (Frankfurt vs. New York); a short gap is a closed market, not a missing price. |
+| Sanitise | Non-positive/non-finite prices → missing. Weekends dropped. Gaps of **≤ 5 days** forward-filled. | Exchange holidays differ (Frankfurt vs. New York), so every security needs a value on every date. |
+| Gap check (v0.2.7) | Each day without a price is compared with the **official calendar of the security's exchange**. A trading day without a price is reported as a warning in `DATA`; a holiday is only noted. | Sources sometimes skip a trading day. The next price change then covers several days and must not be read as one. |
 | FX | Quote currency inferred from the exchange suffix (`.DE` → EUR, none → USD, `.L` → GBp ÷ 100, …). `EUR/XXX` rates from `EURXXX=X`; `P_EUR = P_local / rate`. | Converts every asset to the investor's currency. |
 | Quality gates | Excluded with an error: no data, last price > 10 days older than the panel (stale/delisted), < 60 prices, or no FX rates. Flagged: daily moves > 50%. | A bad series silently corrupts every downstream number. |
 | Common window | The analysis starts when the **youngest** series starts; remaining weights are rescaled to 100% and a warning is logged. | Covariances need overlapping data. |
 
-**Limitations.** Holidays are bridged with a zero return, which slightly understates volatility.
+### One-day changes and missing prices (`engine/data/gaps.py`, v0.2.7)
+
+"1D" and "Today" are the change between the last two dates. For each security the engine counts the
+trading days that change really covers:
+
+- **One:** a normal daily change.
+- **More than one** (the source had no price on the days before): the change is labelled with the
+  number of days, e.g. `+4.14% 4D`.
+- **Unknown** (no price on the latest trading day): a dash instead of a change. Bridging would show
+  0%, or only the currency move for a US share.
+
+The Portfolio page names the affected holdings, because they distort its "Today" figure. A price for
+today is expected one hour after the exchange opens, so a market that is still closed is not
+reported. Risk numbers do not change: gaps are still bridged with zero returns followed by the whole
+move, which leaves the total return exact and barely moves volatility or VaR.
+
+**Limitations.** Holidays and gaps are bridged with a zero return, which slightly understates
+volatility. Before New York opens, a US holding's "1D" shows only the overnight dollar move. Indices,
+crypto and exchanges without a calendar are not checked for gaps. An unscheduled market closure
+counts as a gap until the calendar library is updated.
 Closing times differ (Frankfurt 17:30 CET vs. New York 16:00 ET), so a US move after Europe
 closes shows up in European stocks the *next* day. This *asynchronous trading* biases
 cross-region correlations and betas toward zero (see §3 for the estimators that correct it). Currency inference by suffix is a

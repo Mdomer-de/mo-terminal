@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { base, CHART, EChart, timeAxis, timeGroup, valueAxis } from "@/components/charts/EChart";
-import { BetaMethodToggle, betaMethodLabel, Kpi, KpiStrip, Load, SectionTitle, SubjectNote, TickerLink, useHighlightClass } from "@/components/ui";
+import { BetaMethodToggle, betaMethodLabel, DayChange, Kpi, KpiStrip, Load, SectionTitle, SubjectNote, TickerLink, useHighlightClass } from "@/components/ui";
 import { eur, num, pct, price, tone } from "@/lib/format";
 import { useRiskReport } from "@/lib/store";
 import type { HoldingRisk, RiskReport } from "@/lib/types";
@@ -32,7 +32,7 @@ function HoldingRow({ h }: { h: HoldingRisk }) {
       <td>{pct(h.weight, 1)}</td>
       <td className="text-muted">{h.currency}</td>
       <td>{price(h.last_price_eur)}</td>
-      <td className={tone(h.day_change)}>{pct(h.day_change, 2, true)}</td>
+      <td><DayChange value={h.day_change} move={h.last_move} /></td>
       <td className={tone(h.period_return)}>{pct(h.period_return, 1, true)}</td>
       <td>{pct(h.annualized_volatility, 1)}</td>
       <td>{num(h.beta)}</td>

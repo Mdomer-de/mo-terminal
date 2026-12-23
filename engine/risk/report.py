@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from engine.data.gaps import LastMove
 from engine.data.market import DataIssue, MarketData
 from engine.risk import correlation as corr_mod
 from engine.risk import drawdown as dd_mod
@@ -91,6 +92,7 @@ class HoldingRisk:
     annualized_volatility: float
     beta: float
     var_95: float
+    last_move: LastMove  # what day_change covers: usually one trading day
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,6 +225,7 @@ def _holdings(md: MarketData, method: ms.BetaMethod) -> list[HoldingRisk]:
                 annualized_volatility=annualized_volatility(r),
                 beta=ms.beta(r, md.benchmark_returns, method),
                 var_95=var_mod.historical_var(r, 0.95),
+                last_move=md.last_moves[t],
             )
         )
     return sorted(rows, key=lambda h: h.weight, reverse=True)

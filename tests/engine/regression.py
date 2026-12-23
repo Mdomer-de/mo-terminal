@@ -78,6 +78,8 @@ def frozen_report(years: int, method: str, via: Pipeline = "direct") -> dict[str
     md = frozen_market_data(years, via)
     report = dataclasses.asdict(build_risk_report(md, RiskSettings(beta_method=method)))
     report.pop("as_of")  # wall-clock timestamp, not a risk number
+    for holding in report["holdings"]:
+        holding.pop("last_move")  # added in v0.2.7; covered by test_gaps.py
     if method != FULL_SERIES_METHOD:  # only rolling beta depends on the beta method
         series = report["timeseries"]["series"]
         report["timeseries"]["series"] = {"rolling_beta": series["rolling_beta"]}
