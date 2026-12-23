@@ -933,3 +933,40 @@ three times on its own (at most 41 ms). Looked at on a laptop, a tablet and a ph
 **Released** on 23 December 2026 after Mo's OK ("Release v0.3.3"), tag `v0.3.3` at fd1e29e. The automatic checks
 on the release request were green, and the website and the engine both report 0.3.3. Home, the dashboard, Portfolio, What-if,
 Stress test and an old link were opened on the live site on a laptop and a phone: no errors. A plan from 2019 ran on the engine.
+
+## 2026-12-23 — v0.4.0 (V4·P1): Risk drivers, who adds the risk
+**Mo asked for:** "Plan v0.4", then approved the plan and the clickable mockup ("Build it").
+
+**Decisions by Mo**
+- A page of its own in the top row, called Risk drivers.
+- Market drivers: the six from academic research plus interest rates and the dollar.
+- Each holding is compared with its home region.
+- The returns are split too, with a clear warning that these shares were chosen with hindsight.
+
+The last three belong to v0.4.1. This release answers the first question: which holding adds the most risk?
+
+**What was built**
+- Every holding's share of the money next to its share of the risk, on ordinary days or on the worst days.
+- What a change would do: each holding's part of the VaR in euros, and the VaR with €10,000 more of it or without it.
+- The page follows the target weights or today's drifted ones, 95% or 99%, and one, three or five years.
+- On the website: a seventh question, "Which holding adds the most risk?", and three new terms.
+
+**What it shows for the example:** with the target weights SAP is the largest source, with 12% of the money and
+16% of the risk. Left alone for five years, NVIDIA has grown to 16% of the money and 41% of the risk.
+
+**My own choices (flag if you disagree)**
+- **Confidence moved to the top line**, because it also changes the view of the worst days. In the mockup it stood
+  next to the table.
+- **Shorter names in the top row on a phone:** Dash, Stress, Drivers. Six full names do not fit.
+- **What it answers shows four questions in a row** instead of three, so that seven still fit on about one screen.
+- **The average past return is spread over the holdings by risk.** Giving each its own would make past winners
+  look safer.
+
+**Problems found and solved**
+- Four website pages had grown past the "no long scroll" limit. They were tightened, and the limit stayed.
+- On a phone the last column of the table was out of view. Long names now wrap instead.
+- One browser test failed at times: the page could save the example portfolio over the test's own one. The test now
+  stores its portfolio before the page starts, and passed in repeated runs. The page itself was right.
+
+**Constraint for v0.4.1:** no permission to republish the academic factor data was found, only a copyright notice. The
+raw files will not be stored in the project or sent to visitors, only our own results.

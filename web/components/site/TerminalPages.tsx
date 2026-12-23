@@ -7,6 +7,7 @@ import { pct } from "@/lib/format";
 import { buildPositions } from "@/lib/quant/positions";
 import { sliceLookback } from "@/lib/quant/report";
 import {
+  addsRisk,
   alike,
   badDay,
   crisis,
@@ -27,7 +28,7 @@ import type { Facts } from "@/lib/site/facts";
 import { DASHBOARD, TERMINAL_PAGE } from "@/lib/site/pages";
 import { isDemoPortfolio } from "@/lib/snapshot";
 import { usePortfolio, usePortfolioDataset, useRiskReport, useSnapshot, useStress, type Resource } from "@/lib/store";
-import { Bars } from "./Chart";
+import { Bars, MoneyRiskBars } from "./Chart";
 import { CrisisPath, DayHistogram, FallArea, GrowthLines } from "./charts";
 import { MissingNumbers } from "./MissingNumbers";
 import { SideNav } from "./SideNav";
@@ -116,6 +117,7 @@ const PANELS: readonly { code: string; name: string; shows: string; read?: Quest
   { code: "ROLL", name: "Risk over time", shows: "Whether the ride is getting rougher or calmer." },
   { code: "CORR", name: "Moving together", shows: "Which holdings rise and fall together.", read: "together" },
   { code: "STRS", name: "Crises", shows: "2008, COVID and 2022 replayed, or a crash you set yourself.", read: "2008" },
+  { code: "FCTR", name: "Risk drivers", shows: "Which holding adds the most risk, and what buying more or selling it would change.", read: "adds-risk" },
   { code: "DATA", name: "Prices", shows: "Where every price comes from, and what is missing." },
 ];
 
@@ -182,6 +184,8 @@ export function QuestionPane({ id }: { id: QuestionId }) {
       return <Crisis f={f} />;
     case "together":
       return <Together f={f} />;
+    case "adds-risk":
+      return <AddsRisk f={f} />;
     case "inside":
       return (
         <Pane id={id} answer={inside(f)}>
@@ -283,6 +287,31 @@ function Crisis({ f }: { f: Facts }) {
     <Pane id="2008" title={crisisQuestion(replay)} answer={answer} controls={controls}>
       <CrisisPath answer={answer} market={replay.benchmark?.growth ?? null} dates={replay.dates} />
       {answer.estimated && <p className="basis">{answer.estimated}</p>}
+    </Pane>
+  );
+}
+
+function AddsRisk({ f }: { f: Facts }) {
+  const [shares, setShares] = useState<"start" | "today">("start");
+  const answer = addsRisk(f, shares === "today");
+  return (
+    <Pane
+      id="adds-risk"
+      answer={answer}
+      controls={
+        <Choice
+          label="Which mix"
+          options={[
+            ["start", "Mix at the start"],
+            ["today", "Mix today"],
+          ]}
+          value={shares}
+          choose={setShares}
+        />
+      }
+    >
+      <MoneyRiskBars parts={answer.parts} />
+      <p className="basis">Every trading day of the last {period(f.years)}.</p>
     </Pane>
   );
 }

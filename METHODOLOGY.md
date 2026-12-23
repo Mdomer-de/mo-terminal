@@ -579,10 +579,58 @@ such funds publish. All links were recomputed in a separate script without engin
 
 ---
 
+## 11. Risk drivers (`engine/risk/contribution.py`, code `FCTR`, v0.4.0)
+
+**Question answered:** which holding causes the portfolio's risk? A holding's own volatility does not say.
+What counts is how it moves together with everything else.
+
+| Figure | Formula | Adds up to |
+|---|---|---|
+| **Share of the risk** | `s_i = w_i · cov(r_i, r_p) / var(r_p)` | 100% |
+| **Its part of the VaR** (component VaR) | `s_i · VaR_parametric` | The parametric VaR of §4 |
+| **€10,000 more** (marginal VaR) | `VaR(w + 1% in i) − VaR(w)`, paid with new money | – |
+| **Sell it all** | `VaR(w without i, held as cash) − VaR(w)` | Not the total: each sale also changes how the rest cancel out |
+| **The worst days** | `−w_i · mean(r_i | r_p ≤ −VaR_hist)`, as a share of CVaR | The historical CVaR of §4 |
+
+Daily returns in EUR over the selected lookback, constant weights, the same data as `VAR`. "€10,000 more" is
+1% of the notional, so it changes with it. Weights are the target weights or today's drifted ones.
+
+**One choice worth knowing.** The parametric VaR contains the portfolio's average daily return. A pure split
+would credit each holding with its own average, which makes past winners look less risky. The average is
+therefore spread in proportion to the risk shares.
+
+**Two views on purpose.** The share of the risk uses all days and assumes that ups and downs are alike. The
+worst days assume no distribution but rest on few days: 39 at 95% over three years, 8 at 99%.
+
+**On the demo portfolio** (three years to 30 November 2026, 95%):
+
+| Holding | Money, target | Risk | Money, drifted | Risk |
+|---|---|---|---|---|
+| SAP | 12.0% | 16.5% | 10.1% | 10.3% |
+| NVIDIA | 7.0% | 15.2% | 15.2% | 36.8% |
+| US bond fund | 8.0% | 1.2% | 3.7% | 0.4% |
+
+**Test references:** Jorion's two-currency example ($2M at 5%, $1M at 12%, unrelated: 41.0% and 59.0% of the
+VaR), two equal unrelated holdings (50/50), cash (0%), a hedge (negative), the worst days by hand, and a full
+recalculation of the VaR for every change. The browser matches the engine to 1e-6. The figures were also
+recomputed in a separate script without engine code, from freshly downloaded prices.
+
+**Limitations.**
+- The shares describe the past. They move when volatilities or correlations change.
+- Component and marginal VaR assume normal returns. Compare with the worst days.
+- Marginal VaR holds for small amounts only.
+- Frankfurt closes hours before New York. Daily returns miss part of the link between the two, which slightly
+  understates how much German and US shares add to each other's risk.
+- A share of the risk is not a recommendation to sell. It says nothing about the return a holding may bring.
+
+---
+
 ## References
 
 - J.P. Morgan/Reuters (1996). *RiskMetrics — Technical Document*, 4th ed.
 - Jorion, P. (2007). *Value at Risk: The New Benchmark for Managing Financial Risk*, 3rd ed.
+- Litterman, R. (1996). Hot Spots™ and Hedges. *Journal of Portfolio Management*, 23(5) (splitting risk over positions).
+- Tasche, D. (2000). *Risk contributions and performance measurement*. TU München (Euler allocation, CVaR contributions).
 - Kupiec, P. (1995). Techniques for verifying the accuracy of risk measurement models. *Journal of Derivatives*, 3(2).
 - Basel Committee on Banking Supervision (1996). *Supervisory framework for the use of "backtesting" in conjunction with the internal models approach to market risk capital requirements.*
 - Zangari, P. (1996). A VaR methodology for portfolios that include options. *RiskMetrics Monitor* (Cornish-Fisher VaR).

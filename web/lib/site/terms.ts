@@ -3,12 +3,13 @@
 // dashboard shows. The short tooltips are in ../glossary.ts and must agree with these.
 
 import { eur, num, pct } from "../format";
+import { ADD_STEP } from "../quant/contribution";
 import { toWeekly, wealthIndex } from "../quant/risk";
 import { mean, normPpf, std } from "../quant/stats";
 import { replayOutcome, shockOutcome } from "../quant/stress";
 import { annualise, daysBetween } from "../quant/positions";
 import { holdingName, longDate } from "./example";
-import { benchmarkValue, extremePairs, worstDay, type Facts } from "./facts";
+import { benchmarkValue, extremePairs, holdingRisks, worstDay, type Facts } from "./facts";
 
 export interface Worked {
   /** The term's figure for the example portfolio. */
@@ -26,7 +27,7 @@ export interface Term {
   means: string;
   watch: string;
   /** Panel of the dashboard that shows it. */
-  code: "RISK" | "VAR" | "DD" | "CORR" | "STRS" | "PORT";
+  code: "RISK" | "VAR" | "DD" | "CORR" | "STRS" | "PORT" | "FCTR";
   /** Null when the data does not contain it. */
   worked: (f: Facts) => Worked | null;
 }
@@ -570,6 +571,76 @@ export const TERM_GROUPS: readonly TermGroup[] = [
               `Today it is ${p(far.weight)}.`,
             ],
             formula: `${p(far.weight)} − ${p(far.target_weight)} = ${points}`,
+          };
+        },
+      },
+    ],
+  },
+  {
+    id: "who-adds-the-risk",
+    title: "Who adds the risk",
+    terms: [
+      {
+        id: "risk-share",
+        name: "Share of the risk",
+        plain: "Whose ups and downs are these?",
+        means: "How much of the portfolio’s ups and downs one holding causes. A holding gets a large share if it is big, moves a lot, and moves together with the rest.",
+        watch: "It describes the past years. When holdings start to move together differently, the shares change.",
+        code: "FCTR",
+        worked: (f) => {
+          const [top] = holdingRisks(f).holdings;
+          const name = holdingName(f.ds, top.ticker);
+          const follows = top.risk_share / top.weight;
+          return {
+            value: `${name} ${p(top.risk_share)}`,
+            steps: [
+              `${name} is ${p(top.weight)} of the portfolio.`,
+              `When the whole portfolio moves 1%, ${name} tends to move ${n(follows)}%.`,
+              "Multiply the two. Done for every holding, the results add up to 100%.",
+            ],
+            formula: `${p(top.weight)} × ${n(follows)} = ${p(top.risk_share)}`,
+          };
+        },
+      },
+      {
+        id: "component-var",
+        name: "Component VaR",
+        plain: "One holding’s part of a bad day",
+        means: "Value at Risk is one number for the whole portfolio. This splits it into one part per holding, and the parts add up to the total again.",
+        watch: "It splits the VaR that assumes a bell curve. For the worst days, switch the Risk drivers page to “The worst days”.",
+        code: "FCTR",
+        worked: (f) => {
+          const risks = holdingRisks(f);
+          const [top] = risks.holdings;
+          const name = holdingName(f.ds, top.ticker);
+          return {
+            value: `${name} ${eur(top.var * f.amount)}`,
+            steps: [`Take the VaR of the whole portfolio by the normal method: ${eur(risks.var * f.amount)}.`, `Take ${name}’s share of the risk: ${p(top.risk_share, 2)}.`, "Multiply the two."],
+            formula: `${p(top.risk_share, 2)} × ${eur(risks.var * f.amount)} = ${eur(top.var * f.amount)}`,
+          };
+        },
+      },
+      {
+        id: "marginal-var",
+        name: "Marginal VaR",
+        plain: "What would a little more of it do?",
+        means: "How much a bad day would cost more, or less, if you put a little extra money into one holding.",
+        watch: "It only works for small amounts. Buy a lot more, and the holding’s own swings take over.",
+        code: "FCTR",
+        worked: (f) => {
+          const risks = holdingRisks(f);
+          const most = risks.holdings.reduce((a, b) => (b.var_if_added > a.var_if_added ? b : a));
+          const name = holdingName(f.ds, most.ticker);
+          const [before, after] = [risks.var * f.amount, (risks.var + most.var_if_added) * f.amount];
+          return {
+            value: `${name} ${most.var_if_added < 0 ? "−" : "+"}${eur(Math.abs(most.var_if_added) * f.amount)}`,
+            steps: [
+              `Work out the VaR of the portfolio as it is: ${eur(before)}.`,
+              `Put ${eur(ADD_STEP * f.amount)} of new money into ${name}, and work it out again: ${eur(after)}.`,
+              "Take the difference.",
+            ],
+            formula: `${eur(after)} − ${eur(before)} = ${minus(eur(most.var_if_added * f.amount))}`,
+            note: `Of all holdings, a little more ${name} would add the most here.`,
           };
         },
       },

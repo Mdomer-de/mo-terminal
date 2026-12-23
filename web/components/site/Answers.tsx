@@ -2,21 +2,21 @@
 
 import Link from "next/link";
 import { eurCompact, pct } from "@/lib/format";
-import { crisis, pairBars, QUESTIONS, sectors, shortAnswer, type QuestionId } from "@/lib/site/answers";
+import { addsRisk, crisis, pairBars, QUESTIONS, sectors, shortAnswer, type QuestionId } from "@/lib/site/answers";
 import { benchmarkValue, type Facts } from "@/lib/site/facts";
 import { TERMINAL_PAGE } from "@/lib/site/pages";
-import { Bars } from "./Chart";
+import { Bars, MoneyRiskBars } from "./Chart";
 import { CrisisPath, FallArea, RecentDays } from "./charts";
 import { MissingNumbers } from "./MissingNumbers";
 import { useExampleFacts } from "./Terms";
 
-/** The six questions with a short answer each, for the example portfolio. */
+/** The seven questions with a short answer each, for the example portfolio. */
 export function Answers() {
   const { facts, retry } = useExampleFacts();
   return (
     <>
       {retry && <MissingNumbers retry={retry} />}
-      <div className="six">
+      <div className="questions">
         {QUESTIONS.map((q) => (
           <article key={q.id}>
             <h2>{q.question}</h2>
@@ -75,5 +75,7 @@ function Picture({ id, f }: { id: QuestionId; f: Facts }) {
       const parts = sectors(f).slice(0, 4);
       return <Bars bars={parts.map((s) => ({ key: s.name, label: s.name, part: s.weight / parts[0].weight, text: pct(s.weight, 0) }))} />;
     }
+    case "adds-risk":
+      return <MoneyRiskBars parts={addsRisk(f, false).parts.slice(0, 3)} />;
   }
 }

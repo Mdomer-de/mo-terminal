@@ -108,7 +108,7 @@ test("WHIF opens the page; the whole top row fits a phone", async ({ page }, tes
   await bar.press("Enter");
   await expect(page).toHaveURL(/\/what-if$/);
   await expect(result(page)).toBeVisible();
-  for (const name of ["HOME", "DASHBOARD", "PORTFOLIO", "WHAT-IF", "STRESS TEST"])
+  for (const name of ["HOME", "DASHBOARD", "PORTFOLIO", "WHAT-IF", "STRESS TEST", "RISK DRIVERS"])
     await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);

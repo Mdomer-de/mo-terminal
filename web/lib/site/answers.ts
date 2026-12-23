@@ -1,4 +1,4 @@
-// The six questions every portfolio manager has to answer: one sentence for the overview, and
+// The seven questions every portfolio manager has to answer: one sentence for the overview, and
 // the figure with its explanation for the Terminal page. Every sentence has a wording for good
 // and bad outcomes. Figures come from Facts, so they equal the dashboard's.
 
@@ -7,9 +7,9 @@ import { annualise, daysBetween } from "../quant/positions";
 import { replayOutcome, type ReplayOutcome } from "../quant/stress";
 import type { StressReplay } from "../types";
 import { holdingName, longDate, millions, monthOf, sectorName } from "./example";
-import { benchmarkValue, extremePairs, marketName, worstDay, type Facts } from "./facts";
+import { benchmarkValue, extremePairs, holdingRisks, marketName, todaysWeights, worstDay, type Facts } from "./facts";
 
-export type QuestionId = "growing" | "bad-day" | "falls" | "2008" | "together" | "inside";
+export type QuestionId = "growing" | "bad-day" | "falls" | "2008" | "together" | "inside" | "adds-risk";
 
 export interface Question {
   id: QuestionId;
@@ -71,6 +71,14 @@ export const QUESTIONS: readonly Question[] = [
     called: "Allocation and drift",
     term: "drift",
     code: "PORT",
+  },
+  {
+    id: "adds-risk",
+    question: "Which holding adds the most risk?",
+    hint: ["What to look for", "A risk bar much longer than its money bar. That holding moves more of your result than its size suggests."],
+    called: "Risk contribution",
+    term: "risk-share",
+    code: "FCTR",
   },
 ];
 
@@ -216,6 +224,27 @@ export function sectors(f: Facts): { name: string; weight: number }[] {
   return [...sums].map(([name, weight]) => ({ name, weight })).sort((a, b) => b.weight - a.weight);
 }
 
+// --- Which holding adds the most risk? ---------------------------------------------------
+
+export interface RiskAnswer extends Answer {
+  /** Every holding's part of the money and of the risk, most risk first. */
+  parts: { ticker: string; name: string; money: number; risk: number }[];
+}
+
+/** With the shares the example started with, or with what they have become today. */
+export function addsRisk(f: Facts, today: boolean): RiskAnswer {
+  const { holdings } = holdingRisks(f, today ? todaysWeights(f) : undefined);
+  const parts = holdings.map((h) => ({ ticker: h.ticker, name: holdingName(f.ds, h.ticker), money: h.weight, risk: h.risk_share }));
+  const [most, least] = [parts[0], parts[parts.length - 1]];
+  const little = Math.round(least.risk * 100) === 0 ? "almost none" : pct(least.risk, 0);
+  const other = least.risk < 0 ? `${least.name}, with ${pct(least.money, 0)} of the money, even lowers the risk.` : `At the other end: ${least.name}, with ${pct(least.money, 0)} of the money and ${little} of the risk.`;
+  return {
+    parts,
+    big: most.name,
+    means: parts.length === 1 ? "It is the only holding, so all of the risk is its own." : `It is ${pct(most.money, 0)} of the money and ${pct(most.risk, 0)} of the risk. ${other}`,
+  };
+}
+
 // --- One sentence each, for the overview ------------------------------------------------
 
 export function shortAnswer(id: QuestionId, f: Facts): string | null {
@@ -246,6 +275,10 @@ export function shortAnswer(id: QuestionId, f: Facts): string | null {
     case "inside": {
       const [top] = sectors(f);
       return `${top.name}: the biggest part, now ${pct(top.weight, 0)}.`;
+    }
+    case "adds-risk": {
+      const [top] = addsRisk(f, false).parts;
+      return `${top.name}: ${pct(top.money, 0)} of the money at the start, ${pct(top.risk, 0)} of the risk.`;
     }
   }
 }

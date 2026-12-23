@@ -38,7 +38,7 @@ test.describe("the terminal at its own address", () => {
 
 const PAGES = [
   { address: "/", heading: "See a portfolio the way its manager does", next: "/answers" },
-  { address: "/answers", heading: "Six questions every portfolio manager has to answer", next: "/holdings" },
+  { address: "/answers", heading: "Seven questions every portfolio manager has to answer", next: "/holdings" },
   { address: "/holdings", heading: "One portfolio, twelve holdings", next: "/terms" },
   { address: "/terms", heading: "The terminal’s terms, in plain words", next: "/terminal" },
   { address: "/terminal", heading: "The terminal, explained", next: "/terminal/growing" },
@@ -134,9 +134,9 @@ test.describe("menu width", () => {
 test.describe("Terms explained", () => {
   const entry = (page: Page, name: string) => page.locator("details").filter({ has: page.getByText(name, { exact: true }) });
 
-  test("lists all 27 terms, and each opens with its worked example", async ({ page }) => {
+  test("lists all 30 terms, and each opens with its worked example", async ({ page }) => {
     await page.goto("/terms");
-    await expect(page.locator("main .names a")).toHaveCount(27);
+    await expect(page.locator("main .names a")).toHaveCount(30);
     await page.getByRole("link", { name: "Sharpe ratio" }).click();
     await expect(page).toHaveURL(/\/terms\/sharpe$/);
     await expect(page).toHaveTitle(/^Sharpe ratio explained/);
@@ -186,12 +186,12 @@ test.describe("Terms explained", () => {
     });
 });
 
-const QUESTIONS = ["growing", "bad-day", "falls", "2008", "together", "inside"];
+const QUESTIONS = ["growing", "bad-day", "falls", "2008", "together", "inside", "adds-risk"];
 
-test.describe("the six questions", () => {
+test.describe("the seven questions", () => {
   test("the overview answers each one and leads on", async ({ page }) => {
     await page.goto("/answers");
-    await expect(page.locator("article")).toHaveCount(6);
+    await expect(page.locator("article")).toHaveCount(7);
     await expect(page.locator("article").nth(3)).toContainText("It would have lost 44%. The market lost 54%.");
     const hrefs = await page.getByRole("link", { name: "See the full answer" }).evaluateAll((links) => links.map((a) => a.getAttribute("href")));
     expect(hrefs).toEqual(QUESTIONS.map((q) => `/terminal/${q}`));
@@ -262,7 +262,7 @@ test.describe("the six questions", () => {
 
   test("every panel is explained and linked", async ({ page }) => {
     await page.goto("/terminal");
-    await expect(page.locator(".panels kbd")).toHaveText(["RISK", "PORT", "WHIF", "VAR", "DD", "ROLL", "CORR", "STRS", "DATA"]);
+    await expect(page.locator(".panels kbd")).toHaveText(["RISK", "PORT", "WHIF", "VAR", "DD", "ROLL", "CORR", "STRS", "FCTR", "DATA"]);
     await page.locator(".panels").getByRole("link", { name: "Falls" }).click();
     await expect(page.getByTestId("panel-1").locator("header")).toContainText("DD", { timeout: 30_000 });
   });

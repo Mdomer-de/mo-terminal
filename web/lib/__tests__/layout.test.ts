@@ -46,6 +46,7 @@ describe("functions with a page of their own", () => {
     expect(pageFor({ code: "STRS" })).toBe("/stress-test");
     expect(pageFor({ code: "STRS", ticker: "SAP.DE" })).toBe("/stress-test?ticker=SAP.DE");
     expect(pageFor({ code: "STRS", ticker: "^GDAXI" })).toBe("/stress-test?ticker=%5EGDAXI");
+    expect(pageFor({ code: "FCTR" })).toBe("/risk-drivers");
     expect(pageFor({ code: "PF" })).toBe("/portfolio#holdings");
     expect(pageFor({ code: "VAR", ticker: "SAP.DE" })).toBeUndefined();
   });

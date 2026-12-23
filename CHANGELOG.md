@@ -3,6 +3,22 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.4.0] — 2026-12-23 · Risk drivers: who adds the risk
+
+### Added
+- **A Risk drivers page** (`FCTR`, `/risk-drivers`): each holding's share of the money next to its share of the
+  risk, on ordinary days or on the worst days only.
+- **What a change would do:** each holding's part of the VaR in EUR, and how the VaR changes with €10,000 more of it
+  or without it. The parts add up to the parametric VaR on the dashboard.
+- Target weights or today's drifted ones, 95% or 99%, one, three or five years. Everything is calculated in the
+  browser and matched to the engine to 1e-6.
+- **Website:** a seventh question, "Which holding adds the most risk?", and three new terms: share of the risk,
+  component VaR and marginal VaR.
+
+### Changed
+- The top row has a sixth page. On a phone it uses shorter names: `DASH`, `STRESS` and `DRIVERS`.
+- No risk number changes.
+
 ## [0.3.3] — 2026-12-23 · What-if and Stress test pages
 
 ### Added

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { pct } from "@/lib/format";
 
 /** An SVG drawn at its real size in pixels, so text and lines never stretch. */
 export function Chart({ label, className = "chart", children }: { label: string; className?: string; children: (width: number, height: number) => ReactNode }) {
@@ -50,5 +51,33 @@ export function Bars({ bars }: { bars: readonly Bar[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Each holding's part of the money above its part of the risk. */
+export function MoneyRiskBars({ parts }: { parts: readonly { ticker: string; name: string; money: number; risk: number }[] }) {
+  const longest = Math.max(...parts.flatMap((p) => [p.money, p.risk]));
+  const width = (v: number) => ({ width: `${Math.max(0.6, (Math.max(v, 0) / longest) * 100)}%` });
+  return (
+    <>
+      <p className="key">
+        <span className="money">Money</span>
+        <span className="risk">Risk</span>
+      </p>
+      <ul className="bars twin">
+        {parts.map((p) => (
+          <li key={p.ticker}>
+            <span>{p.name}</span>
+            <span>
+              <i className="soft" style={width(p.money)} />
+              <i style={width(p.risk)} />
+            </span>
+            <span>
+              {pct(p.money, 0)}, risk {pct(p.risk, 0).replace("-", "−")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

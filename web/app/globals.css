@@ -177,6 +177,41 @@ body {
 .dtable td:first-child {
   text-align: left;
 }
+/* Two-line column heads and roomier rows, on the pages with larger text. */
+.dtable.change th {
+  background: var(--panel);
+  font-size: 12px;
+  vertical-align: bottom;
+}
+.dtable.change th small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.dtable.change td {
+  height: 32px;
+  font-size: 13px;
+}
+.dtable.change td:first-child {
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+/* On a phone long names wrap, so that every column stays in view. */
+@container panel (max-width: 480px) {
+  .dtable.change th,
+  .dtable.change td {
+    padding-inline: 4px;
+  }
+  .dtable.change td:first-child {
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+.dtable.change tfoot td {
+  border-bottom: 0;
+  font-weight: 600;
+}
 .dtable tbody tr:hover {
   background: var(--panel-2);
 }

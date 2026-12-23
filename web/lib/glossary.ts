@@ -54,7 +54,12 @@ export type Term =
   | "twr"
   | "worstMonth"
   | "replayBasis"
-  | "replayWeights"
+  | "weightChoice"
+  | "riskShare"
+  | "tailShare"
+  | "componentVar"
+  | "marginalVar"
+  | "varIfSold"
   | "worstPoint"
   | "worstDayVsVar"
   | "estimatedShare"
@@ -117,7 +122,17 @@ export function define(term: Term, c: GlossaryContext): string {
       return "Worst calendar month on the time-weighted index, so a payment in that month cannot hide the loss.";
     case "replayBasis":
       return "Bought on the day the US share market peaked, held without rebalancing until its low, in EUR. Dividends are reinvested. Past crises, not a forecast.";
-    case "replayWeights":
+    case "riskShare":
+      return `How much of the portfolio's ups and downs (variance) this holding causes, ${window}. It counts how much the holding moves and how closely it follows the rest. Negative = it lowers the risk.`;
+    case "tailShare":
+      return "This holding's part of the average loss on the worst days (historical CVaR). It needs no bell curve, but rests on few days.";
+    case "componentVar":
+      return "Component VaR: the holding's share of the risk, in EUR. All parts add up to the parametric VaR.";
+    case "marginalVar":
+      return "How the parametric VaR changes when 1% of the portfolio's value is added to this holding as new money.";
+    case "varIfSold":
+      return "How the parametric VaR changes when the holding is turned into cash. The changes do not add up to the total: each sale also changes how the others cancel out.";
+    case "weightChoice":
       return "TARGET: the weights the risk pages use. TODAY: the weights the holdings have drifted to on the Portfolio page.";
     case "worstPoint":
       return "Lowest value during the crisis compared with the first day. It can fall on another day than the US market's low.";

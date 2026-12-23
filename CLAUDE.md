@@ -129,6 +129,8 @@ mo-terminal/
       dashboard for pages of their own in the top row.
 - [ ] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
+      Page "Risk drivers" in the top row (Mo, 2026-12-23). Ships as v0.4.0 who adds the risk ·
+      v0.4.1 what drives it.
 - [ ] **v0.5 — Portfolio construction:** min-variance, max-Sharpe, risk parity,
       Black-Litterman with user views; constraints (weight caps, sector limits, turnover);
       efficient frontier; current vs. optimized comparison.

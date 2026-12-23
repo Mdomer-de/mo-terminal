@@ -3,41 +3,20 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { PageFrame } from "@/components/PageFrame";
-import { ErrorBox, Load, PanelSkeleton, Segmented, Tooltip, useDefinition } from "@/components/ui";
+import { ErrorBox, Load, PanelSkeleton } from "@/components/ui";
+import { useWeights, WeightsSwitch, type WeightChoice } from "@/components/weights";
 import { isTicker, terminalLink, TICKER_PARAM } from "@/lib/commands";
 import { info } from "@/lib/portfolio";
-import type { Weights } from "@/lib/quant/report";
 import { replayOutcome, shockOutcome } from "@/lib/quant/stress";
 import { formOf, parseShock, PRESETS } from "@/lib/shock";
-import { useDatasetWith, usePortfolio, usePositions, useSensitivities, useStress, type Resource } from "@/lib/store";
+import { useDatasetWith, usePortfolio, useSensitivities, useStress } from "@/lib/store";
 import { WorkspaceContext, type WorkspaceLinks } from "@/lib/workspace";
 import { CrisisReplay, CrisisTiles } from "./CrisisReplays";
 import { CustomShock } from "./CustomShock";
 import { Tile, type StressProps } from "./shared";
 
-type WeightChoice = "target" | "today";
-const WEIGHT_CHOICES = [
-  { id: "target", label: "TARGET", title: "The target weights every risk page uses" },
-  { id: "today", label: "TODAY'S HOLDINGS", title: "The weights your holdings have drifted to (Portfolio page)" },
-] as const;
-
 /** The fourth tile: a crash set by the visitor. */
 const OWN = "own";
-
-/** Weights under stress: one ticker, the target weights or today's drifted ones. */
-function useStressWeights(choice: WeightChoice, ticker?: string): Resource<Weights> {
-  const { settings } = usePortfolio();
-  const positions = usePositions();
-  return useMemo<Resource<Weights>>(() => {
-    if (ticker) return { status: "ready", data: { [ticker]: 1 } };
-    if (choice === "today") {
-      if (positions.status !== "ready") return positions;
-      return { status: "ready", data: Object.fromEntries(positions.data.positions.positions.map((p) => [p.ticker, p.weight])) };
-    }
-    if (!settings) return { status: "loading" };
-    return { status: "ready", data: Object.fromEntries(settings.holdings.map((h) => [h.ticker.toUpperCase(), h.weight])) };
-  }, [choice, ticker, positions, settings]);
-}
 
 /** Stress test (STRS): past crises replayed on the portfolio or one security, or a crash of the
  *  visitor's own. */
@@ -62,8 +41,7 @@ function StressTest() {
   const router = useRouter();
   const [choice, setChoice] = useState<WeightChoice>("target");
   const [highlight, setHighlight] = useState<string | null>(null);
-  const weights = useStressWeights(choice, ticker);
-  const weightsNote = useDefinition("replayWeights");
+  const weights = useWeights(choice, ticker);
   const names = useNames(ticker);
   const links = useMemo<WorkspaceLinks>(() => ({ openInNext: (cmd) => router.push(terminalLink(cmd)), highlight, setHighlight }), [router, highlight]);
 
@@ -71,12 +49,7 @@ function StressTest() {
     <WorkspaceContext.Provider value={links}>
       <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-panel px-3 py-2">
         <SubjectPicker ticker={ticker} nameOf={names} />
-        {!ticker && (
-          <span className="flex items-center gap-2 text-xs text-muted">
-            {weightsNote ? <Tooltip text={weightsNote}>Weights</Tooltip> : "Weights"}
-            <Segmented label="Weights" options={WEIGHT_CHOICES} value={choice} onChange={setChoice} />
-          </span>
-        )}
+        {!ticker && <WeightsSwitch value={choice} onChange={setChoice} />}
       </div>
       <Load resource={weights}>
         {(w) => (

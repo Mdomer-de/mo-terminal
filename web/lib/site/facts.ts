@@ -1,10 +1,11 @@
 // Everything the website's sentences are built from: one dataset with the reports the dashboard
 // itself computes from it (buildRiskReport, buildPositions). Kept free of React for direct tests.
 
+import { riskContributions, type RiskContributions } from "../quant/contribution";
 import { buildPositions, type PortfolioPositions } from "../quant/positions";
-import { buildRiskReport, sliceLookback, type LookbackData } from "../quant/report";
+import { buildRiskReport, sliceLookback, type LookbackData, type Weights } from "../quant/report";
 import { DEFAULTS } from "../settings";
-import type { Dataset, RiskReport, Snapshot, StressReplays, StressSensitivities } from "../types";
+import type { Dataset, LookbackYears, RiskReport, Snapshot, StressReplays, StressSensitivities } from "../types";
 import { holdingName } from "./example";
 
 export interface Facts {
@@ -13,7 +14,7 @@ export interface Facts {
   positions: PortfolioPositions;
   /** The returns behind the report. */
   returns: LookbackData;
-  years: number;
+  years: LookbackYears;
   /** Amount the daily figures refer to. */
   amount: number;
   stress?: StressReplays;
@@ -58,6 +59,16 @@ export function extremePairs({ ds, report }: Facts): { most: Pair; least: Pair }
   pairs.sort((x, y) => y.value - x.value);
   return { most: pairs[0], least: pairs[pairs.length - 1] };
 }
+
+/** The holdings' parts of the risk, largest first, on a bad day in 20: with the target weights
+ *  of the risk pages unless others are given. The same calculation as the Risk drivers page. */
+export function holdingRisks(f: Facts, weights: Weights = f.ds.weights): RiskContributions {
+  const risks = riskContributions(f.ds, f.years, weights, 0.95);
+  return { ...risks, holdings: risks.holdings.filter((h) => h.weight > 0).sort((a, b) => b.risk_share - a.risk_share) };
+}
+
+/** What every holding's share has become since the first day. */
+export const todaysWeights = (f: Facts): Weights => Object.fromEntries(f.positions.positions.map((p) => [p.ticker, p.weight]));
 
 /** The day with the largest loss. */
 export function worstDay({ returns: { portfolio, dates }, amount }: Facts): { date: string; loss: number } {

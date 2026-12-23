@@ -7,18 +7,19 @@ import { TERMINAL_PATH } from "@/lib/commands";
 import { AUTHOR, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
 
 const PAGES = [
-  { href: "/", label: "HOME", title: "The M-O Terminal website" },
-  { href: TERMINAL_PATH, label: "DASHBOARD", title: "Risk dashboard: panels, function codes and the command bar" },
-  { href: "/portfolio", label: "PORTFOLIO", title: "What you own and how it is doing (PORT)" },
-  { href: "/what-if", label: "WHAT-IF", title: "Change how you invest: a lump sum, a savings plan or both (WHIF)" },
-  { href: "/stress-test", label: "STRESS TEST", title: "Change what the market does: a past crisis or a crash of your own (STRS)" },
+  { href: "/", label: "HOME", short: "HOME", title: "The M-O Terminal website" },
+  { href: TERMINAL_PATH, label: "DASHBOARD", short: "DASH", title: "Risk dashboard: panels, function codes and the command bar" },
+  { href: "/portfolio", label: "PORTFOLIO", short: "PORTFOLIO", title: "What you own and how it is doing (PORT)" },
+  { href: "/what-if", label: "WHAT-IF", short: "WHAT-IF", title: "Change how you invest: a lump sum, a savings plan or both (WHIF)" },
+  { href: "/stress-test", label: "STRESS TEST", short: "STRESS", title: "Change what the market does: a past crisis or a crash of your own (STRS)" },
+  { href: "/risk-drivers", label: "RISK DRIVERS", short: "DRIVERS", title: "Which holding adds the most risk (FCTR)" },
 ] as const;
 
 /** Switch between the website and the terminal's pages; the current page is marked in amber. */
 function PageSwitch() {
   const path = usePathname();
   return (
-    <nav aria-label="Pages" className="num flex shrink-0 items-stretch text-xs sm:text-sm">
+    <nav aria-label="Pages" className="num flex shrink-0 items-stretch text-xs md:text-sm">
       {PAGES.map((p) => {
         const on = path === p.href;
         return (
@@ -26,10 +27,12 @@ function PageSwitch() {
             key={p.href}
             href={p.href}
             title={p.title}
+            aria-label={p.label}
             aria-current={on ? "page" : undefined}
-            className={`flex items-center px-2 font-medium sm:px-3 ${on ? "text-amber shadow-[inset_0_-2px_0_var(--amber)]" : "text-muted hover:text-fg"}`}
+            className={`flex items-center px-1.5 font-medium min-[400px]:px-2 md:px-3 ${on ? "text-amber shadow-[inset_0_-2px_0_var(--amber)]" : "text-muted hover:text-fg"}`}
           >
-            {p.label}
+            <span className="md:hidden">{p.short}</span>
+            <span className="hidden md:inline">{p.label}</span>
           </Link>
         );
       })}
@@ -37,7 +40,7 @@ function PageSwitch() {
   );
 }
 
-/** The top row, the same on every terminal page. All five pages fit across a phone. */
+/** The top row, the same on every terminal page. Shorter names fit all six pages across a phone. */
 export function TopRow({ children }: { children?: ReactNode }) {
   return (
     <header className="flex h-11 shrink-0 items-stretch gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-line bg-bg sm:px-3">

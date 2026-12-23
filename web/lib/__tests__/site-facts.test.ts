@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FUNCTION_MAP } from "../commands";
-import { badDay, crisis, falls, growing, growingSentence, inside, QUESTIONS, sectors, shortAnswer, together, togetherWith } from "../site/answers";
+import { addsRisk, badDay, crisis, falls, growing, growingSentence, inside, QUESTIONS, sectors, shortAnswer, together, togetherWith } from "../site/answers";
 import { exampleFacts, type Facts } from "../site/facts";
 import { findTerms, groupOf, TERM_GROUPS, TERMS, VAR_DEMO } from "../site/terms";
 import type { Snapshot } from "../types";
@@ -43,9 +43,9 @@ function evaluate(formula: string): number {
 }
 
 describe("terms explained", () => {
-  it("has 27 terms in eight groups, each with its own address", () => {
-    expect(TERM_GROUPS).toHaveLength(8);
-    expect(TERMS).toHaveLength(27);
+  it("has 30 terms in nine groups, each with its own address", () => {
+    expect(TERM_GROUPS).toHaveLength(9);
+    expect(TERMS).toHaveLength(30);
     const ids = [...TERMS.map((t) => t.id), ...TERM_GROUPS.map((g) => g.id), VAR_DEMO];
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z-]+$/);
@@ -67,7 +67,7 @@ describe("terms explained", () => {
   });
 
   // The formula as printed, recalculated from its own rounded inputs, gives the printed result.
-  const ARITHMETIC = ["return", "cagr", "benchmark", "sharpe", "sortino", "volatility", "var", "var-methods", "ten-day-var", "max-drawdown", "calmar", "diversification-ratio", "time-weighted-return"];
+  const ARITHMETIC = ["return", "cagr", "benchmark", "sharpe", "sortino", "volatility", "var", "var-methods", "ten-day-var", "max-drawdown", "calmar", "diversification-ratio", "time-weighted-return", "risk-share", "component-var", "marginal-var"];
   for (const id of ARITHMETIC)
     it(`${id}: the printed formula adds up`, () => {
       for (const facts of [f, backwards()]) {
@@ -108,9 +108,9 @@ describe("terms explained", () => {
   });
 });
 
-describe("the six questions", () => {
+describe("the seven questions", () => {
   it("each lead to an existing term and panel", () => {
-    expect(QUESTIONS).toHaveLength(6);
+    expect(QUESTIONS).toHaveLength(7);
     for (const q of QUESTIONS) {
       expect(q.term === VAR_DEMO || TERMS.some((t) => t.id === q.term), q.id).toBe(true);
       expect(FUNCTION_MAP.get(q.code)?.available, q.id).toBe(true);
@@ -142,6 +142,21 @@ describe("the six questions", () => {
     expect(shortAnswer("growing", bad)).toMatch(/^It lost \d+%, but the market did better\.$/);
     expect(shortAnswer("falls", bad)).toContain("It is not back yet.");
     for (const q of QUESTIONS) expect(shortAnswer(q.id, bad), q.id).not.toMatch(/NaN|undefined|null|—/);
+  });
+
+  it("who adds the risk: at the start, today, and with a holding that lowers it", () => {
+    const start = addsRisk(f, false);
+    expect(start.parts).toHaveLength(12);
+    expect(start.parts.reduce((s, x) => s + x.risk, 0)).toBeCloseTo(1, 10);
+    expect(start.means).toMatch(/^It is \d+% of the money and \d+% of the risk\. At the other end: US bonds fund, with 8% of the money and 1% of the risk\.$/);
+    expect(addsRisk(f, true).big).toBe("NVIDIA");
+    expect(addsRisk(f, true).means).toContain("US bonds fund, with 4% of the money and almost none of the risk.");
+    const s = load();
+    const px = s.dataset.prices["AGG"]; // turned into a perfect hedge: up when SAP is down
+    s.dataset.prices["SAP.DE"].forEach((v, i, all) => (px[i] = 100 * (all[0] / v)));
+    const hedged = addsRisk(exampleFacts(s), false);
+    expect(hedged.parts.at(-1)?.risk).toBeLessThan(0);
+    expect(hedged.means).toContain("US bonds fund, with 8% of the money, even lowers the risk.");
   });
 
   it("crises: the loss, the market and what is estimated", () => {

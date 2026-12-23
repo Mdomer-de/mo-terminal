@@ -2,7 +2,7 @@
 
 **An open-source, institutional-style portfolio risk and analytics terminal.**
 Market data, risk, VaR, drawdowns, rolling metrics and correlation in one keyboard-driven workspace,
-with pages for the portfolio, what-if savings plans and stress tests, computed in EUR with daily FX
+with pages for the portfolio, what-if savings plans, stress tests and risk drivers, computed in EUR with daily FX
 conversion.
 
 **Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
@@ -15,6 +15,8 @@ the first load after a quiet spell can take 30–60 s while the free-tier risk e
 ![Terms explained: Value at Risk worked out by lining up every trading day from worst to best](docs/terms-v0.3.2.png)
 
 ![Stress test: the example portfolio through the 2008 financial crisis, with the loss of every holding](docs/stress-v0.3.3.png)
+
+![Risk drivers: every holding's share of the money next to its share of the risk](docs/drivers-v0.4.0.png)
 
 ![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.3.3.png)
 
@@ -43,18 +45,18 @@ You do not need to know finance to start. The [start page](https://mo-terminal.v
 language what the example portfolio of nine companies and three funds did over five years, what is in it,
 why Mo built this, and what comes next.
 
-- **What it answers:** six questions every portfolio manager has to answer, from "Is it growing?" to "What if
-  2008 happened again?"
-- **Terms explained:** 27 terms, each with its everyday meaning, its weak spot and the calculation step by
+- **What it answers:** seven questions every portfolio manager has to answer, from "Is it growing?" to "Which
+  holding adds the most risk?"
+- **Terms explained:** 30 terms, each with its everyday meaning, its weak spot and the calculation step by
   step with real numbers. Value at Risk has a slider to try.
 - **Terminal:** what every panel shows, and each question answered with a chart you can change.
 - **Dashboard:** the full working tool, at
-  [/terminal/panels](https://mo-terminal.vercel.app/terminal/panels), with **Portfolio**, **What-if** and
-  **Stress test** next to it in the top row. Older links such as `/?go=VAR` still work.
+  [/terminal/panels](https://mo-terminal.vercel.app/terminal/panels), with **Portfolio**, **What-if**,
+  **Stress test** and **Risk drivers** next to it in the top row. Older links such as `/?go=VAR` still work.
 
 ---
 
-## What the terminal does (v0.3)
+## What the terminal does (v0.4)
 
 Type a function code in the command bar and press Enter (`<GO>`). Each of the four panels can show
 a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on NVIDIA alone.
@@ -68,6 +70,7 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | `CORR` | Correlation | Heatmap, average correlation, diversification ratio, most/least correlated pairs |
 | `PAIR` | Pair analysis | `PAIR SAP.DE SIE.DE`: rolling 63-day correlation, return scatter with a fitted line, slope and R² (also opened by clicking a correlation cell) |
 | `STRS` | Stress testing | Your portfolio through 2008, the COVID crash and the 2022 rate shock: loss, worst point, worst day vs. VaR, loss per holding. Or a crash of your own: shares, interest rates, the dollar. `STRS SAP.DE` for one security (opens `/stress-test`) |
+| `FCTR` | Risk drivers | Every holding's share of the money next to its share of the risk, its part of the VaR in EUR, and what buying more or selling it would change (opens `/risk-drivers`) |
 | `DATA` | Market data | Data source and quality log; `DATA AAPL` shows price history in local currency and EUR |
 | `PORT` | Portfolio page | Buy-and-hold positions since inception, P&L, allocation donut and holdings table (opens `/portfolio`) |
 | `WHIF` | What-if | A lump sum, a monthly savings plan or both, against the same plan in world stocks (opens `/what-if`) |
@@ -139,10 +142,17 @@ rate and period, `DATA` shows its source, and `PF` lets you set a manual rate in
 - **Model check:** what the model would have said for each past crisis next to what really happened
   (2008: −50.5% against −44.3%). See [METHODOLOGY.md §10](METHODOLOGY.md).
 
+**Risk drivers (v0.4.0)** — `FCTR` or `RISK DRIVERS` in the top row:
+- **Who adds the risk:** each holding's share of the money next to its share of the risk. On the demo portfolio
+  NVIDIA starts with 7% of the money and 15% of the risk. Left alone for five years it grows to 15% and 37%.
+- **Ordinary days or the worst days:** the second view assumes no bell curve.
+- **What a change would do:** the VaR with €10,000 more of a holding, or without it. The parts add up to the VaR on
+  the dashboard. See [METHODOLOGY.md §11](METHODOLOGY.md).
+
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
-**Coming next:** `FCTR` factor models (v0.4) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
+**Coming next:** market drivers such as value, size and momentum on the Risk drivers page (v0.4.1) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
 reports (v0.7) · `INTL` AI risk briefing (v0.8).
 
 Every model, with formulas, assumptions and limitations, is in **[METHODOLOGY.md](METHODOLOGY.md)**.
@@ -154,7 +164,7 @@ Every model, with formulas, assumptions and limitations, is in **[METHODOLOGY.md
 ```
 engine/   Pure Python quant engine. Typed (mypy --strict), framework-free, fully tested
   data/   providers (live → offline fallback, cache), cleaning, FX → EUR, €STR, quality gates
-  risk/   volatility, beta, VaR/CVaR + backtest, drawdown, rolling, correlation, report
+  risk/   volatility, beta, VaR/CVaR + backtest, drawdown, rolling, correlation, risk per holding, report
   portfolio/  buy-and-hold positions, what-if savings plan, XIRR (Newton + bisection)
   scenarios/  crisis replays, custom shocks, stand-in indices for holdings without history
 api/      FastAPI: pydantic schemas at the boundary, clear 422/503 errors, gzip, CORS
