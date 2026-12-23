@@ -710,3 +710,12 @@ green, Render on 0.2.6. The nightly snapshot was rebuilt by hand so the demo sho
 Checked on the live site: 3Y Sharpe 1.23 and Sortino 1.79 at an average €STR of 2.7%, ECB data up
 to 22 December, no console errors on either page. Monte Carlo VaR from the snapshot and the engine
 matches a separate recomputation to four decimals. **v0.2 is complete.** Next: v0.3 stress testing.
+
+**Found after the release**
+- **A browser test that failed at random.** CI on `main` failed once on a commit that only changed this
+  log. The test pressed F7 0.1–0.2 s after switching pages, before the terminal listens for keys. The
+  app is fine; the test now waits until a chart is drawn.
+- **A gap in the price source (open).** It has no EXS1.DE prices for 18, 21 and 22 December, so the
+  23 December "1D" figure (+4.14%) covers four sessions. `DATA` does not say so. With the gap
+  estimated from the DAX, the day is about +0.8% for the ETF and +0.61% instead of +0.94% for the
+  portfolio. 3Y volatility and VaR do not change at the precision shown.

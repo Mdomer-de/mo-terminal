@@ -70,6 +70,8 @@ test("a holding opens its market data in the terminal; PORT and PF come back", a
   await expect(page).toHaveURL(/\/portfolio$/);
   await page.getByRole("link", { name: "TERMINAL" }).click();
   await expect(page).toHaveURL(/\/$/);
+  // The address changes before the terminal listens for keys; a drawn chart means it is ready.
+  await expect(page.locator("[data-testid^=panel-] canvas").first()).toBeVisible();
   await page.keyboard.press("F7");
   await expect(page).toHaveURL(/\/portfolio$/);
   await page.getByRole("link", { name: "TERMINAL" }).click();
