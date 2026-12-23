@@ -843,3 +843,7 @@ shares, interest rates, dollar against the euro).
 - A sideways scrollbar stayed visible in the panel. Fixed.
 
 **Independent check:** all links recomputed in a separate script without engine code; they match.
+
+**Released** on Mo's "Release v0.3.1" (tag `v0.3.1` at 860f482). CI and Vercel green, live API 0.3.1,
+snapshot rebuilt by hand. Checked on the live site, with links up to 23 December: shares −30% gives −28.9%,
+and the model check shows −50.3%, −32.5% and −18.2% against −44.3%, −31.4% and −19.3%. v0.3 is complete.

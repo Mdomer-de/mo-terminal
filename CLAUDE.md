@@ -106,8 +106,9 @@ mo-terminal/
       Sparplan); €STR risk-free rate; premium design pass. Ships phase by phase:
       v0.2.1 data & speed · v0.2.2 hosting · v0.2.3 interactivity · v0.2.4 design ·
       v0.2.5 Portfolio page · v0.2.6 €STR (completes v0.2). Design moved ahead of the Portfolio page (Mo, 2026-12-19).
-- [ ] **v0.3 — Stress testing:** historical replays (2008 GFC, COVID crash 2020, 2022 rate
+- [x] **v0.3 — Stress testing:** historical replays (2008 GFC, COVID crash 2020, 2022 rate
       shock) and custom multi-factor shocks (equities, rates, FX).
+      Shipped as v0.3.0 crisis replays · v0.3.1 custom shocks.
 - [ ] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
 - [ ] **v0.5 — Portfolio construction:** min-variance, max-Sharpe, risk parity,
