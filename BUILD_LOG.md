@@ -847,3 +847,35 @@ shares, interest rates, dollar against the euro).
 **Released** on Mo's "Release v0.3.1" (tag `v0.3.1` at 860f482). CI and Vercel green, live API 0.3.1,
 snapshot rebuilt by hand. Checked on the live site, with links up to 23 December: shares −30% gives −28.9%,
 and the model check shows −50.3%, −32.5% and −18.2% against −44.3%, −31.4% and −19.3%. v0.3 is complete.
+
+## 2026-12-23 — v0.3.2 (Website, part 1 of 3): a website around the terminal
+**Mo asked for:** a proper website a layman can understand, at the quality of a €100–200K project: a start
+page, then the terminal, and an explanation of every term.
+
+**Decisions by Mo** (from four mockups)
+- White background with amber, chosen over blue and green.
+- Separate pages instead of one long scroll.
+- One "Terminal". No "Simple" or "Pro" names: they look like a paid upgrade.
+- Say openly that it analyses one portfolio of twelve holdings, so nobody expects every stock.
+- His own story on "Why it exists", with Bloomberg and Aladdin named there and nowhere else.
+- Approved the written design and its three releases, before v0.4.
+
+**What was built**
+- Home, What's inside, Why it exists and What's next. The terminal moved to `/terminal/panels`; old links
+  still work.
+- The numbers come from the nightly snapshot and the Portfolio page's calculation. The wording changes when
+  the portfolio is down, trails the market or has not recovered.
+
+**My own choices (flag if you disagree)**
+- **Home says "measures what professionals measure" for now.** The mockup's "answers in plain language" would
+  promise the six questions, which arrive in v0.3.4.
+- **What's next starts with "What does each number mean?"**, because the explanations come before v0.4.
+
+**Problems found and solved**
+- After a click from the website into the terminal, the page behind it stayed white: the framework keeps the
+  previous page hidden in the document. A test now checks the colour both ways.
+- "€100 became €488" did not say since when. A line under the blocks now does.
+
+**Checks:** 71 browser tests, 146 unit tests, engine tests at 98% coverage. The start page was also drawn
+with a losing portfolio (−47%): the text stays true and readable. The final review was done by Claude Code
+itself, without a second reviewer.

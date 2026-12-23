@@ -1,6 +1,6 @@
 [project]
 name = "mo-terminal"
-version = "0.3.1"
+version = "0.3.2"
 description = "M-O Terminal: open-source portfolio risk and analytics terminal"
 requires-python = ">=3.12"
 readme = "README.md"

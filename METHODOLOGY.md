@@ -374,6 +374,16 @@ keeps risk comparable across lookbacks. The Portfolio page models **buy-and-hold
 weights (NVDA from 7% to about 17% in the demo). Every headline number states its basis:
 `3Y · constant weights · €1.00M notional` on the risk pages, `since <date> · buy-and-hold` here.
 
+### The same numbers on the website (`web/lib/site/example.ts`, v0.3.2)
+Home and What's inside show these positions for the example portfolio with the standard settings:
+€1,000,000 bought on the first day of the five-year history and held, dividends reinvested. World
+stocks are the benchmark, bought with the same amount on the same day. "Down 20% in 2022" is the
+deepest fall of that buy-and-hold value below its previous high. It differs from the maximum drawdown
+on the risk pages, which uses constant weights over the chosen lookback.
+
+The website always uses the nightly snapshot and shows its price date. While a market is open the
+terminal may show newer prices.
+
 ### Allocation
 
 Today's value grouped by holding, sector, country, currency or asset class. Classifications come

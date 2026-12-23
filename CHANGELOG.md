@@ -3,6 +3,20 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.3.2] — 2026-12-23 · Website (part 1 of 3)
+
+### Added
+- **A website around the terminal**, in plain language, white and amber: Home with five years of the
+  example portfolio and a slider through time, What's inside (the twelve holdings sized by today's
+  share), Why it exists (Mo's story) and What's next.
+- The scope is stated on the first screen: one example portfolio of nine companies and three funds.
+- `HOME` in the header of the terminal and the Portfolio page.
+
+### Changed
+- **The terminal moved from `/` to `/terminal/panels`.** Old links such as `/?go=VAR` are redirected;
+  saved holdings, settings and layouts are kept.
+- No risk number changes.
+
 ## [0.3.1] — 2026-12-23 · V3·P2 (custom shocks)
 
 ### Added

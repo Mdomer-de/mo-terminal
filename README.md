@@ -8,6 +8,10 @@ FX conversion.
 **Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
 the first load after a quiet spell can take 30–60 s while the free-tier risk engine wakes up).
 
+![The start page: five years of the example portfolio as an amber chart, with a slider through time](docs/website-v0.3.2.png)
+
+![What's inside: the twelve holdings as blocks, sized by their share today](docs/holdings-v0.3.2.png)
+
 ![M-O Terminal v0.2.6: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.2.6.png)
 
 <img src="docs/terminal-v0.2.6-phone.png" alt="M-O Terminal on a phone: one panel with function tabs" width="260">
@@ -31,7 +35,16 @@ decisions are recorded in [`BUILD_LOG.md`](BUILD_LOG.md).
 
 ---
 
-## What it does (v0.3)
+## The website (v0.3.2)
+
+You do not need to know finance to start. The [start page](https://mo-terminal.vercel.app) shows in plain
+language what the example portfolio of nine companies and three funds did over five years, what is in it,
+why Mo built this, and what comes next. The terminal is one click away, at
+[/terminal/panels](https://mo-terminal.vercel.app/terminal/panels). Older links such as `/?go=VAR` still work.
+
+---
+
+## What the terminal does (v0.3)
 
 Type a function code in the command bar and press Enter (`<GO>`). Each of the four panels can show
 a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on NVIDIA alone.
@@ -132,7 +145,7 @@ engine/   Pure Python quant engine. Typed (mypy --strict), framework-free, fully
   portfolio/  buy-and-hold positions, what-if savings plan, XIRR (Newton + bisection)
   scenarios/  crisis replays, custom shocks, stand-in indices for holdings without history
 api/      FastAPI: pydantic schemas at the boundary, clear 422/503 errors, gzip, CORS
-web/      Next.js + TypeScript + Tailwind terminal UI, ECharts (Apache-2.0) for charts
+web/      Next.js + TypeScript website and Tailwind terminal UI, ECharts (Apache-2.0) for charts
   lib/quant/  browser port of the risk, position and replay maths, cross-checked against the engine at 1e-6
 data/     demo portfolio, security classifications, bundled offline price, crisis, FX and €STR history
 tests/    pytest (engine + api, 98% coverage) · Vitest cross-check · Playwright smoke tests
