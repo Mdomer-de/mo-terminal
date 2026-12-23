@@ -61,7 +61,7 @@ test("holdings sort by any column", async ({ page }) => {
 test("a holding opens its market data in the terminal; PORT and PF come back", async ({ page }) => {
   await openPortfolio(page);
   await rows(page).filter({ hasText: "SIE.DE" }).locator("td").nth(6).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/terminal\/panels$/);
   await expect(page.locator("[data-testid^=panel-]").locator("header").filter({ hasText: "SIE.DE" })).toContainText("DATA", { timeout: 30_000 });
 
   const bar = page.getByRole("combobox", { name: "Command" });
@@ -69,7 +69,7 @@ test("a holding opens its market data in the terminal; PORT and PF come back", a
   await bar.press("Enter");
   await expect(page).toHaveURL(/\/portfolio$/);
   await page.getByRole("link", { name: "TERMINAL" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/terminal\/panels$/);
   // The address changes before the terminal listens for keys; a drawn chart means it is ready.
   await expect(page.locator("[data-testid^=panel-] canvas").first()).toBeVisible();
   await page.keyboard.press("F7");

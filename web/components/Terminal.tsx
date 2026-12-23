@@ -9,7 +9,7 @@ import { FunctionTabs } from "@/components/FunctionTabs";
 import { Panel } from "@/components/Panel";
 import { StatusBar } from "@/components/StatusBar";
 import { BETA_METHODS } from "@/components/ui";
-import { FUNCTION_MAP, GO_PARAM, pageFor, parseCommand, TABS, type PanelCommand } from "@/lib/commands";
+import { FUNCTION_MAP, GO_PARAM, pageFor, parseCommand, TABS, TERMINAL_PATH, type PanelCommand } from "@/lib/commands";
 import { back, current, DEFAULT_LAYOUT, LAYOUT_KEY, LAYOUTS, move, nextPanel, parseLayout, show, type LayoutState } from "@/lib/layout";
 import { LOOKBACKS } from "@/lib/settings";
 import { useHolidays, usePortfolio, useRiskReport } from "@/lib/store";
@@ -67,7 +67,7 @@ function Clock() {
   );
 }
 
-/** Runs the command of a link such as /?go=DATA%20SAP.DE (from the Portfolio page) once the
+/** Runs the command of a link such as ?go=DATA%20SAP.DE (from the Portfolio page) once the
  *  saved layout is back, then tidies the address so a reload does not run it again. Running
  *  it twice is harmless: showing the current command again changes nothing. */
 function LinkedCommand({ onCommand }: { onCommand: (cmd: PanelCommand) => void }) {
@@ -78,7 +78,7 @@ function LinkedCommand({ onCommand }: { onCommand: (cmd: PanelCommand) => void }
     if (!go) return;
     const parsed = parseCommand(go);
     if (parsed.ok && !pageFor(parsed.command)) onCommand(parsed.command);
-    router.replace("/", { scroll: false });
+    router.replace(TERMINAL_PATH, { scroll: false });
   }, [go, onCommand, router]);
   return null;
 }

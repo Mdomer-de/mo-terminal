@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // v0.2.3: function tabs, command palette, chips, linked views, panel history and layout.
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/terminal/panels");
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
   await expect(page.getByTestId("panel-1")).toContainText("VaR 99% 1D", { ignoreCase: true, timeout: 45_000 });

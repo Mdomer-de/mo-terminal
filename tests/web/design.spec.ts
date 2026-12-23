@@ -16,7 +16,7 @@ async function serveSnapshot(page: Page, delayMs = 0) {
 }
 
 async function openFresh(page: Page) {
-  await page.goto("/");
+  await page.goto("/terminal/panels");
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
 }

@@ -22,7 +22,7 @@ const LINKS = "**/api/stress/sensitivities";
 async function open(page: Page, snapshot = nightly) {
   await page.clock.setFixedTime(NIGHT);
   await page.route("**/data/snapshot*.json", (route) => route.fulfill({ status: 200, contentType: "application/json", body: snapshot }));
-  await page.goto("/");
+  await page.goto("/terminal/panels");
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
   await expect(page.getByTestId("panel-1")).toContainText("VaR", { timeout: 45_000 });

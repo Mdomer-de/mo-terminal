@@ -14,9 +14,13 @@ export interface FunctionCode {
 /** The page a command opens, if it is not a panel view. */
 export const pageFor = (c: PanelCommand): string | undefined => FUNCTION_MAP.get(c.code)?.page;
 
-/** Query parameter that runs a command when the terminal opens, e.g. /?go=DATA%20SAP.DE. */
+/** Address of the full terminal: command bar, codes and panels. */
+export const TERMINAL_PATH = "/terminal/panels";
+
+/** Query parameter that runs a command when the terminal opens, e.g. ?go=DATA%20SAP.DE.
+ *  Links from before v0.3.2 (/?go=…) are redirected here (next.config.ts). */
 export const GO_PARAM = "go";
-export const terminalLink = (c: PanelCommand) => `/?${GO_PARAM}=${encodeURIComponent(commandText(c))}`;
+export const terminalLink = (c: PanelCommand) => `${TERMINAL_PATH}?${GO_PARAM}=${encodeURIComponent(commandText(c))}`;
 
 export const FUNCTIONS: FunctionCode[] = [
   { code: "RISK", title: "Risk Overview", description: "KPI strip, performance vs. benchmark, holdings risk", version: "v0.1", available: true, acceptsTicker: true },
