@@ -3,9 +3,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /** The design tokens, read from the stylesheet itself so the test can never drift from it. */
-function tokens(): Record<string, string> {
-  const css = readFileSync(join(__dirname, "..", "..", "app", "globals.css"), "utf-8");
-  const root = /:root\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+function tokens(file = "globals.css", selector = ":root"): Record<string, string> {
+  const css = readFileSync(join(__dirname, "..", "..", "app", file), "utf-8");
+  const root = css.slice(css.indexOf(`${selector} {`)).split("}")[0];
   return Object.fromEntries([...root.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
 }
 
@@ -47,4 +47,22 @@ describe("design tokens", () => {
   it("chart series stay distinguishable from the panel (3:1 for graphics)", () => {
     for (const s of ["series-1", "series-2", "series-3", "series-4", "series-5"]) expect(contrast(t[s], t.panel), s).toBeGreaterThanOrEqual(3);
   });
+});
+
+describe("website tokens", () => {
+  const t = tokens("(site)/site.css", ".site");
+  const PAIRS = [
+    ["ink", "paper"], // text on white
+    ["soft", "paper"],
+    ["ink", "hill"], // text on the amber chart and blocks
+    ["ink", "fund"],
+    ["soft", "fund"], // "Loading the holdings…"
+    ["paper", "ink"], // buttons and US companies
+    ["foot-text", "ink"], // footer
+    ["hill", "ink"],
+  ];
+  for (const [text, surface] of PAIRS)
+    it(`${text} on ${surface} meets AA (4.5:1)`, () => {
+      expect(contrast(t[text], t[surface])).toBeGreaterThanOrEqual(4.5);
+    });
 });

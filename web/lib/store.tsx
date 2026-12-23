@@ -217,7 +217,7 @@ function useDataset(body: DatasetRequest | null): Resource<Dataset> {
 }
 
 /** The nightly snapshot (or the committed fallback): loaded once per page. */
-function useSnapshot(): Resource<Snapshot> {
+export function useSnapshot(): Resource<Snapshot> {
   return useResource("snapshot", loadSnapshot);
 }
 
