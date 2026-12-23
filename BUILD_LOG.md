@@ -930,4 +930,6 @@ each as its own page in the first line. "Show a mockup first", then "Build it".
 passed; a speed test missed its 100 ms limit (106 ms) while five browsers shared the computer, and passed
 three times on its own (at most 41 ms). Looked at on a laptop, a tablet and a phone. No independent reviewer.
 
-**Status:** waiting for Mo's OK to release.
+**Released** on 23 December 2026 after Mo's OK ("Release v0.3.3"), tag `v0.3.3` at fd1e29e. The automatic checks
+on the release request were green, and the website and the engine both report 0.3.3. Home, the dashboard, Portfolio, What-if,
+Stress test and an old link were opened on the live site on a laptop and a phone: no errors. A plan from 2019 ran on the engine.
