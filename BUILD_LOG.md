@@ -988,3 +988,10 @@ prices from 17:35 were used for this check.
 four end dates up to September 2027) were compared before and after: 400,543 values, none different. In the full browser run a
 speed test missed its 100 ms limit by 2.5 ms while prices were downloading; it passed five times on its own.
 
+
+**Released** on 24 December 2026. Mo asked for it to go out as soon as everything was done, without another OK. Tag `v0.3.5` at
+621fc3d. The automatic checks were green, and the website and the engine both report 0.3.5. The saved prices were rebuilt by hand after
+the US close. All affected pages were opened on the live site on a laptop and a phone: they start on 3 January 2022.
+
+**Still open that morning:** the price source had no European closes for 23 December yet, so the live site showed €2,107,668 and
++0.2% since launch instead of €2.12M and +1.0%. The Portfolio page names the missing prices.

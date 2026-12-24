@@ -8,23 +8,23 @@ conversion.
 **Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
 the first load after a quiet spell can take 30–60 s while the free-tier risk engine wakes up).
 
-![The start page: the example portfolio since 3 January 2022 as an amber chart, with a slider through time](docs/website-v0.3.2.png)
+![The start page: the example portfolio since 3 January 2022 as an amber chart, with a slider through time](docs/website-v0.3.5.png)
 
 ![How it works: the way of the data and the way the project is built, drawn as two lines that meet](docs/how-it-works-v0.3.4.png)
 
-![What's inside: the twelve holdings as blocks, sized by their share today](docs/holdings-v0.3.2.png)
+![What's inside: the twelve holdings as blocks, sized by their share today](docs/holdings-v0.3.5.png)
 
 ![Terms explained: Value at Risk worked out by lining up every trading day from worst to best](docs/terms-v0.3.2.png)
 
 ![Stress test: the example portfolio through the 2008 financial crisis, with the loss of every holding](docs/stress-v0.3.3.png)
 
-![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.3.3.png)
+![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.3.5.png)
 
 ![Dashboard: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/dashboard-v0.3.3.png)
 
 <img src="docs/dashboard-v0.3.3-phone.png" alt="The dashboard on a phone: one panel with function tabs" width="260">
 
-![Portfolio: positions since inception, value against the benchmark and allocation by sector](docs/portfolio-v0.3.3.png)
+![Portfolio: positions since inception, value against the benchmark and allocation by sector](docs/portfolio-v0.3.5.png)
 
 > Educational tool. **Not investment advice.** Not affiliated with any company or platform.
 
