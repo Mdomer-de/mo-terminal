@@ -1147,3 +1147,10 @@ Then every page was read in full, and every single word was checked for spelling
 
 **Checks:** 238 unit, 350 engine and API, and 150 browser tests. Every page was looked at on a laptop, the changed ones on a phone too. No risk
 number changed. All README screenshots are new, because the old ones showed "Dashboard".
+
+**Released** on 24 December 2026 after Mo's OK ("Release v0.4.3"), tag `v0.4.3` at 8659d6d. All GitHub checks were green before the
+merge. Website, engine and saved prices run 0.4.3. All 22 live pages open, the word "Dashboard" is on none of them, old links lead to
+the right place, and a check on laptop and phone size found no errors.
+
+**Known small bug, not part of this release:** refreshing the prices by hand on a stock market holiday drops that day from the holiday
+list. So on 24 December the terminal shows XETRA as open while the engine sleeps. It corrects itself the same evening.
