@@ -1206,3 +1206,7 @@ moved, the yearly ones by one factor per window (1.013 to 1.016). Daily VaR, CVa
 **Checks:** 246 unit, 359 engine and API, and 157 browser tests. New ones cover the fresh start (refresh, other pages, new tab, old entries), days
 that are not over, the real number of days, both covariance rules and the 2008 sentence. Tonight's data was built with the new engine: with the final
 US prices of 24 December the 3-year return is 21.9%, volatility 14.4%.
+
+**Released** on 24 December 2026 after Mo's OK ("Release v0.4.4"), tag `v0.4.4` at 7e97957. All GitHub checks were green before the merge. Website, engine
+and saved prices run 0.4.4. All 14 pages opened on laptop and phone size without errors, an old saved list was deleted, changes survived a refresh
+and a new tab started with the example.
