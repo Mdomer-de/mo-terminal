@@ -1154,3 +1154,25 @@ the right place, and a check on laptop and phone size found no errors.
 
 **Known small bug, not part of this release:** refreshing the prices by hand on a stock market holiday drops that day from the holiday
 list. So on 24 December the terminal shows XETRA as open while the engine sleeps. It corrects itself the same evening.
+
+## 2026-12-24 — v0.4.4: no waiting for the engine
+**Mo reported:** the terminal does not load with the saved prices, it waits.
+
+**What was wrong**
+- The first screen was fine: with the engine blocked, the example showed its saved numbers after about two seconds. But one holding, such as
+  `VAR SAP.DE`, and the example with any change (a weight, the order, the benchmark, one holding less) stayed empty until the engine
+  woke up. The saved file already held every price they need.
+- The holiday bug listed under v0.4.3 was not harmless, as first written there: it made the terminal wake the engine on a day off.
+- Even with numbers on screen, the status bar counted `WAKING ENGINE… 19s`, which looks like waiting.
+
+**What was built**
+- The browser cuts the needed prices out of the saved file. Days on which all chosen markets were closed are left out, as the engine does;
+  without that step SAP's volatility would come out 0.9% too low. Five lists were compared with the live engine: the same trading
+  days, and prices equal apart from rounding. A permanent test compares four lists with the engine to 1e-6.
+- The status bar says `UPDATING IN BACKGROUND` while saved numbers are shown.
+- The holiday list includes the day of the refresh.
+
+**Known, not changed:** the job that keeps the engine awake is planned every 10 minutes, but GitHub starts it only every 40 to 60 minutes. The
+engine sleeps after 15, so shares outside the example can still take 30 to 60 seconds.
+
+**Checks:** 245 unit, 351 engine and API, and 155 browser tests, five of them new: four with an engine that never answers.

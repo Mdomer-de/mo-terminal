@@ -15,7 +15,7 @@ import { anyMarketOpen } from "./marketClock";
 import { buildPositions, sinceLaunch, type PortfolioPositions, type SinceLaunch } from "./quant/positions";
 import { buildRiskReport } from "./quant/report";
 import { covers, simulate, type Plan } from "./quant/whatif";
-import { isDemoPortfolio, isStale, loadSnapshot } from "./snapshot";
+import { isDemoPortfolio, isStale, loadSnapshot, savedDataset } from "./snapshot";
 import { DEFAULTS, restoreSettings, type PortfolioSettings } from "./settings";
 import type {
   Dataset,
@@ -289,8 +289,8 @@ interface Source {
   mc: Resource<MonteCarlo>;
 }
 
-/** The data behind a report: the snapshot for the demo portfolio when live data is not
- *  needed, otherwise the engine's dataset and Monte Carlo. */
+/** The data behind a report: the saved prices for the demo portfolio, any mix of its holdings or one
+ *  of them, until live data is in (if it is needed at all); otherwise the engine's dataset. */
 function useSource(ticker?: string): Source {
   const { settings } = usePortfolio();
   const holdingsKey = settings ? JSON.stringify(ticker ? [{ ticker, weight: 1 }] : settings.holdings) : null;
@@ -301,28 +301,28 @@ function useSource(ticker?: string): Source {
   );
   const years = settings?.lookbackYears ?? DEFAULTS.lookbackYears;
 
-  // The demo portfolio opens from the snapshot. Live data is fetched only while a market is
-  // open (or the snapshot is out of date); any other portfolio always comes from the engine.
+  // Live data is fetched only while a market is open, the snapshot is out of date or a price is
+  // not in it.
   const snapshot = useSnapshot();
   const snap = snapshot.status === "ready" ? snapshot.data : null;
   const liveWanted = useLiveDataWanted(snap);
   const settled = snapshot.status !== "loading" && liveWanted != null;
-  const demo = !!snap && !!body && !ticker && isDemoPortfolio(snap, body.holdings, body.benchmark);
-  const wantLive = settled && (!demo || !!liveWanted);
+  const saved = useMemo(() => (snap && body ? savedDataset(snap, body.holdings, body.benchmark) : null), [snap, body]);
+  const demo = !!saved && saved === snap?.dataset;
+  const wantLive = settled && (!saved || !!liveWanted);
 
   const live = useDataset(wantLive ? body : null);
   const liveReady = live.status === "ready";
-  const liveMc = useMonteCarlo(liveReady ? body : null, years);
-
-  const fromSnapshot = demo && !liveReady;
+  // Monte Carlo is saved for the demo portfolio only: for other mixes that one number follows.
+  const liveMc = useMonteCarlo(liveReady || (saved && !demo) ? body : null, years);
 
   return useMemo<Source>(() => {
-    const snapMc = fromSnapshot ? snap?.monte_carlo.find((m) => m.lookback_years === years) : undefined;
+    const snapMc = demo && !liveReady ? snap?.monte_carlo.find((m) => m.lookback_years === years) : undefined;
     return {
-      dataset: fromSnapshot && snap ? { status: "ready", data: snap.dataset } : live,
+      dataset: saved && !liveReady ? { status: "ready", data: saved } : live,
       mc: snapMc ? { status: "ready", data: snapMc } : liveMc,
     };
-  }, [fromSnapshot, snap, years, live, liveMc]);
+  }, [saved, demo, liveReady, snap, years, live, liveMc]);
 }
 
 /** The portfolio's dataset (snapshot or live), for views that compute their own
@@ -413,14 +413,14 @@ export function usePositions(): Resource<PortfolioState> {
 // Stress testing: each holding's path through past crises, and its links to the markets
 // ---------------------------------------------------------------------------------------
 
-/** One holding's replays out of a portfolio's. */
-function onlyTicker(all: StressReplays, ticker: string): StressReplays {
-  const keep = new Set([ticker, all.benchmark]);
+/** Some holdings' replays out of a portfolio's. */
+function onlyTickers(all: StressReplays, tickers: readonly string[]): StressReplays {
+  const keep = new Set([...tickers, all.benchmark]);
   return {
     ...all,
     replays: all.replays.map((r) => ({
       ...r,
-      holdings: r.holdings.filter((h) => h.ticker === ticker),
+      holdings: r.holdings.filter((h) => tickers.includes(h.ticker)),
       issues: r.issues.filter((i) => keep.has(i.ticker)),
     })),
   };
@@ -429,25 +429,30 @@ function onlyTicker(all: StressReplays, ticker: string): StressReplays {
 const stressedTickers = (settings: PortfolioSettings | null, ticker?: string): string[] =>
   ticker ? [ticker] : (settings?.holdings ?? []).filter((h) => h.weight > 0).map((h) => h.ticker.toUpperCase());
 
-/** Crisis replays for the portfolio or one ticker. Past crises do not change, so the demo
- *  portfolio always uses the snapshot. Otherwise the engine gets the tickers only: weights stay
+/** Crisis replays for the portfolio or one ticker. Past crises do not change, so any mix of demo
+ *  holdings always uses the snapshot. Otherwise the engine gets the tickers only: weights stay
  *  in the browser, and changing them needs no new request. */
 export function useStress(ticker?: string): Resource<StressReplays> {
   const { settings } = usePortfolio();
   const snapshot = useSnapshot();
-  const snap = snapshot.status === "ready" ? snapshot.data : null;
-  const demo = !!snap?.stress && !!settings && isDemoPortfolio(snap, settings.holdings, settings.benchmark);
-  const saved = demo && (!ticker || snap.demo.holdings.some((h) => h.ticker === ticker)) ? snap.stress : undefined;
+  const all = snapshot.status === "ready" ? snapshot.data.stress : undefined;
+  const id = stressedTickers(settings, ticker).join(",");
+  const sameBenchmark = settings?.benchmark.toUpperCase() === all?.benchmark;
+  const saved = useMemo(() => {
+    const tickers = id.split(",");
+    const complete = all && sameBenchmark && all.replays.every((r) => tickers.every((t) => r.holdings.some((h) => h.ticker === t)));
+    return complete ? onlyTickers(all, tickers) : null;
+  }, [all, id, sameBenchmark]);
 
   const wanted = settings && !saved && snapshot.status !== "loading";
-  const tickers = stressedTickers(settings, ticker);
+  const tickers = id.split(",");
   const key = wanted ? `stress:${JSON.stringify([tickers, settings.benchmark])}` : null;
   const live = useResource(key, () =>
     api.stressReplays({ holdings: tickers.map((t) => ({ ticker: t, weight: 1 })), benchmark: settings?.benchmark ?? DEFAULTS.benchmark }),
   );
   return useMemo<Resource<StressReplays>>(
-    () => (saved ? { status: "ready", data: ticker ? onlyTicker(saved, ticker) : saved } : live),
-    [saved, ticker, live],
+    () => (saved ? { status: "ready", data: saved } : live),
+    [saved, live],
   );
 }
 

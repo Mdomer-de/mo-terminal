@@ -93,6 +93,12 @@ def exchange_holidays(start: date, days: int) -> dict[str, list[str]]:
     return out
 
 
+def holidays_after(end: date, days: int) -> dict[str, list[str]]:
+    """Holidays on ``end`` and the ``days`` after it. ``end`` counts: prices refreshed by hand on a
+    holiday must still say that the market is closed that day."""
+    return exchange_holidays(end, days + 1)
+
+
 def factors_section(
     tickers: list[str],
     history: PriceProvider,
@@ -152,7 +158,7 @@ def build_payload(
             measure_sensitivities(demo.tickers, history, end)
         ).model_dump(mode="json"),
         "factors": factors_section(demo.tickers, history, factors, rates, end, previous),
-        "holidays": exchange_holidays(end + timedelta(days=1), holiday_days),
+        "holidays": holidays_after(end, holiday_days),
     }
 
 

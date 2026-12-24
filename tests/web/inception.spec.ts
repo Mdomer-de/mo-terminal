@@ -8,7 +8,8 @@ import { expect, test, type Page } from "@playwright/test";
 const saved = JSON.parse(readFileSync(path.join(__dirname, "../../web/public/data/snapshot.fallback.json"), "utf8"));
 /** A night when markets are closed, so the pages keep the saved prices. */
 const NIGHT = new Date("2026-12-01T03:00:00Z");
-const OWN = { holdings: [{ ticker: "SAP.DE", weight: 0.5 }, { ticker: "AAPL", weight: 0.5 }] };
+/** A list for the engine: its benchmark is not among the saved prices. */
+const OWN = { holdings: [{ ticker: "SAP.DE", weight: 0.5 }, { ticker: "AAPL", weight: 0.5 }], benchmark: "^GDAXI" };
 
 /** The saved prices end on the launch day, so a day a month earlier stands in for it. */
 const withDates = (dates: object) => ({ ...saved, kind: "nightly", dataset: { ...saved.dataset, holding_period: { ...saved.dataset.holding_period, ...dates } } });

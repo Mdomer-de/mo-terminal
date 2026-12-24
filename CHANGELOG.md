@@ -3,6 +3,17 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.4.4] — 2026-12-24 · No waiting for the engine
+
+### Fixed
+- **One holding of the example, and the example with other weights, another order or a holding removed, open at once** from the saved
+  prices. They used to stay empty until the engine woke up, 30 to 60 seconds. The numbers are the ones the engine would give; only
+  Monte Carlo VaR still comes from the engine and follows. The Stress test page does the same.
+- The status bar says `UPDATING IN BACKGROUND` while saved numbers are on screen, instead of counting the seconds of `WAKING ENGINE…`.
+- Refreshing the prices by hand on a stock market holiday no longer drops that day from the holiday list. On 24 December the terminal
+  took XETRA for open and woke the engine.
+- No risk number changes.
+
 ## [0.4.3] — 2026-12-24 · One name, nothing said twice
 
 ### Changed

@@ -20,7 +20,7 @@ function useNow(intervalMs: number): Date | null {
   return now;
 }
 
-function EngineStatus() {
+function EngineStatus({ saved }: { saved: boolean }) {
   const { state, since } = useEngineActivity();
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -36,7 +36,7 @@ function EngineStatus() {
   const [label, cls] =
     state === "busy"
       ? elapsed >= WAKING_AFTER_S
-        ? [`◌ WAKING ENGINE… ${elapsed}s`, "text-fg"]
+        ? [saved ? "◌ UPDATING IN BACKGROUND" : `◌ WAKING ENGINE… ${elapsed}s`, saved ? "text-muted" : "text-fg"]
         : ["● WORKING", "text-fg"]
       : state === "online"
         ? ["● ONLINE", "text-up"]
@@ -73,7 +73,7 @@ export function StatusBar({
 
   return (
     <footer data-testid="status-bar" className="num flex h-6 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t border-line bg-panel-2 px-2 text-2xs">
-      <EngineStatus />
+      <EngineStatus saved={source === "SNAPSHOT"} />
       <span className="flex items-center gap-1">
         <span className="hidden text-dim sm:inline">LOOKBACK</span>
         <LookbackToggle />

@@ -251,7 +251,8 @@ uses the engine when live data is worth having:
 |---|---|---|
 | XETRA or NYSE open | The nightly snapshot instantly, then live data in the background (status bar switches `SNAPSHOT` → `LIVE`) | Kept warm by the keep-warm job |
 | Both markets closed (evenings, weekends, exchange holidays) | The nightly snapshot only: `DATA SNAPSHOT · markets closed · as of …` | Left asleep (`STANDBY`) |
-| Any time: custom portfolio, single-ticker `DATA`, `STRS` for a ticker you do not hold, Monte Carlo on a custom portfolio | Computed live | Woken on demand; the status bar shows `WAKING ENGINE… 12s` |
+| Any time: one holding of the example, or the example with other weights | The nightly snapshot instantly; Monte Carlo VaR follows from the engine | Woken in the background |
+| Any time: a security that is not in the example, single-ticker `DATA` | Computed live | Woken on demand; the status bar shows `WAKING ENGINE… 12s` |
 
 The snapshot (≈ 350 KB) holds the demo portfolio's EUR prices since the start of the results (at least five years), the €STR rate for each
 date, Monte Carlo VaR for 1Y/3Y/5Y, the crisis replays, and the next 30 days of XETRA and NYSE holidays. The site serves it at

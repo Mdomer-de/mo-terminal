@@ -21,6 +21,9 @@ engine, this module writes ``tests/fixtures/crosscheck.json`` with:
   ``engine.factors.split_by_driver``: target weights, drifted weights and one holding. 1e-6.
 - ``whatif``: savings plans on that dataset from ``engine.portfolio.simulate``: a lump sum with
   a monthly plan, each alone, and a shorter period. Must match to 1e-6.
+- ``cutouts``: datasets for a few of the demo holdings, or another benchmark: the days the engine
+  leaves out because every market involved was closed, and the 3-year KPIs. The browser cuts the
+  same datasets out of the saved demo prices. Must match to 1e-6.
 - ``risk_free``: average €STR per lookback, and the Sharpe and Sortino ratios that use it.
 - ``primitives``: reference values from numpy/scipy for the statistical building blocks
   (normal quantile and CDF, chi-square tail, binomial CDF, quantiles, moments, histogram).
@@ -48,7 +51,9 @@ from api.service import (
     stress_replays_out,
     stress_sensitivities_out,
 )
-from engine.data.dataset import LOOKBACK_YEARS
+from engine.data.dataset import LOOKBACK_YEARS, build_dataset
+from engine.data.portfolio import Portfolio
+from engine.data.providers import PriceFetch, SnapshotProvider
 from engine.data.rates import SavedRates
 from engine.factors import measure_drivers, split_by_driver
 from engine.milestones import LAUNCH
@@ -65,7 +70,7 @@ from engine.scenarios import (
     shock_portfolio,
 )
 from tests.engine.factor_data import FixedFactors, generated_factors
-from tests.engine.regression import FIXTURES, frozen_dataset, frozen_risk_free
+from tests.engine.regression import FIXTURES, FROZEN_PRICES, frozen_dataset, frozen_risk_free
 
 CROSSCHECK_PATH = FIXTURES / "crosscheck.json"
 FIXED_AS_OF = "2026-11-30T22:15:00+00:00"  # wall-clock stamp replaced so the file is stable
@@ -266,6 +271,44 @@ def whatif(dataset: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+class _TradedDays(SnapshotProvider):
+    """The frozen prices as a download returns them: only days on which something traded."""
+
+    def fetch(self, tickers: list[str], start: date, end: date) -> PriceFetch:
+        full = super().fetch(tickers, start, end)
+        return PriceFetch(full.prices.dropna(how="all"), full.sources, full.errors)
+
+
+CUTOUTS: list[tuple[dict[str, float], str]] = [
+    ({"SAP.DE": 1.0}, "IWDA.AS"),
+    ({"AAPL": 1.0}, "IWDA.AS"),
+    ({"SAP.DE": 0.5, "SIE.DE": 0.3, "EXS1.DE": 0.2}, "IWDA.AS"),
+    ({"MSFT": 0.6, "SAP.DE": 0.4}, "SPY"),
+]
+
+
+def cutouts() -> list[dict[str, Any]]:
+    all_days = frozen_dataset().market.prices.index
+    out = []
+    for weights, benchmark in CUTOUTS:
+        ds = build_dataset(
+            Portfolio.from_weights(weights), _TradedDays(FROZEN_PRICES), DATA_END, benchmark
+        )
+        kpis = asdict(build_risk_report(ds.lookback(3), RiskSettings(risk_free_annual=0.02)).kpis)
+        left_out = all_days.difference(ds.market.prices.index)
+        out.append(
+            {
+                "weights": weights,
+                "benchmark": benchmark,
+                "left_out": [d.date().isoformat() for d in left_out],
+                "starts": {str(w.years): w.start.date().isoformat() for w in ds.windows.values()},
+                "holding_start": ds.holding_start.date().isoformat(),
+                "kpis": {k: v for k, v in kpis.items() if isinstance(v, float) and np.isfinite(v)},
+            }
+        )
+    return out
+
+
 def risk_free() -> dict[str, Any]:
     out: dict[str, Any] = {}
     for years in LOOKBACK_YEARS:
@@ -292,6 +335,7 @@ def crosscheck_payload() -> dict[str, Any]:
         "shocks": shocks(target),
         "stress": stress(target, drifted),
         "whatif": whatif(dataset),
+        "cutouts": cutouts(),
         "risk_free": risk_free(),
         "primitives": primitives(),
     }

@@ -19,6 +19,7 @@ from scripts.build_snapshot import (
     FALLBACK_HOLIDAY_DAYS,
     build_payload,
     exchange_holidays,
+    holidays_after,
     validate,
 )
 
@@ -38,6 +39,14 @@ def test_holidays_match_published_exchange_calendars() -> None:
     assert h["XETRA"] == ["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"]
     # NYSE: Christmas, New Year's Day, Martin Luther King Jr. Day (3rd Monday of January)
     assert h["NYSE"] == ["2026-12-25", "2027-01-01", "2027-01-18"]
+
+
+def test_a_refresh_on_a_holiday_keeps_that_day() -> None:
+    """Prices refreshed by hand on Christmas Eve must still say that XETRA is closed that day."""
+    h = holidays_after(date(2026, 12, 24), 60)
+    assert h["XETRA"][0] == "2026-12-24"
+    assert h["NYSE"][0] == "2026-12-25"
+    assert holidays_after(date(2026, 11, 30), 60)["XETRA"][0] == "2026-12-24"
 
 
 def test_holidays_are_weekdays_only() -> None:
