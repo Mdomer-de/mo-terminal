@@ -1037,3 +1037,10 @@ height limit after the merge; its intro sentence is shorter now. No existing ris
 
 **Constraint for v0.4.1:** no permission to republish the academic factor data was found, only a copyright notice. The
 raw files will not be stored in the project or sent to visitors, only our own results.
+
+**Released** on 24 December 2026 after Mo's OK ("Release v0.4.0"), tag `v0.4.0` at d1cabe4. The automatic checks on the release
+request were green, and the website and the engine both report 0.4.0. The saved prices were rebuilt by hand. All 15 pages
+answer; Risk drivers and its website page were opened live on a laptop, Risk drivers also on a phone, without errors.
+
+**Noticed on the live site:** a refresh by hand on an exchange holiday leaves that same day out of the holiday list. On 24 December
+the status bar therefore said "XETRA OPEN". No risk number is affected, and the evening update corrects it. Not fixed yet.
