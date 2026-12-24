@@ -189,6 +189,8 @@ whether numbers come from `LIVE`, `SNAPSHOT` or `MIXED` data.
 
 ## Run it locally
 
+These steps document how the project runs. Using the code needs written permission, see [Licence](#licence).
+
 Prerequisites: Python 3.12, Node.js 22+.
 
 ```bash
