@@ -1112,3 +1112,10 @@ return a year, 14.6 points came from the market. 10.3 points are not explained, 
 
 **Checks:** 238 unit, 350 engine and API, and 149 browser tests. A separate script without engine code, on freshly downloaded data, gave the same
 split: every share of the risk within 0.15 points, every return within 0.05. No existing risk number changed.
+
+**Released** on 24 December 2026 after Mo's OK ("let's complete the version 4 completely"), tag `v0.4.2` at a54c145. All checks on the release request
+were green, and the website and the engine both report 0.4.2. The saved prices were rebuilt by hand and now contain the market forces.
+All 16 pages answer; Risk drivers and its website page were opened live on a laptop and at phone width, without errors.
+
+**v0.4 is complete. Mo pauses the project here** to focus on other things. Next: a plan for v0.5, portfolio construction. Still open: a refresh
+by hand on an exchange holiday leaves that day out of the holiday list (status bar only).

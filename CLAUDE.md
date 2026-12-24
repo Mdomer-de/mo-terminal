@@ -134,7 +134,7 @@ mo-terminal/
       questions, the terminal explained, and the panels as Dashboard.
 - [x] **v0.3.3 — What-if and Stress test pages (Mo, 2026-12-23):** both left the Portfolio page and the
       dashboard for pages of their own in the top row.
-- [ ] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
+- [x] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
       Page "Risk drivers" in the top row (Mo, 2026-12-23). Ships as v0.4.0 who adds the risk ·
       v0.4.2 what drives it. (v0.4.1: licence and contact.)
