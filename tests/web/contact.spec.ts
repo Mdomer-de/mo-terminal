@@ -21,8 +21,12 @@ for (const address of [...WEBSITE, ...TERMINAL])
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(address);
     const link = page.getByRole("contentinfo").getByRole("link", { name: "Contact", exact: true });
-    await link.focus();
-    await expect(link).toBeInViewport(); // the price date may still add a line above it
+    // Numbers that arrive after the page push the footer down, so try again until it has settled.
+    await expect(async () => {
+      await link.blur();
+      await link.focus();
+      await expect(link).toBeInViewport({ ratio: 0.8, timeout: 250 }); // browsers do not scroll for the last few pixels
+    }).toPass({ timeout: 15_000 });
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/why#contact$/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { name: "Contact" })).toBeInViewport({ ratio: 1 });
