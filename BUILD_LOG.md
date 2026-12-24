@@ -1066,5 +1066,7 @@ He wrote the licence text, the new sentences and the contact text himself.
 - **`THIRD_PARTY_NOTICES.md` is new.** The fonts and libraries on the website require their copyright notice, and the
   project had none.
 
+**Checks:** 223 unit, 304 engine and API, and 141 browser tests. No risk number, API or data change.
+
 **Problem found and solved:** on the website the footer link scrolled to the section but left the keyboard in the footer. It is now
 a plain link, so the next Tab reaches LinkedIn.

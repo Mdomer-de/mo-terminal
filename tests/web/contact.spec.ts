@@ -22,7 +22,7 @@ for (const address of [...WEBSITE, ...TERMINAL])
     await page.goto(address);
     const link = page.getByRole("contentinfo").getByRole("link", { name: "Contact", exact: true });
     await link.focus();
-    await expect(link).toBeInViewport({ ratio: 1 });
+    await expect(link).toBeInViewport(); // the price date may still add a line above it
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/why#contact$/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { name: "Contact" })).toBeInViewport({ ratio: 1 });
