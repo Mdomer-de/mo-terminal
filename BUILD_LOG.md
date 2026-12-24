@@ -1243,3 +1243,11 @@ the method, the wording rules, the sources to check, and a table of expected res
 **Checks:** 270 unit, 372 engine and API, and 165 browser tests. The regression file with all earlier results is unchanged. In the full browser run on this
 computer one speed test took 124 ms instead of the allowed 100 while other tests ran beside it; repeated eight times it passed every time (53 to 93 ms),
 and the code it measures did not change.
+
+**Released** on 24 December 2026 after Mo's OK ("Release v0.5.0"), tag `v0.5.0` at 7c5fdb1. All GitHub checks were green before the merge. Website, engine
+and saved prices run 0.5.0. All 17 pages checked on laptop and phone size opened without errors, and the live News page shows the same six results as the check table.
+
+**Before the pause: the scheduled jobs.** GitHub switches off scheduled jobs in a public repository after 60 days without "repository activity". Our nightly job pushes new
+prices to the branch `snapshot-data` every weekday, which may count, but GitHub does not say whether a push by its own robot to a side branch does. So it
+is not relied on: Mo looks at the Actions page once before 22 February 2027 (60 days after this release). If the jobs were off, the website would
+keep its last saved prices with their date, and the terminal would ask the engine for new ones.

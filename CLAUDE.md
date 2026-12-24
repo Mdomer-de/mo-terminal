@@ -142,7 +142,7 @@ mo-terminal/
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
       Page "Risk drivers" in the top row (Mo, 2026-12-23). Ships as v0.4.0 who adds the risk ·
       v0.4.2 what drives it. (v0.4.1: licence and contact.)
-- [ ] **v0.5 — News page (Mo, 2026-12-24):** what the portfolio did during six big news stories. Stories are written
+- [x] **v0.5 — News page (Mo, 2026-12-24):** what the portfolio did during six big news stories. Stories are written
       by hand in `web/lib/news.ts` with checked sources; no AI text. Later phases moved back by one.
 - [ ] **v0.6 — Portfolio construction:** min-variance, max-Sharpe, risk parity,
       Black-Litterman with user views; constraints (weight caps, sector limits, turnover);
