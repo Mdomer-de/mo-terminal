@@ -17,6 +17,7 @@ const amount = (page: Page) => page.getByRole("textbox", { name: "Invested at in
 const secondPanel = (page: Page) => page.getByTestId("panel-1").locator("header");
 
 test("changes survive a refresh and other pages, and are gone in a new tab", async ({ context }) => {
+  test.slow(); // eight page loads in a row
   const page = await visit(context);
   await page.goto("/portfolio");
   await expect(amount(page)).toHaveValue(/1.?000.?000/, { timeout: 45_000 });
