@@ -1,7 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
-import { base, CHART, EChart, timeAxis, valueAxis } from "@/components/charts/EChart";
 import { Figure, Figures, Heading, HoldingBars } from "@/components/figures";
 import { IssueList, SectionTitle, TickerLink, Tooltip, useDefinition, useHighlightClass } from "@/components/ui";
 import { eur, eurCompact, num, pct, tone } from "@/lib/format";
@@ -9,6 +7,7 @@ import { benchmarkName, sentenceCase } from "@/lib/portfolio";
 import type { HoldingOutcome, ReplayOutcome } from "@/lib/quant/stress";
 import { usePortfolio } from "@/lib/store";
 import type { StressPath, StressReplay, StressReplays } from "@/lib/types";
+import { PathChart, Sparkline } from "./PathChart";
 import { Basis, LeftOutNote, Tile, useVar99, WIDE_ONLY, type StressProps } from "./shared";
 
 const estimateNote = (p: StressPath) => `No prices in this crisis. Estimated from the ${p.stand_in}, scaled by a beta of ${num(p.beta)}.`;
@@ -16,8 +15,7 @@ const estimateNote = (p: StressPath) => `No prices in this crisis. Estimated fro
 const WITHOUT_DIVIDENDS = "World share index";
 const endOf = (growth: readonly number[]) => growth[growth.length - 1] - 1;
 
-/** The three crises side by side. Their small charts share one height scale, so the deepest
- *  fall looks deepest. */
+/** The three crises side by side. */
 export function CrisisTiles({
   data,
   outcomes,
@@ -49,44 +47,6 @@ export function CrisisTiles({
       <Sparkline {...lines[i]} high={high} low={low} />
     </Tile>
   ));
-}
-
-function Sparkline({ own, market, high, low }: { own?: readonly number[]; market?: readonly number[]; high: number; low: number }) {
-  const y = (v: number) => (((high - v) / (high - low || 1)) * 100).toFixed(2);
-  const points = (values: readonly number[]) => values.map((v, i) => `${((i / (values.length - 1)) * 100).toFixed(2)},${y(v)}`).join(" ");
-  const stroke = { fill: "none", vectorEffect: "non-scaling-stroke" } as const;
-  return (
-    <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="mt-2 h-14 w-full overflow-visible lg:h-[4.5rem]">
-      <line x1="0" x2="100" y1={y(1)} y2={y(1)} stroke={CHART.neutral} strokeDasharray="2 4" {...stroke} />
-      {market && <polyline points={points(market)} stroke={CHART.dim} strokeWidth="1.5" strokeDasharray="4 3" {...stroke} />}
-      {own && <polyline points={points(own)} stroke={CHART.ink} strokeWidth="2" {...stroke} />}
-    </svg>
-  );
-}
-
-function ReplayChart({ replay, outcome, subject, benchmark }: { replay: StressReplay; outcome: ReplayOutcome; subject: string; benchmark: string }) {
-  const option = useMemo(() => {
-    const line = (name: string, growth: number[], color: string, style: object) => ({
-      name,
-      type: "line",
-      data: growth.map((v) => v - 1),
-      showSymbol: false,
-      lineStyle: { color, ...style },
-      itemStyle: { color },
-    });
-    return {
-      ...base,
-      legend: { ...base.legend, data: [subject, ...(replay.benchmark ? [benchmark] : [])] },
-      xAxis: timeAxis(replay.dates),
-      yAxis: valueAxis((v: number) => `${(v * 100).toFixed(0)}%`),
-      tooltip: { ...base.tooltip, valueFormatter: (v: number) => pct(v, 1, true) },
-      series: [
-        line(subject, outcome.path, CHART.ink, { width: 1.5 }),
-        ...(replay.benchmark ? [line(benchmark, replay.benchmark.growth, CHART.benchmark, { width: 1, type: "dashed" })] : []),
-      ],
-    };
-  }, [replay, outcome, subject, benchmark]);
-  return <EChart option={option} />;
 }
 
 function HoldingRow({ h, total, notional }: { h: HoldingOutcome; total: number; notional: number }) {
@@ -173,7 +133,7 @@ export function CrisisReplay({ ticker, weightsName, nameOf, replay, benchmark, o
             <p className="text-xs text-dim">The world index used here leaves out dividends. With them, its loss would be about 1 to 2 points smaller.</p>
           )}
           <div className="min-h-60 flex-1" role="img" aria-label={`Change since the peak: ${ticker ?? "this portfolio"} ${pct(outcome.total_return, 1, true)}`}>
-            <ReplayChart replay={replay} outcome={outcome} subject={ticker ? nameOf(ticker) : "This portfolio"} benchmark={sentenceCase(benchmarkName(benchmark))} />
+            <PathChart dates={replay.dates} own={outcome.path} market={market?.growth} subject={ticker ? nameOf(ticker) : "This portfolio"} benchmark={sentenceCase(benchmarkName(benchmark))} />
           </div>
           <Basis term="replayBasis">{`bought ${replay.dates[0]}, held to ${replay.dates[replay.dates.length - 1]} · ${weightsName} · ${eurCompact(notional)} notional`}</Basis>
         </section>

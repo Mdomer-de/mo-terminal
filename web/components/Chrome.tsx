@@ -9,9 +9,10 @@ import { AUTHOR, CONTACT_PATH, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
 const PAGES = [
   { href: "/", label: "HOME", short: "HOME", title: "The M-O Terminal website" },
   { href: TERMINAL_PATH, label: "TERMINAL", short: "TERMINAL", title: "The terminal: panels, function codes and the command bar" },
-  { href: "/portfolio", label: "PORTFOLIO", short: "PORTFOLIO", title: "What you own and how it is doing (PORT)" },
+  { href: "/portfolio", label: "PORTFOLIO", short: "PORT", title: "What you own and how it is doing (PORT)" },
   { href: "/what-if", label: "WHAT-IF", short: "WHAT-IF", title: "Change how you invest: a lump sum, a savings plan or both (WHIF)" },
   { href: "/stress-test", label: "STRESS TEST", short: "STRESS", title: "Change what the market does: a past crisis or a crash of your own (STRS)" },
+  { href: "/news", label: "NEWS", short: "NEWS", title: "What the portfolio did during big news stories (NEWS)" },
   { href: "/risk-drivers", label: "RISK DRIVERS", short: "DRIVERS", title: "Which holding adds the most risk, and which market forces move it (FCTR)" },
 ] as const;
 
@@ -29,7 +30,7 @@ function PageSwitch() {
             title={p.title}
             aria-label={p.label}
             aria-current={on ? "page" : undefined}
-            className={`flex items-center px-1.5 font-medium min-[400px]:px-2 md:px-3 ${on ? "text-amber shadow-[inset_0_-2px_0_var(--amber)]" : "text-muted hover:text-fg"}`}
+            className={`flex items-center px-1 font-medium min-[400px]:px-1.5 md:px-3 ${on ? "text-amber shadow-[inset_0_-2px_0_var(--amber)]" : "text-muted hover:text-fg"}`}
           >
             <span className="md:hidden">{p.short}</span>
             <span className="hidden md:inline">{p.label}</span>
@@ -40,7 +41,7 @@ function PageSwitch() {
   );
 }
 
-/** The top row, the same on every terminal page. Shorter names fit all six pages across a phone. */
+/** The top row, the same on every terminal page. Shorter names fit all seven pages across a phone. */
 export function TopRow({ children }: { children?: ReactNode }) {
   return (
     <header className="flex h-11 shrink-0 items-stretch gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-line bg-bg sm:px-3">

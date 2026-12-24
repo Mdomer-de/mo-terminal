@@ -137,7 +137,7 @@ on the last ~11 days. It reacts quickly to new turbulence, which is why the term
 vol above the long-run figure.
 
 *Limitations:* the zero-mean assumption; λ is fixed, not estimated (a GARCH model fits it from
-data — planned with the regime work in v0.8); the seed matters for the first few weeks.
+data — planned with the regime work in v0.9); the seed matters for the first few weeks.
 
 *Test reference:* hand-computed recursion for `r = [1%, 2%, −1%]`, `λ = 0.9` →
 `[1.0e-4, 1.3e-4, 1.27e-4]`.
@@ -494,7 +494,7 @@ holdings are today's survivors.
 
 ---
 
-## 10. Stress testing (`engine/scenarios/`, code `STRS`, v0.3)
+## 10. Stress testing and news (`engine/scenarios/`, codes `STRS` and `NEWS`)
 
 VaR describes a bad *ordinary* day. A crisis replay answers another question: what would these
 holdings have lost if a past crisis happened to them again, day by day?
@@ -633,6 +633,46 @@ such funds publish. All links were recomputed in a separate script without engin
 - Only US 10-year rates are used, not euro rates or credit spreads. The dollar is the only currency
   that moves: pounds, francs and Hong Kong dollars keep their value in euros.
 - The shock is instant: no recovery, trading costs or forced selling.
+
+### News stories (`news.py`, browser port `web/lib/quant/news.ts`, code `NEWS`, v0.5.0)
+
+What did these holdings do while a big news story was fresh? It is the replay from above on a short stretch of recent prices,
+so the same function calculates it.
+
+- **Start:** the last close before markets could react ("from"). News after the European close on day `t` starts at the close of `t`.
+  `V(t) = Σ w_i · P_i(t) / P_i(from)`, no rebalancing, dividends reinvested, in EUR.
+- **First trading day** `V(from + 1) − 1`, **full period** `V(to) − 1` and **lowest point** `min V(t) − 1` from start to end. A story of
+  one trading day has a single figure.
+- **Back above the start:** the first close after the period with `V(t) > 1`. If there is none, the page says "Not yet". A day still in
+  progress does not count.
+- **A story that ended with a gain** (`V(to) > 1`) has nothing to recover. The page shows the first close with `V(t) ≤ 1`, when the gain was
+  gone, and ranks the holdings by gain.
+- **Per holding:** `w_i · (P_i(to) / P_i(from) − 1)`, times the notional. The parts add up to the portfolio's result.
+- **Chart:** from five trading days before the start to the recovery or the latest price; ten trading days after the story for a gain;
+  never shorter than the last key date. A key date without trading is marked on the next trading day.
+- **Young holdings:** a holding without prices back then is left out, the rest is scaled up to 100%, and the page says how much is missing.
+
+| Story | From | To | First day | World | Period | World | Lowest | Turned |
+|---|---|---|---|---|---|---|---|---|
+| Nvidia's November crisis | 2026-11-06 | 2026-11-20 | +1.55% | +0.93% | −5.10% | −3.63% | −5.10%, 20 Nov | not by 24 Dec 2026 |
+| First month of the Iran war | 2026-02-27 | 2026-03-30 | −0.86% | +0.22% | −7.35% | −4.70% | −8.21%, 27 Mar | back 17 Apr 2026 |
+| Trump's tariffs | 2025-04-02 | 2025-04-08 | −4.64% | −4.88% | −11.22% | −9.02% | −11.98%, 7 Apr | back 9 May 2025 |
+| Germany's spending plan | 2025-03-04 | 2025-03-05 | +1.32% | −1.43% | one day | | | gone 7 Mar 2025 |
+| The DeepSeek shock | 2025-01-24 | 2025-01-27 | −1.58% | −1.64% | one day | | | back 28 Jan 2025 |
+| The August 2024 crash | 2024-07-31 | 2024-08-05 | −2.07% | −0.98% | −6.60% | −7.09% | −6.60%, 5 Aug | back 16 Aug 2024 |
+
+Example portfolio at target weights. Mo worked these values out separately before the page was built; a test holds the engine to them
+within 0.1 points, and the browser matches the engine to 1e-6.
+
+**Limitations.**
+- **It shows what happened during the news, not what the news caused.** Company results, interest rates and other news fell into the same
+  weeks. A proper event study would subtract the move expected from the market; here world stocks stand beside the result instead.
+- **European prices close before US prices.** The same evening's news can hit US shares today and European shares tomorrow, so a first day
+  can look mild (August 2024).
+- **The stories were picked because they were big.** They say nothing about how often such weeks happen.
+- **The end of a story is a choice.** After 20 November 2026 the portfolio fell further, to −6.8% on 16 December. The chart shows that.
+- Target weights are applied at each start, so it is not what a portfolio held since 2022 lost. The switch "today's holdings" does not
+  change that: it uses the weights of today, not those of the day.
 
 ---
 

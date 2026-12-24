@@ -1210,3 +1210,36 @@ US prices of 24 December the 3-year return is 21.9%, volatility 14.4%.
 **Released** on 24 December 2026 after Mo's OK ("Release v0.4.4"), tag `v0.4.4` at 7e97957. All GitHub checks were green before the merge. Website, engine
 and saved prices run 0.4.4. All 14 pages opened on laptop and phone size without errors, an old saved list was deleted, changes survived a refresh
 and a new tab started with the example.
+
+## 2026-12-24 — v0.5.0 (V5): the News page
+**Mo asked for** a page that shows what the portfolio did during six big news stories, before portfolio construction. He set the stories, their dates,
+the method, the wording rules, the sources to check, and a table of expected results. Later phases move back by one version.
+
+**What was built**
+- **The page `/news`** (code `NEWS`): six tiles, newest first, then the chosen story with its figures, a chart with numbered key dates, the holdings
+  ranked by euros lost with their % move, and links to the sources.
+- **One calculation, not two.** The crisis replay from the Stress test also calculates the stories, in the engine and in the browser. The chart, tiles, small lines
+  and the row for choosing holdings and weights are now shared by both pages.
+- **Stories in one file,** `web/lib/news.ts`: dates, text and links. A test fails if a figure's dates differ from the engine's, or if a text says
+  "because of", "due to" or "caused".
+- **On the website:** a ninth question, "How did big news hit it?", and two new terms: event analysis and time to recover.
+- **Own holdings:** one young holding used to make every price of a list start late. The page now also asks for the prices without it, so older stories still
+  work, and says how much is left out.
+
+**Mo's check values:** all of them match within 0.1 points, on the saved prices and on tonight's. Nothing was adjusted. They are now a permanent test.
+
+**What the sources said**
+- **Nvidia: one date did not match, so work stopped and Mo was asked.** The quarterly report says the CEO was reinstated on 22 November, a Sunday; the press
+  release is of 23 November. **Mo chose** the wording "23 November: his return is announced".
+- All other dates match. The SEC investigation is written as reported by media, never as a fact.
+- For Germany, the page links to Euronews instead of the Irish Times, because that article states both the €500 billion fund and the debt rules for defence.
+
+**My own choices (Mo agreed to the first two)**
+- A story counts as a gain only if its **whole period** is positive. For the example that is only Germany's spending plan.
+- The chart does not hide what came later: after the Nvidia story the portfolio fell further, to −6.8% on 16 December.
+- On the question page, a line marks the last day of the story, because the chart runs on after it.
+- On a phone, the top row says `PORT` for Portfolio. Otherwise seven names do not fit.
+
+**Checks:** 270 unit, 372 engine and API, and 165 browser tests. The regression file with all earlier results is unchanged. In the full browser run on this
+computer one speed test took 124 ms instead of the allowed 100 while other tests ran beside it; repeated eight times it passed every time (53 to 93 ms),
+and the code it measures did not change.

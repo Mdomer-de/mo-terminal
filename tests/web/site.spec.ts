@@ -49,7 +49,7 @@ test.describe("the terminal at its own address", () => {
 
 const PAGES = [
   { address: "/", heading: "See a portfolio the way its manager does", next: "/answers" },
-  { address: "/answers", heading: "Eight questions every portfolio manager has to answer", next: "/holdings" },
+  { address: "/answers", heading: "Nine questions every portfolio manager has to answer", next: "/holdings" },
   { address: "/holdings", heading: "One portfolio, twelve holdings", next: "/terms" },
   { address: "/terms", heading: "The terminal’s terms, in plain words", next: "/panels" },
   { address: "/panels", heading: "What each panel shows", next: "/why" },
@@ -150,9 +150,9 @@ test.describe("menu width", () => {
 test.describe("Terms explained", () => {
   const entry = (page: Page, name: string) => page.locator("details").filter({ has: page.getByText(name, { exact: true }) });
 
-  test("lists all 34 terms, and each opens with its worked example", async ({ page }) => {
+  test("lists all 36 terms, and each opens with its worked example", async ({ page }) => {
     await page.goto("/terms");
-    await expect(page.locator("main .names a")).toHaveCount(34);
+    await expect(page.locator("main .names a")).toHaveCount(36);
     await page.getByRole("link", { name: "Sharpe ratio" }).click();
     await expect(page).toHaveURL(/\/terms\/sharpe$/);
     await expect(page).toHaveTitle(/^Sharpe ratio explained/);
@@ -202,12 +202,12 @@ test.describe("Terms explained", () => {
     });
 });
 
-const QUESTIONS = ["growing", "bad-day", "falls", "2008", "together", "inside", "adds-risk", "drives-it"];
+const QUESTIONS = ["growing", "bad-day", "falls", "2008", "news", "together", "inside", "adds-risk", "drives-it"];
 
-test.describe("the eight questions", () => {
+test.describe("the nine questions", () => {
   test("the overview answers each one and leads on", async ({ page }) => {
     await page.goto("/answers");
-    await expect(page.locator("article")).toHaveCount(8);
+    await expect(page.locator("article")).toHaveCount(9);
     await expect(page.locator("article").nth(3)).toContainText("It would have lost 44%. The market lost 54%.");
     const hrefs = await page.getByRole("link", { name: "See the full answer" }).evaluateAll((links) => links.map((a) => a.getAttribute("href")));
     expect(hrefs).toEqual(QUESTIONS.map((q) => `/answers/${q}`));
@@ -227,6 +227,20 @@ test.describe("the eight questions", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       expect(errors).toEqual([]);
     });
+
+  test("big news: every story has an answer, and a gain is never drawn in red", async ({ page }) => {
+    await page.goto("/answers/news");
+    const big = page.locator(".pane .big");
+    await expect(big).toHaveText(/^−5\.\d%$/, { timeout: 30_000 });
+    await expect(page.locator(".pane .means").first()).toContainText("It is not back above its starting value yet.");
+    await page.getByRole("button", { name: "Iran war" }).click();
+    await expect(page.locator(".pane .means").first()).toContainText("It was back above its starting value on 17 April 2026.");
+    await expect(page.locator(".pane .line.red")).toHaveCount(1);
+    await page.getByRole("button", { name: "German plan" }).click();
+    await expect(big).toHaveText(/^\+1\.\d%$/);
+    await expect(page.locator(".pane .means").first()).toContainText("The gain was gone by 7 March 2025.");
+    await expect(page.locator(".pane .line.red")).toHaveCount(0);
+  });
 
   test("a bad day costs the same in the terminal", async ({ page }) => {
     // Saved prices only: the test engine's window starts later, so its arrival changes the figure.
@@ -291,7 +305,7 @@ test.describe("the eight questions", () => {
 
   test("every panel is explained and linked", async ({ page }) => {
     await page.goto("/panels");
-    await expect(page.locator(".panels kbd")).toHaveText(["RISK", "PORT", "WHIF", "VAR", "DD", "ROLL", "CORR", "STRS", "FCTR", "DATA"]);
+    await expect(page.locator(".panels kbd")).toHaveText(["RISK", "PORT", "WHIF", "VAR", "DD", "ROLL", "CORR", "STRS", "NEWS", "FCTR", "DATA"]);
     await page.locator(".panels").getByRole("link", { name: "Falls" }).click();
     await expect(page.getByTestId("panel-1").locator("header")).toContainText("DD", { timeout: 30_000 });
   });

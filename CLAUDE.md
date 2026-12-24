@@ -10,6 +10,7 @@ reporting and AI-driven intelligence. It is a public, continuously updated proje
   Second exception (Mo, 2026-12-23): "How it works" names the data sources (Yahoo Finance, ECB; since v0.4.2 also
   the Kenneth R. French Data Library, which the Risk drivers page credits too).
   Third exception (Mo, 2026-12-24): the contact section on `/why` links to his LinkedIn, no logo.
+  Fourth exception (Mo, 2026-12-24): the News page names the companies, people and sources of its stories, no logos.
 - **All rights reserved** (Mo, 2026-12-24; MIT before v0.4.1). The code is public on GitHub to be viewed. Never call it
   "open source". Notices of libraries and fonts stay in `THIRD_PARTY_NOTICES.md`.
 - Educational tool. "Not investment advice" appears in the footer of every view.
@@ -47,11 +48,12 @@ Each principle maps to one engine module and one terminal function code.
 | Risk analytics — volatility, beta, VaR/CVaR, drawdown | `engine/risk/` | `RISK` | v0.1 |
 | Portfolio monitoring — positions, P&L, allocation, what-if | `engine/portfolio/` | `PORT` | v0.2 |
 | Stress testing & scenario analysis | `engine/scenarios/` | `STRS` | v0.3 |
+| Event analysis: the portfolio during big news | `engine/scenarios/` | `NEWS` | v0.5 |
 | Factor models & risk decomposition | `engine/factors/` | `FCTR` | v0.4 |
-| Portfolio construction & optimization | `engine/optimize/` | `OPT` | v0.5 |
-| Backtesting | `engine/backtest/` | `BTST` | v0.6 |
-| Reporting | `engine/report/` | `RPT` | v0.7 |
-| Intelligence — NLP sentiment, AI commentary | `engine/intel/` | `INTL` | v0.8 |
+| Portfolio construction & optimization | `engine/optimize/` | `OPT` | v0.6 |
+| Backtesting | `engine/backtest/` | `BTST` | v0.7 |
+| Reporting | `engine/report/` | `RPT` | v0.8 |
+| Intelligence — NLP sentiment, AI commentary | `engine/intel/` | `INTL` | v0.9 |
 
 Trading/execution is out of scope (a paper-trade blotter may come later).
 
@@ -103,7 +105,7 @@ mo-terminal/
 - **Web:** Next.js, TypeScript, Tailwind, a charting library suited to financial data
   (check its license and attribution requirements before use)
 - **Data:** yfinance (prices), FRED / ECB (rates, FX), Kenneth French data library (factors),
-  a free news API for v0.8 — keys only via environment variables
+  a free news API for v0.9 — keys only via environment variables
 - **Quality:** ruff, mypy, pytest with coverage, ESLint, GitHub Actions CI
 - **Hosting:** web on Vercel; API on a free-tier Python host (check current free-tier
   limits and sleep behaviour before choosing). Every push to `main` auto-deploys.
@@ -140,13 +142,15 @@ mo-terminal/
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
       Page "Risk drivers" in the top row (Mo, 2026-12-23). Ships as v0.4.0 who adds the risk ·
       v0.4.2 what drives it. (v0.4.1: licence and contact.)
-- [ ] **v0.5 — Portfolio construction:** min-variance, max-Sharpe, risk parity,
+- [ ] **v0.5 — News page (Mo, 2026-12-24):** what the portfolio did during six big news stories. Stories are written
+      by hand in `web/lib/news.ts` with checked sources; no AI text. Later phases moved back by one.
+- [ ] **v0.6 — Portfolio construction:** min-variance, max-Sharpe, risk parity,
       Black-Litterman with user views; constraints (weight caps, sector limits, turnover);
       efficient frontier; current vs. optimized comparison.
-- [ ] **v0.6 — Backtesting:** rebalancing strategies with transaction costs, performance
+- [ ] **v0.7 — Backtesting:** rebalancing strategies with transaction costs, performance
       attribution, benchmark comparison.
-- [ ] **v0.7 — Reporting:** one-click PDF risk report.
-- [ ] **v0.8 — Intelligence:** headline sentiment per holding, volatility regime detection,
+- [ ] **v0.8 — Reporting:** one-click PDF risk report.
+- [ ] **v0.9 — Intelligence:** headline sentiment per holding, volatility regime detection,
       AI-written daily risk briefing.
 
 ## Release routine (every version)

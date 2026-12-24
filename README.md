@@ -2,8 +2,8 @@
 
 **An institutional-style portfolio risk and analytics terminal.**
 Market data, risk, VaR, drawdowns, rolling metrics and correlation in one keyboard-driven workspace,
-with pages for the portfolio, what-if savings plans, stress tests and risk drivers, computed in EUR with daily FX
-conversion.
+with pages for the portfolio, what-if savings plans, stress tests, big news stories and risk drivers, computed in EUR
+with daily FX conversion.
 
 **Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
 the first load after a quiet spell can take 30–60 s while the free-tier risk engine wakes up).
@@ -16,17 +16,19 @@ the first load after a quiet spell can take 30–60 s while the free-tier risk e
 
 ![Terms explained: Value at Risk worked out by lining up every trading day from worst to best](docs/terms-v0.4.3.png)
 
-![Stress test: the example portfolio through the 2008 financial crisis, with the loss of every holding](docs/stress-v0.4.4.png)
+![Stress test: the example portfolio through the 2008 financial crisis, with the loss of every holding](docs/stress-v0.5.0.png)
 
-![Risk drivers: every holding's share of the money next to its share of the risk](docs/drivers-v0.4.3.png)
+![News: the example portfolio during Nvidia's November crisis, with key dates on the chart and the loss of every holding](docs/news-v0.5.0.png)
 
-![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.4.3.png)
+![Risk drivers: every holding's share of the money next to its share of the risk](docs/drivers-v0.5.0.png)
 
-![Terminal: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.4.4.png)
+![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.5.0.png)
 
-<img src="docs/terminal-phone-v0.4.4.png" alt="The terminal on a phone: one panel with function tabs" width="260">
+![Terminal: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.5.0.png)
 
-![Portfolio: positions since inception, value against the benchmark and allocation by sector](docs/portfolio-v0.4.3.png)
+<img src="docs/terminal-phone-v0.5.0.png" alt="The terminal on a phone: one panel with function tabs" width="260">
+
+![Portfolio: positions since inception, value against the benchmark and allocation by sector](docs/portfolio-v0.5.0.png)
 
 > Educational tool. **Not investment advice.** Not affiliated with any company or platform.
 
@@ -47,18 +49,18 @@ You do not need to know finance to start. The [start page](https://mo-terminal.v
 language what the example portfolio of nine companies and three funds did since 3 January 2022, what is in it,
 why Mo built this, and what comes next.
 
-- **What it answers:** eight questions every portfolio manager has to answer, from "Is it growing?" to "What is
+- **What it answers:** nine questions every portfolio manager has to answer, from "Is it growing?" to "What is
   really driving it?" Each one opens in full, with a chart you can change.
-- **Terms explained:** 34 terms, each with its everyday meaning, its weak spot and the calculation step by
+- **Terms explained:** 36 terms, each with its everyday meaning, its weak spot and the calculation step by
   step with real numbers. Value at Risk has a slider to try.
 - **Panels explained:** what every panel of the terminal shows.
 - **How it works:** a map from the price source to the screen, and from an idea to a release.
 - **Terminal:** the full working tool, at [/terminal](https://mo-terminal.vercel.app/terminal), with **Portfolio**, **What-if**,
-  **Stress test** and **Risk drivers** next to it in the top row. Older links such as `/?go=VAR` still work.
+  **Stress test**, **News** and **Risk drivers** next to it in the top row. Older links such as `/?go=VAR` still work.
 
 ---
 
-## What the terminal does (v0.4)
+## What the terminal does (v0.5)
 
 Type a function code in the command bar and press Enter (`<GO>`). Each of the four panels can show
 a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on NVIDIA alone.
@@ -72,6 +74,7 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | `CORR` | Correlation | Heatmap, average correlation, diversification ratio, most/least correlated pairs |
 | `PAIR` | Pair analysis | `PAIR SAP.DE SIE.DE`: rolling 63-day correlation, return scatter with a fitted line, slope and R² (also opened by clicking a correlation cell) |
 | `STRS` | Stress testing | Your portfolio through 2008, the COVID crash and the 2022 rate shock: loss, worst point, worst day vs. VaR, loss per holding. Or a crash of your own: shares, interest rates, the dollar. `STRS SAP.DE` for one security (opens `/stress-test`) |
+| `NEWS` | News | Six big news stories since August 2024: the first trading day, the full period, the lowest point and the day the loss was made up, next to world stocks, with the loss per holding. `NEWS SAP.DE` for one security (opens `/news`) |
 | `FCTR` | Risk drivers | Every holding's share of the money next to its share of the risk, its part of the VaR in EUR, and what buying more or selling it would change. Then the eight market forces behind the risk and the return. `FCTR SAP.DE` for one security (opens `/risk-drivers`) |
 | `DATA` | Market data | Data source and quality log; `DATA AAPL` shows price history in local currency and EUR |
 | `PORT` | Portfolio page | Buy-and-hold positions since inception, P&L, allocation donut and holdings table (opens `/portfolio`) |
@@ -146,6 +149,15 @@ rate and period, `DATA` shows its source, and `PF` lets you set a manual rate in
 - **Model check:** what the model would have said for each past crisis next to what really happened
   (2008: −50.5% against −44.3%). See [METHODOLOGY.md §10](METHODOLOGY.md).
 
+**News (v0.5.0)** — `NEWS` in the top row:
+- **Six stories**, newest first: Nvidia's November crisis, the first month of the Iran war, Trump's tariffs, Germany's
+  spending plan, the DeepSeek shock and the August 2024 crash. On the example portfolio: −5.1%, −7.3%, −11.2%, +1.3%, −1.6% and −6.6%.
+- **Bought at the last close before the news**, held without rebalancing. The chart starts five trading days earlier and
+  runs until the loss was made up, or to the latest price.
+- **It never says that the news caused a move.** Other things happened in the same weeks.
+- The texts are written by hand and link to their sources; every number is calculated from the prices. It also works for your own
+  holdings. See [METHODOLOGY.md §10](METHODOLOGY.md).
+
 **Risk drivers (v0.4.0)** — `FCTR` or `RISK DRIVERS` in the top row:
 - **Who adds the risk:** each holding's share of the money next to its share of the risk. On the demo portfolio
   NVIDIA starts with 7% of the money and 15% of the risk. Bought on 3 January 2022 and left alone, it grows to 17% and 42%.
@@ -167,8 +179,8 @@ rate and period, `DATA` shows its source, and `PF` lets you set a manual rate in
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
-**Coming next:** `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
-reports (v0.7) · `INTL` AI risk briefing (v0.8).
+**Coming next:** `OPT` optimisation (v0.6) · `BTST` backtesting (v0.7) · `RPT` PDF
+reports (v0.8) · `INTL` AI risk briefing (v0.9).
 
 Every model, with formulas, assumptions and limitations, is in **[METHODOLOGY.md](METHODOLOGY.md)**.
 

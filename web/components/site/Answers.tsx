@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { eurCompact, pct } from "@/lib/format";
-import { addsRisk, crisis, drivesIt, pairBars, QUESTIONS, sectors, shortAnswer, type QuestionId } from "@/lib/site/answers";
+import { addsRisk, crisis, drivesIt, newsBars, pairBars, QUESTIONS, sectors, shortAnswer, type QuestionId } from "@/lib/site/answers";
 import { benchmarkValue, type Facts } from "@/lib/site/facts";
 import { ANSWERS_PAGE } from "@/lib/site/pages";
 import { Bars, MoneyRiskBars, PartBars } from "./Chart";
@@ -10,7 +10,7 @@ import { CrisisPath, FallArea, RecentDays } from "./charts";
 import { MissingNumbers } from "./MissingNumbers";
 import { useExampleFacts } from "./Terms";
 
-/** The eight questions with a short answer each, for the example portfolio. */
+/** The nine questions with a short answer each, for the example portfolio. */
 export function Answers() {
   const { facts, retry } = useExampleFacts();
   return (
@@ -57,7 +57,12 @@ function Picture({ id, f }: { id: QuestionId; f: Facts }) {
     case "2008": {
       const replay = f.stress?.replays.find((r) => r.id === "gfc-2008");
       const answer = replay && crisis(f, replay);
-      return answer ? <CrisisPath answer={answer} market={replay.benchmark?.growth ?? null} dates={replay.dates} /> : null;
+      return answer ? <CrisisPath own={answer.outcome.path} total={answer.outcome.total_return} market={replay.benchmark?.growth ?? null} marketTotal={answer.market} dates={replay.dates} /> : null;
+    }
+    case "news": {
+      const stories = newsBars(f, 3);
+      const most = Math.max(...stories.map((s) => Math.abs(s.value)));
+      return <Bars bars={stories.map(({ story, value }) => ({ key: story.id, label: story.short, part: Math.abs(value) / most, text: pct(value, 1, true).replace("-", "−"), tone: value < 0 ? undefined : "soft" }))} />;
     }
     case "together":
       return (
@@ -72,7 +77,7 @@ function Picture({ id, f }: { id: QuestionId; f: Facts }) {
         </ul>
       );
     case "inside": {
-      const parts = sectors(f).slice(0, 4);
+      const parts = sectors(f).slice(0, 3);
       return <Bars bars={parts.map((s) => ({ key: s.name, label: s.name, part: s.weight / parts[0].weight, text: pct(s.weight, 0) }))} />;
     }
     case "adds-risk":

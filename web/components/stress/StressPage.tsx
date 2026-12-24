@@ -1,19 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PageFrame } from "@/components/PageFrame";
-import { SubjectPicker, useNames, useTickerParam } from "@/components/subject";
-import { ErrorBox, Load, PanelSkeleton } from "@/components/ui";
-import { useWeights, WeightsSwitch, type WeightChoice } from "@/components/weights";
-import { terminalLink } from "@/lib/commands";
+import { ErrorBox, PanelSkeleton } from "@/components/ui";
 import { replayOutcome, shockOutcome } from "@/lib/quant/stress";
 import { formOf, parseShock, PRESETS } from "@/lib/shock";
 import { usePortfolio, useSensitivities, useStress } from "@/lib/store";
-import { WorkspaceContext, type WorkspaceLinks } from "@/lib/workspace";
 import { CrisisReplay, CrisisTiles } from "./CrisisReplays";
 import { CustomShock } from "./CustomShock";
 import { Tile, type StressProps } from "./shared";
+import { WithSubject } from "./WithSubject";
 
 /** The fourth tile: a crash set by the visitor. */
 const OWN = "own";
@@ -23,34 +19,10 @@ const OWN = "own";
 export function StressPage() {
   return (
     <PageFrame title="Stress test" means="Change what the market does: a past crisis, or a crash you set yourself.">
-      <Suspense fallback={<PanelSkeleton />}>
-        <StressTest />
-      </Suspense>
+      <WithSubject code="STRS" text="Test" label="What to test">
+        {(subject) => <Tests {...subject} />}
+      </WithSubject>
     </PageFrame>
-  );
-}
-
-function StressTest() {
-  const ticker = useTickerParam();
-  const router = useRouter();
-  const [choice, setChoice] = useState<WeightChoice>("target");
-  const [highlight, setHighlight] = useState<string | null>(null);
-  const weights = useWeights(choice, ticker);
-  const names = useNames(ticker);
-  const links = useMemo<WorkspaceLinks>(() => ({ openInNext: (cmd) => router.push(terminalLink(cmd)), highlight, setHighlight }), [router, highlight]);
-
-  return (
-    <WorkspaceContext.Provider value={links}>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-panel px-3 py-2">
-        <SubjectPicker code="STRS" text="Test" label="What to test" ticker={ticker} nameOf={names} />
-        {!ticker && <WeightsSwitch value={choice} onChange={setChoice} />}
-      </div>
-      <Load resource={weights}>
-        {(w) => (
-          <Tests ticker={ticker} weights={w} nameOf={names} weightsName={ticker ? `${ticker} only` : choice === "today" ? "today's weights" : "target weights"} />
-        )}
-      </Load>
-    </WorkspaceContext.Provider>
   );
 }
 

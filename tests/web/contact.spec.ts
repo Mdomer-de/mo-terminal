@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // v0.4.1: how to reach Mo, and "all rights reserved" instead of an open-source licence.
 
 const WEBSITE = ["/", "/answers", "/holdings", "/terms", "/terms/value-at-risk", "/panels", "/answers/growing", "/why", "/how-it-works", "/next"];
-const TERMINAL = ["/terminal", "/portfolio", "/what-if", "/stress-test", "/risk-drivers"];
+const TERMINAL = ["/terminal", "/portfolio", "/what-if", "/stress-test", "/news", "/risk-drivers"];
 
 test("the contact section stands under Mo's story, with real addresses", async ({ page }) => {
   await page.goto("/why");

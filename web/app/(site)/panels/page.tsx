@@ -15,6 +15,7 @@ const PANELS: readonly { code: string; name: string; shows: string; read?: Quest
   { code: "ROLL", name: "Risk over time", shows: "Whether the ride is getting rougher or calmer." },
   { code: "CORR", name: "Moving together", shows: "Which holdings rise and fall together.", read: "together" },
   { code: "STRS", name: "Crises", shows: "2008, COVID and 2022 replayed, or a crash you set yourself.", read: "2008" },
+  { code: "NEWS", name: "News", shows: "Six big news stories, and what the portfolio did during each.", read: "news" },
   { code: "FCTR", name: "Risk drivers", shows: "Which holding adds the most risk, and which market forces move it.", read: "adds-risk" },
   { code: "DATA", name: "Prices", shows: "Where every price comes from, and what is missing." },
 ];

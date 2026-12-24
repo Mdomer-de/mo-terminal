@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FUNCTION_MAP } from "../commands";
-import { addsRisk, badDay, crisis, drivesIt, falls, growing, growingSentence, inside, QUESTIONS, sectors, shortAnswer, together, togetherWith } from "../site/answers";
+import { STORIES } from "../news";
+import { storyOutcome } from "../quant/news";
+import { addsRisk, badDay, crisis, drivesIt, falls, growing, growingSentence, inside, news, newsBars, QUESTIONS, sectors, shortAnswer, together, togetherWith } from "../site/answers";
 import { exampleFacts, type Facts } from "../site/facts";
 import { findTerms, groupOf, TERM_GROUPS, TERMS, VAR_DEMO } from "../site/terms";
 import type { Snapshot } from "../types";
@@ -43,9 +45,9 @@ function evaluate(formula: string): number {
 }
 
 describe("terms explained", () => {
-  it("has 34 terms in ten groups, each with its own address", () => {
+  it("has 36 terms in ten groups, each with its own address", () => {
     expect(TERM_GROUPS).toHaveLength(10);
-    expect(TERMS).toHaveLength(34);
+    expect(TERMS).toHaveLength(36);
     const ids = [...TERMS.map((t) => t.id), ...TERM_GROUPS.map((g) => g.id), VAR_DEMO];
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z-]+$/);
@@ -108,9 +110,9 @@ describe("terms explained", () => {
   });
 });
 
-describe("the eight questions", () => {
+describe("the nine questions", () => {
   it("each lead to an existing term and panel", () => {
-    expect(QUESTIONS).toHaveLength(8);
+    expect(QUESTIONS).toHaveLength(9);
     for (const q of QUESTIONS) {
       expect(q.term === VAR_DEMO || TERMS.some((t) => t.id === q.term), q.id).toBe(true);
       expect(FUNCTION_MAP.get(q.code)?.available, q.id).toBe(true);
@@ -142,6 +144,15 @@ describe("the eight questions", () => {
     expect(shortAnswer("growing", bad)).toMatch(/^It lost \d+%, but the market did better\.$/);
     expect(shortAnswer("falls", bad)).toContain("It is not back yet.");
     for (const q of QUESTIONS) expect(shortAnswer(q.id, bad), q.id).not.toMatch(/NaN|undefined|null|—/);
+  });
+
+  it("big news: a loss, a recovery and a gain each have their own true wording", () => {
+    const answer = (id: string) => news(f, storyOutcome(f.ds, STORIES.find((s) => s.id === id)!, f.ds.weights)!);
+    expect(answer("nvidia-2026").means).toMatch(/^From the close on 6 November 2026 to 20 November 2026, €1,000,000 would have lost €5\d,\d{3}\. The world stock market lost 3\.\d%\. It is not back above its starting value yet\.$/);
+    expect(answer("iran-2026").means).toContain("It was back above its starting value on 17 April 2026.");
+    expect(answer("germany-2025")).toMatchObject({ big: expect.stringMatching(/^\+1\.\d%$/), means: expect.stringMatching(/would have gained €13,\d{3}\. The world stock market lost 1\.\d%\. The gain was gone by 7 March 2025\.$/) });
+    expect(newsBars(f, 3).map((b) => b.story.short)).toEqual(["Nvidia", "Iran war", "Tariffs"]);
+    expect(shortAnswer("news", f)).toMatch(/^Nvidia’s November crisis: −5\.\d%\. Market: −3\.\d%\.$/);
   });
 
   it("who adds the risk: at the start, today, and with a holding that lowers it", () => {

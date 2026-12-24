@@ -323,6 +323,35 @@ export function useDatasetWith(ticker?: string): Resource<Dataset> {
   return useSource(held ? undefined : ticker).dataset;
 }
 
+/** Datasets that together reach back to `since`. A holding with a short history makes every price
+ *  of the portfolio start late; the datasets without such holdings follow, most holdings first. */
+export function useDatasetsSince(since: string, ticker?: string): Resource<readonly Dataset[]> {
+  const { settings } = usePortfolio();
+  const dataset = useDatasetWith(ticker);
+  const young = dataset.status === "ready" && !ticker ? withoutYoungest(dataset.data, since, settings?.holdings ?? []) : null;
+  const key = young && settings ? JSON.stringify({ holdings: young, benchmark: settings.benchmark } satisfies DatasetRequest) : null;
+  const older = useResource(key ? `since:${since}:${key}` : null, () => datasetsSince(since, JSON.parse(key as string) as DatasetRequest));
+  return useMemo<Resource<readonly Dataset[]>>(() => {
+    if (dataset.status !== "ready") return dataset;
+    if (key && older.status === "loading") return { status: "loading" };
+    return { status: "ready", data: [dataset.data, ...(older.status === "ready" ? older.data : [])] };
+  }, [dataset, key, older]);
+}
+
+/** The holdings left when those that force a start after `since` are dropped; null if none is. */
+function withoutYoungest(ds: Dataset, since: string, holdings: readonly Holding[]): Holding[] | null {
+  const late = ds.holding_period?.limited_by ?? [];
+  if (ds.dates[0] <= since) return null;
+  const rest = holdings.filter((h) => h.weight > 0 && !late.includes(h.ticker.toUpperCase()));
+  return rest.length > 0 && rest.length < holdings.length ? rest : null;
+}
+
+async function datasetsSince(since: string, body: DatasetRequest): Promise<Dataset[]> {
+  const ds = await api.dataset(body);
+  const rest = withoutYoungest(ds, since, body.holdings);
+  return rest ? [ds, ...(await datasetsSince(since, { ...body, holdings: rest }).catch(() => []))] : [ds];
+}
+
 /** Risk report for the portfolio, or for a single ticker when `ticker` is given. */
 export function useRiskReport(ticker?: string): Resource<RiskReport> {
   const { settings } = usePortfolio();

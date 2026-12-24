@@ -1,17 +1,19 @@
-// The eight questions every portfolio manager has to answer: one sentence for the overview, and
+// The nine questions every portfolio manager has to answer: one sentence for the overview, and
 // the figure with its explanation for its own page. Every sentence has a wording for good
 // and bad outcomes. Figures come from Facts, so they equal the terminal's.
 
 import { eur, num, pct } from "../format";
 import { annualise, daysBetween } from "../quant/positions";
 import { splitByDriver } from "../quant/drivers";
+import { storyOutcome, type StoryOutcome } from "../quant/news";
 import type { Weights } from "../quant/report";
 import { replayOutcome, type ReplayOutcome } from "../quant/stress";
+import { STORIES, type Story } from "../news";
 import type { FactorModel, StressReplay } from "../types";
 import { holdingName, longDate, millions, monthOf, sectorName } from "./example";
 import { benchmarkValue, extremePairs, holdingRisks, marketName, todaysWeights, worstDay, type Facts } from "./facts";
 
-export type QuestionId = "growing" | "bad-day" | "falls" | "2008" | "together" | "inside" | "adds-risk" | "drives-it";
+export type QuestionId = "growing" | "bad-day" | "falls" | "2008" | "news" | "together" | "inside" | "adds-risk" | "drives-it";
 
 export interface Question {
   id: QuestionId;
@@ -57,6 +59,14 @@ export const QUESTIONS: readonly Question[] = [
     called: "Stress testing",
     term: "crisis-replay",
     code: "STRS",
+  },
+  {
+    id: "news",
+    question: "How did big news hit it?",
+    hint: ["What it can’t tell you", "What caused the move. Other news happened in the same weeks, and European prices close before US prices."],
+    called: "Event analysis",
+    term: "event-analysis",
+    code: "NEWS",
   },
   {
     id: "together",
@@ -185,6 +195,34 @@ export function crisis(f: Facts, replay: StressReplay): CrisisAnswer | null {
     means: `Holding this portfolio from ${longDate(replay.dates[0])} to ${longDate(replay.dates[replay.dates.length - 1])}, ${eur(f.amount)} would have ${r < 0 ? "lost" : "gained"} ${eur(Math.abs(r) * f.amount)}.`,
     estimated: `${guessed.length ? `Estimated from an index, because there are no prices that far back: ${guessed.join(", ")}.` : ""}${left}`.trim(),
   };
+}
+
+// --- How did big news hit it? ------------------------------------------------------------
+
+const change = (r: number, amount: number): string => (r === 0 ? `${eur(amount)} would have stayed the same` : `${eur(amount)} would have ${r < 0 ? "lost" : "gained"} ${eur(Math.abs(r) * amount)}`);
+const moved = (r: number): string => (Math.round(r * 1000) === 0 ? "stayed level" : `${r < 0 ? "lost" : "gained"} ${size(r)}`);
+
+/** Whether a loss was made up, or a gain lasted. */
+export function sinceThen(o: StoryOutcome): string {
+  if (o.gain) return o.turned ? `The gain was gone by ${longDate(o.turned)}.` : "The gain has lasted so far.";
+  return o.turned ? `It was back above its starting value on ${longDate(o.turned)}.` : "It is not back above its starting value yet.";
+}
+
+export function news(f: Facts, o: StoryOutcome): Answer {
+  const r = o.period.total_return;
+  const left = o.period.left_out_share > 0.0005 ? ` ${pct(o.period.left_out_share, 0)} of the portfolio has no prices for that time and is left out.` : "";
+  return {
+    big: `${r < 0 ? "−" : "+"}${size(r)}`,
+    means: `From the close on ${longDate(o.bought)} to ${longDate(o.end)}, ${change(r, f.amount)}.${o.market ? ` ${upper(marketName(f.ds))} ${moved(o.market.total_return)}.` : ""} ${sinceThen(o)}${left}`,
+  };
+}
+
+/** The newest stories with a result, for the overview's bars. */
+export function newsBars(f: Facts, count: number): { story: Story; value: number }[] {
+  return STORIES.flatMap((story) => {
+    const o = storyOutcome(f.ds, story, f.ds.weights);
+    return o ? [{ story, value: o.period.total_return }] : [];
+  }).slice(0, count);
 }
 
 // --- Do the holdings move together? -----------------------------------------------------
@@ -323,6 +361,12 @@ export function shortAnswer(id: QuestionId, f: Facts): string | null {
       if (!c) return null;
       const verb = (v: number) => `${v < 0 ? "lost" : "gained"} ${size(v, 0)}`;
       return `It would have ${verb(c.outcome.total_return)}.${c.market === null ? "" : ` The market ${verb(c.market)}.`}`;
+    }
+    case "news": {
+      const o = storyOutcome(f.ds, STORIES[0], f.ds.weights);
+      if (!o) return null;
+      const points = (r: number) => minus(pct(r, 1, true));
+      return `${STORIES[0].name}: ${points(o.period.total_return)}.${o.market ? ` Market: ${points(o.market.total_return)}.` : ""}`;
     }
     case "together": {
       const c = f.report.kpis.average_correlation;

@@ -1,7 +1,6 @@
 "use client";
 
 import { eur, eurCompact, pct } from "@/lib/format";
-import type { CrisisAnswer } from "@/lib/site/answers";
 import { longDate } from "@/lib/site/example";
 import { benchmarkValue, marketName, type Facts } from "@/lib/site/facts";
 import { Chart, line, type Point } from "./Chart";
@@ -126,32 +125,52 @@ export function FallArea({ f }: { f: Facts }) {
   );
 }
 
-/** The portfolio and the market day by day through a crisis. */
-export function CrisisPath({ answer, market, dates }: { answer: CrisisAnswer; market: number[] | null; dates: string[] }) {
-  const own = answer.outcome.path;
+interface PathProps {
+  dates: string[];
+  /** Values with the start at 1, and the change to show for them. */
+  own: number[];
+  total: number;
+  market: number[] | null;
+  marketTotal: number | null;
+  /** The day both changes refer to, when the lines run on after it. */
+  until?: string;
+}
+
+/** The portfolio and the market day by day through a crisis or a news story. */
+export function CrisisPath({ dates, own, total, market, marketTotal, until }: PathProps) {
+  const lost = total < 0; // red is for losses only
   const all = [...own, ...(market ?? [])];
   const [lo, hi] = [Math.min(...all), Math.max(...all, 1)];
   const share = (v: number) => `${v < 0 ? "−" : "+"}${pct(Math.abs(v), 1)}`;
+  const stop = until ? dates.indexOf(until) : -1;
   return (
     <>
       <p className="key">
-        <span className="red">This portfolio, {share(answer.outcome.total_return)}</span>
-        {answer.market !== null && <span className="dashed">World stock market, {share(answer.market)}</span>}
+        <span className={lost ? "red" : "ink"}>This portfolio, {share(total)}</span>
+        {marketTotal !== null && <span className="dashed">World stock market, {share(marketTotal)}</span>}
       </p>
-      <Chart label={`From ${longDate(dates[0])} to ${longDate(dates[dates.length - 1])}: this portfolio ${share(answer.outcome.total_return)}${answer.market === null ? "" : `, the world stock market ${share(answer.market)}`}.`}>
+      <Chart label={`From ${longDate(dates[0])} to ${longDate(dates[dates.length - 1])}: this portfolio ${share(total)}${marketTotal === null ? "" : `, the world stock market ${share(marketTotal)}`}.`}>
         {(W, H) => {
           const x = (i: number) => (i / (dates.length - 1 || 1)) * W;
           const y = (v: number) => 20 + ((hi - v) / (hi - lo || 1)) * (H - 48);
           const points = (xs: number[]): Point[] => xs.map((v, i) => [x(i), y(v)]);
           return (
             <>
-              <path className="fall faint" d={`${line(points(own))}L${W} ${y(1)}L0 ${y(1)}Z`} />
+              <path className={lost ? "fall faint" : "calm faint"} d={`${line(points(own))}L${W} ${y(1)}L0 ${y(1)}Z`} />
               <path className="base" d={`M0 ${y(1)}H${W}`} />
-              <text className="soft" x={W} y={y(1) - 6} textAnchor="end">
+              {stop > 0 && stop < dates.length - 1 && (
+                <>
+                  <path className="limit" d={`M${x(stop)} 14V${H - 22}`} />
+                  <text className="soft halo" x={x(stop) + (x(stop) > W / 2 ? -6 : 6)} y={12} textAnchor={x(stop) > W / 2 ? "end" : "start"}>
+                    {longDate(dates[stop])}
+                  </text>
+                </>
+              )}
+              {market && <path className="line market" d={line(points(market))} />}
+              <path className={`line ${lost ? "red" : "own"}`} d={line(points(own))} />
+              <text className="soft halo" x={W} y={y(1) - 6} textAnchor="end">
                 What you started with
               </text>
-              {market && <path className="line market" d={line(points(market))} />}
-              <path className="line red" d={line(points(own))} />
               <text className="soft" x={0} y={H - 4}>
                 {longDate(dates[0])}
               </text>

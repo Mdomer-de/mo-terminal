@@ -17,6 +17,7 @@ import {
   falls,
   growing,
   inside,
+  news,
   period,
   QUESTIONS,
   together,
@@ -27,8 +28,10 @@ import {
 import { EXAMPLE_SCOPE, HINDSIGHT, holdingName, laterStart, longDate } from "@/lib/site/example";
 import { marketName, type Facts } from "@/lib/site/facts";
 import { ANSWERS_PAGE } from "@/lib/site/pages";
+import { EARLIEST_STORY, STORIES } from "@/lib/news";
+import { storyFrom } from "@/lib/quant/news";
 import { isDemoPortfolio } from "@/lib/snapshot";
-import { useFactors, usePortfolio, usePortfolioDataset, useRiskReport, useSinceLaunch, useSnapshot, useStress, type Resource } from "@/lib/store";
+import { useDatasetsSince, useFactors, usePortfolio, usePortfolioDataset, useRiskReport, useSinceLaunch, useSnapshot, useStress, type Resource } from "@/lib/store";
 import { Bars, MoneyRiskBars, PartBars } from "./Chart";
 import { CrisisPath, DayHistogram, FallArea, GrowthLines } from "./charts";
 import { MissingNumbers } from "./MissingNumbers";
@@ -147,6 +150,8 @@ export function QuestionPane({ id }: { id: QuestionId }) {
       );
     case "2008":
       return <Crisis f={f} />;
+    case "news":
+      return <News f={f} />;
     case "together":
       return <Together f={f} />;
     case "adds-risk":
@@ -275,8 +280,36 @@ function Crisis({ f }: { f: Facts }) {
   if (!answer) return <Pane id="2008" title={replay && crisisQuestion(replay)} answer={{ big: "No answer", means: "None of these holdings has prices for that crisis." }} controls={controls} />;
   return (
     <Pane id="2008" title={crisisQuestion(replay)} answer={answer} controls={controls}>
-      <CrisisPath answer={answer} market={replay.benchmark?.growth ?? null} dates={replay.dates} />
+      <CrisisPath own={answer.outcome.path} total={answer.outcome.total_return} market={replay.benchmark?.growth ?? null} marketTotal={answer.market} dates={replay.dates} />
       {answer.estimated && <p className="basis">{answer.estimated}</p>}
+    </Pane>
+  );
+}
+
+function News({ f }: { f: Facts }) {
+  const datasets = useDatasetsSince(EARLIEST_STORY);
+  const [chosen, setChosen] = useState(STORIES[0].id);
+  const story = STORIES.find((s) => s.id === chosen) ?? STORIES[0];
+  if (datasets.status !== "ready")
+    return (
+      <div className="pane">
+        <h1>{questionOf("news").question}</h1>
+        {datasets.status === "error" ? (
+          <MissingNumbers retry={datasets.retry} />
+        ) : (
+          <p className="means" role="status">
+            Fetching older prices for your list. The first time can take up to a minute.
+          </p>
+        )}
+      </div>
+    );
+  const o = storyFrom(datasets.data, story, f.ds.weights);
+  const controls = <Choice label="Story" options={STORIES.map((s) => [s.id, s.short] as const)} value={story.id} choose={setChosen} />;
+  if (!o) return <Pane id="news" answer={{ big: "No answer", means: "No prices are available for the days of this story." }} controls={controls} />;
+  return (
+    <Pane id="news" answer={news(f, o)} controls={controls}>
+      <CrisisPath own={o.chart.own} total={o.period.total_return} market={o.chart.market} marketTotal={o.market?.total_return ?? null} dates={o.chart.dates} until={o.end} />
+      <p className="basis">{story.text}</p>
     </Pane>
   );
 }

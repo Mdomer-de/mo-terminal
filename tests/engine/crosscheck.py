@@ -14,6 +14,8 @@ engine, this module writes ``tests/fixtures/crosscheck.json`` with:
   from ``engine.scenarios.outcome`` at target and at drifted weights. Must match to 1e-6.
 - ``shocks``: the demo portfolio's sensitivities as the API serves them, and the results of a
   few custom shocks from ``engine.scenarios.shock_portfolio``. Must match to 1e-6.
+- ``news``: what the demo portfolio and the benchmark did during each story of the News page, from
+  ``engine.scenarios.story_outcome`` at target and at drifted weights. Must match to 1e-6.
 - ``contributions``: each holding's part of the risk from ``engine.risk.risk_contributions``, at
   target and at drifted weights, for every lookback. Must match to 1e-6.
 - ``factors``: the market drivers as the API serves them, measured on generated factor data (the
@@ -68,6 +70,7 @@ from engine.scenarios import (
     replay_crises,
     saved_history,
     shock_portfolio,
+    story_outcome,
 )
 from tests.engine.factor_data import FixedFactors, generated_factors
 from tests.engine.regression import FIXTURES, FROZEN_PRICES, frozen_dataset, frozen_risk_free
@@ -171,6 +174,45 @@ def stress(target: dict[str, float], drifted: dict[str, float]) -> dict[str, Any
                 }
             )
     return {"replays": replays.model_dump(mode="json"), "outcomes": outcomes}
+
+
+# The days of the stories in web/lib/news.ts; a browser test fails when the two differ.
+STORIES = {
+    "nvidia-2026": (date(2026, 11, 6), date(2026, 11, 20)),
+    "iran-2026": (date(2026, 2, 27), date(2026, 3, 30)),
+    "tariffs-2025": (date(2025, 4, 2), date(2025, 4, 8)),
+    "germany-2025": (date(2025, 3, 4), date(2025, 3, 5)),
+    "deepseek-2025": (date(2025, 1, 24), date(2025, 1, 27)),
+    "august-2024": (date(2024, 7, 31), date(2024, 8, 5)),
+}
+
+
+def news(
+    dataset: dict[str, Any], target: dict[str, float], drifted: dict[str, float]
+) -> list[dict[str, Any]]:
+    """The stories on the prices as the browser sees them."""
+    prices = pd.DataFrame(dataset["prices"], index=pd.DatetimeIndex(dataset["dates"]))
+    closed = date.fromisoformat(dataset["risk_end"])
+    out = []
+    for weights in (target, drifted, {dataset["benchmark"]: 1.0}):
+        for story, (start, end) in STORIES.items():
+            o = story_outcome(prices[list(weights)], pd.Series(weights), start, end, closed)
+            out.append(
+                {
+                    "story": story,
+                    "start": start.isoformat(),
+                    "end": end.isoformat(),
+                    "weights": weights,
+                    "first_day": o.first_day.isoformat(),
+                    "first_day_return": o.first_day_return,
+                    "total_return": o.period.total_return,
+                    "worst_return": o.period.worst_return,
+                    "worst_date": o.period.worst_date.isoformat(),
+                    "contributions": o.period.contributions,
+                    "turned": o.turned and o.turned.isoformat(),
+                }
+            )
+    return out
 
 
 def contributions(target: dict[str, float], drifted: dict[str, float]) -> list[dict[str, Any]]:
@@ -331,6 +373,7 @@ def crosscheck_payload() -> dict[str, Any]:
         "positions": held,
         "contributions": contributions(target, drifted),
         "factors": factors(target, drifted),
+        "news": news(dataset, target, drifted),
         "since_launch": launches(),
         "shocks": shocks(target),
         "stress": stress(target, drifted),

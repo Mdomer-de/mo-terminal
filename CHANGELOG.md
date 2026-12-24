@@ -3,6 +3,23 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.5.0] — 2026-12-24 · News
+
+### Added
+- **News page** (`NEWS`, `/news`): what the portfolio did during six big news stories, from the August 2024 crash to Nvidia's November crisis.
+  First trading day, full period and lowest point next to world stocks, the day the loss was made up or "Not yet", euros lost and % move per holding,
+  and a chart with the key dates. Texts are written by hand and link to their sources.
+- It works for one security (`NEWS SAP.DE`), for today's weights and for your own holdings. A holding too young for a story is left out of
+  that story only, and the page says so.
+- **What it answers** has a ninth question: "How did big news hit it?"
+- **Terms explained:** event analysis and time to recover.
+
+### Changed
+- Portfolio construction moves to v0.6, backtesting to v0.7, reporting to v0.8 and intelligence to v0.9.
+- The overview of the questions has three columns instead of four.
+- On a phone the top row says `PORT` for Portfolio, so that all seven pages fit.
+- No existing number changes.
+
 ## [0.4.4] — 2026-12-24 · No waiting, fresh visits, exact yearly figures
 
 ### Changed

@@ -7,7 +7,9 @@ import { ADD_STEP } from "../quant/contribution";
 import { splitByDriver } from "../quant/drivers";
 import { toWeekly, wealthIndex } from "../quant/risk";
 import { mean, normPpf, std } from "../quant/stats";
+import { storyOutcome } from "../quant/news";
 import { replayOutcome, shockOutcome } from "../quant/stress";
+import { STORIES } from "../news";
 import { annualise, daysBetween } from "../quant/positions";
 import { EXAMPLE_START, holdingName, longDate } from "./example";
 import { benchmarkValue, extremePairs, holdingRisks, worstDay, type Facts } from "./facts";
@@ -28,7 +30,7 @@ export interface Term {
   means: string;
   watch: string;
   /** Panel of the terminal that shows it. */
-  code: "RISK" | "VAR" | "DD" | "CORR" | "STRS" | "PORT" | "FCTR";
+  code: "RISK" | "VAR" | "DD" | "CORR" | "STRS" | "NEWS" | "PORT" | "FCTR";
   /** Null when the data does not contain it. */
   worked: (f: Facts) => Worked | null;
 }
@@ -604,7 +606,7 @@ export const TERM_GROUPS: readonly TermGroup[] = [
   },
   {
     id: "crises",
-    title: "Crises",
+    title: "Crises and big news",
     terms: [
       {
         id: "crisis-replay",
@@ -656,6 +658,46 @@ export const TERM_GROUPS: readonly TermGroup[] = [
                 formula: "for each holding: (1 + US move) ^ link × (1 + Europe move) ^ link × … − 1",
               }
             : null;
+        },
+      },
+      {
+        id: "event-analysis",
+        name: "Event analysis",
+        plain: "What did it do while the news was fresh?",
+        means: "You look at one news story and follow the portfolio from the last close before it to the story’s last day. World stocks over the same days show whether it did better or worse than the rest.",
+        watch: "Many things happen in the same weeks. The result shows what happened during the news, not what the news caused.",
+        code: "NEWS",
+        worked: (f) => {
+          const o = storyOutcome(f.ds, STORIES[0], f.ds.weights);
+          if (!o) return null;
+          const r = o.period.total_return;
+          const end = (1 + r) * f.amount;
+          return {
+            value: signed(r),
+            steps: [`Take the last close before ${STORIES[0].name}, on ${longDate(o.bought)}, and invest ${eur(f.amount)} at the starting shares.`, `Hold everything until ${longDate(o.end)}: it is worth ${eur(end)}.`, "Compare the two values."],
+            formula: `${eur(end)} / ${eur(f.amount)} − 1 = ${signed(r)}`,
+            note: o.market ? `World stocks: ${signed(o.market.total_return)} on the same days.` : undefined,
+          };
+        },
+      },
+      {
+        id: "recovery",
+        name: "Time to recover",
+        plain: "How long until the loss was made up?",
+        means: "The number of trading days until the portfolio closed above the value it had before the news.",
+        watch: "Back above the start does not mean it stays there. A new fall can follow the next day.",
+        code: "NEWS",
+        worked: (f) => {
+          for (const story of STORIES) {
+            const o = storyOutcome(f.ds, story, f.ds.weights);
+            if (o && !o.gain && o.turned && o.turned_after)
+              return {
+                value: `${o.turned_after} trading ${o.turned_after === 1 ? "day" : "days"}`,
+                steps: [`${story.name}: take the last close before it, on ${longDate(o.bought)}.`, `The story’s last day is ${longDate(o.end)}. From there, look for the first close above that value.`, `That was on ${longDate(o.turned)}. Count the trading days in between.`],
+                note: "This is the newest story in the terminal whose loss has been made up.",
+              };
+          }
+          return null;
         },
       },
     ],

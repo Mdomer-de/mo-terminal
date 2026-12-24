@@ -131,7 +131,7 @@ html:has(.site:not([style*="none"])) body {
 
 /* Charts */
 .site .chart {
-  height: clamp(200px, 32svh, 320px);
+  height: clamp(200px, 31svh, 320px);
 }
 .site .chart svg {
   display: block;
@@ -183,6 +183,11 @@ html:has(.site:not([style*="none"])) body {
 }
 .site .chart .line {
   stroke-width: 2.5;
+}
+.site .chart .halo {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
 }
 .site .chart .line.own {
   stroke-width: 3;
@@ -267,15 +272,14 @@ html:has(.site:not([style*="none"])) body {
 /* What it answers */
 .site .questions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0 36px;
-  padding-bottom: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 44px;
 }
 .site .questions article {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-block: 11px 5px;
+  gap: 3px;
+  padding-block: 9px 2px;
   border-top: 1px solid var(--rule);
 }
 .site .questions h2 {
@@ -283,20 +287,20 @@ html:has(.site:not([style*="none"])) body {
   line-height: 1.05;
 }
 .site .picture {
-  min-height: clamp(130px, 18svh, 200px);
+  min-height: clamp(100px, 13.2svh, 190px);
 }
 .site .picture .chart {
-  height: clamp(120px, 17svh, 190px);
+  height: clamp(98px, 12.9svh, 186px);
 }
 .site .picture .chart svg {
   font-size: 14px;
 }
 .site .picture .key {
-  gap: 0 16px;
-  font-size: 14px;
+  gap: 0 14px;
+  font-size: 13px;
 }
 .site .picture .key + .chart {
-  height: clamp(98px, 14svh, 168px);
+  height: clamp(78px, 10.2svh, 164px);
 }
 .site .picture .bars li {
   grid-template-columns: 100px minmax(0, 1fr) 56px;
@@ -328,7 +332,7 @@ html:has(.site:not([style*="none"])) body {
 .site .go a {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: 28px;
 }
 
 /* Terms explained */
@@ -379,6 +383,15 @@ html:has(.site:not([style*="none"])) body {
 .site .names li {
   padding-block: 1px;
   line-height: 1.24;
+}
+@media (min-width: 721px) {
+  .site .index section {
+    padding-bottom: 3px;
+  }
+  .site .index .names li {
+    padding-block: 0;
+    line-height: 1.15;
+  }
 }
 .site .names a {
   display: block;

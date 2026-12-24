@@ -7,7 +7,7 @@ const QUESTIONS: [string, string][] = [
   ["Is there a better mix?", "Portfolio construction: compare today’s shares with calculated ones."],
   ["Would my strategy have worked?", "Backtesting: run a rule through the past, costs included."],
   ["Can I take the results with me?", "Reporting: the whole risk picture as a PDF."],
-  ["What does today’s news mean for it?", "Intelligence: news sentiment and a daily briefing written by AI."],
+  ["What does today’s news mean for it?", "Intelligence: every day’s headlines sorted into good and bad, and a daily briefing written by AI."],
 ];
 
 export default function Next() {

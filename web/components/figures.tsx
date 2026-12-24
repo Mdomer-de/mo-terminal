@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import { Tooltip, useDefinition, useFlashOnChange } from "@/components/ui";
-import { eur } from "@/lib/format";
+import { eur, pct, tone } from "@/lib/format";
 import type { Term } from "@/lib/glossary";
 
 export function Figures({ children, label, large = false }: { children: ReactNode; label?: string; large?: boolean }) {
@@ -42,6 +42,8 @@ export interface HoldingAmount {
   name: string;
   /** Gain or loss in EUR. */
   amount: number;
+  /** The holding's own move, shown beside the amount. */
+  move?: number;
   /** Not based on this holding's own prices. */
   estimated?: boolean;
 }
@@ -49,16 +51,20 @@ export interface HoldingAmount {
 /** Gain or loss per holding, in the order given. Lengths share one scale. */
 export function HoldingBars({ label, rows }: { label: string; rows: readonly HoldingAmount[] }) {
   const longest = Math.max(...rows.map((r) => Math.abs(r.amount)), 1e-9);
+  const columns = rows.some((r) => r.move !== undefined)
+    ? "grid-cols-[7.5rem_minmax(0,1fr)_4.5rem_3.75rem] sm:grid-cols-[11rem_minmax(0,1fr)_5rem_4rem]"
+    : "grid-cols-[9rem_minmax(0,1fr)_5rem] sm:grid-cols-[11rem_minmax(0,1fr)_5rem]";
   return (
     <ul aria-label={label} className="mt-2">
       {rows.map((r) => (
-        <li key={r.ticker} title={r.ticker} className="grid h-6 grid-cols-[9rem_minmax(0,1fr)_5rem] items-center gap-3 text-xs sm:grid-cols-[11rem_minmax(0,1fr)_5rem]">
+        <li key={r.ticker} title={r.ticker} className={`grid h-6 items-center gap-3 text-xs ${columns}`}>
           <span className="truncate">
             {r.name}
             {r.estimated && " *"}
           </span>
           <span aria-hidden className={`h-3 min-w-px ${r.amount < 0 ? "bg-down" : "bg-up"}`} style={{ width: `${(Math.abs(r.amount) / longest) * 100}%` }} />
           <span className="num text-right">{eur(r.amount)}</span>
+          {r.move !== undefined && <span className={`num text-right ${tone(r.move)}`}>{pct(r.move, 1, true)}</span>}
         </li>
       ))}
     </ul>

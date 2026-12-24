@@ -77,7 +77,11 @@ export type Term =
   | "borrowedShare"
   | "links"
   | "explained"
-  | "modelCheck";
+  | "modelCheck"
+  | "newsBasis"
+  | "newsLowest"
+  | "backAbove"
+  | "gainGone";
 
 export function define(term: Term, c: GlossaryContext): string {
   const window = `${c.lookbackYears}-year lookback`;
@@ -176,6 +180,14 @@ export function define(term: Term, c: GlossaryContext): string {
       return "R²: share of the holding's weekly moves that its links explain. The rest is the company's own news, which a market shock cannot show.";
     case "modelCheck":
       return "The model gets the real market moves of each past crisis. Its result stands next to what the same holdings really did. The gap shows how far a custom shock can be off.";
+    case "newsBasis":
+      return "Bought at the last close before the news and held without rebalancing, in EUR. Dividends are reinvested. The chart starts five trading days earlier.";
+    case "newsLowest":
+      return "Lowest daily close during the story compared with the last close before it.";
+    case "backAbove":
+      return "First daily close after the story that is higher than the last close before it.";
+    case "gainGone":
+      return "First daily close after the story that is no higher than the last close before it.";
     case "pairCorrelation":
       return `Correlation of the two holdings' daily EUR returns over the ${window}.`;
     case "pairBeta":

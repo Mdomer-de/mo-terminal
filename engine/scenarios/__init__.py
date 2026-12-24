@@ -1,6 +1,8 @@
-"""Stress testing: what past crises and custom shocks would do to a portfolio (code STRS)."""
+"""What past crises and custom shocks would do to a portfolio (code STRS), and what it did during
+news stories (code NEWS)."""
 
 from engine.scenarios.crises import CRISES, Crisis
+from engine.scenarios.news import StoryOutcome, story_outcome
 from engine.scenarios.replay import (
     Basis,
     Outcome,
@@ -34,6 +36,7 @@ __all__ = [
     "Sensitivity",
     "Shock",
     "ShockOutcome",
+    "StoryOutcome",
     "apply_shock",
     "crisis_moves",
     "measure_sensitivities",
@@ -41,4 +44,5 @@ __all__ = [
     "replay_crises",
     "saved_history",
     "shock_portfolio",
+    "story_outcome",
 ]
