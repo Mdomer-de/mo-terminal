@@ -282,6 +282,7 @@ class DatasetOut(Schema):
 
     as_of: str
     end: str
+    risk_end: str  # last complete trading day: risk figures stop here, today's value does not
     benchmark: str
     base_currency: str
     data_source: str

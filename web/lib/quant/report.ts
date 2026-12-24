@@ -3,6 +3,7 @@
 // notional or risk-free rate recomputes locally with no network round trip.
 
 import type { BetaMethod, Dataset, HoldingRisk, LookbackYears, MonteCarlo, RiskReport, VarRow } from "../types";
+import { DAYS_PER_YEAR, daysBetween } from "./positions";
 import * as q from "./risk";
 
 export const CONFIDENCES = [0.95, 0.99] as const;
@@ -22,7 +23,8 @@ export interface ReportSettings {
   riskFreeAnnual: number | null;
 }
 
-/** Returns for one lookback: the dataset slice from the window start (same as the engine). */
+/** Returns for one lookback: the dataset slice from the window start to the last complete trading
+ *  day (same as the engine). A day still in progress counts in today's value, never in a risk. */
 export interface LookbackData {
   dates: string[]; // return dates
   tickers: string[];
@@ -30,7 +32,19 @@ export interface LookbackData {
   assets: number[][]; // one return column per holding
   portfolio: number[];
   benchmark: number[];
-  lastPrices: Record<string, number>;
+  /** Calendar days behind the returns. */
+  days: number;
+  /** Daily returns a year of this window has. */
+  perYear: number;
+  /** The latest prices, and their change in one day. */
+  latest: Record<string, { price: number; change: number }>;
+}
+
+/** Where the risk figures stop in `ds.dates`: just after the last complete trading day. */
+function riskEnd(ds: Dataset): number {
+  const end = ds.risk_end;
+  const next = end ? ds.dates.findIndex((d) => d > end) : -1;
+  return next < 0 ? ds.dates.length : next;
 }
 
 const pctChange = (p: readonly number[]) => p.slice(1).map((v, i) => v / p[i] - 1);
@@ -39,18 +53,28 @@ export function sliceLookback(ds: Dataset, years: LookbackYears): LookbackData {
   const window = ds.windows.find((w) => w.years === years);
   if (!window) throw new Error(`No usable ${years}-year price history for this portfolio.`);
   const from = ds.dates.findIndex((d) => d >= window.start);
-  const assets = ds.tickers.map((t) => pctChange(ds.prices[t].slice(from)));
+  const to = riskEnd(ds);
+  const returnsOf = (t: string) => pctChange(ds.prices[t].slice(from, to));
+  const assets = ds.tickers.map(returnsOf);
   const weights = ds.tickers.map((t) => ds.weights[t]);
   const n = assets.length ? assets[0].length : 0;
+  const days = daysBetween(ds.dates[from], ds.dates[to - 1]);
   const portfolio = Array.from({ length: n }, (_, i) => assets.reduce((s, col, j) => s + col[i] * weights[j], 0));
   return {
-    dates: ds.dates.slice(from + 1),
+    dates: ds.dates.slice(from + 1, to),
     tickers: ds.tickers,
     weights,
     assets,
     portfolio,
-    benchmark: pctChange(ds.prices[ds.benchmark].slice(from)),
-    lastPrices: Object.fromEntries(ds.tickers.map((t) => [t, ds.prices[t][ds.prices[t].length - 1]])),
+    benchmark: returnsOf(ds.benchmark),
+    days,
+    perYear: (n * DAYS_PER_YEAR) / days,
+    latest: Object.fromEntries(
+      ds.tickers.map((t) => {
+        const [before, price] = ds.prices[t].slice(-2);
+        return [t, { price, change: price / before - 1 }];
+      }),
+    ),
   };
 }
 
@@ -71,7 +95,7 @@ export function averageEstr(ds: Dataset, years: LookbackYears): number | null {
   const rates = ds.risk_free?.rates;
   if (!window || !rates || rates.length !== ds.dates.length) return null;
   const from = ds.dates.findIndex((d) => d >= window.start);
-  return q.mean(rates.slice(from + 1));
+  return q.mean(rates.slice(from + 1, riskEnd(ds)));
 }
 
 const finite = (x: number): number | null => (Number.isFinite(x) ? x : null);
@@ -114,10 +138,10 @@ function holdingRows(ds: Dataset, d: LookbackData, m: BetaMethod): HoldingRisk[]
       weight: d.weights[i],
       currency: ds.currencies[t],
       source: ds.sources[t] ?? "live",
-      last_price_eur: d.lastPrices[t],
-      day_change: r[r.length - 1],
+      last_price_eur: d.latest[t].price,
+      day_change: d.latest[t].change,
       period_return: q.totalReturn(r),
-      annualized_volatility: q.annualizedVolatility(r),
+      annualized_volatility: q.annualizedVolatility(r, d.perYear),
       beta: finite(q.beta(r, d.benchmark, d.dates, m)),
       var_95: q.historicalVar(r, 0.95),
       last_move: ds.last_moves?.[t],
@@ -141,7 +165,7 @@ export function buildRiskReport(
   const estr = averageEstr(ds, s.lookbackYears);
   const rf = s.riskFreeAnnual ?? estr ?? 0;
   const dd = q.maxDrawdown(r, d.dates);
-  const ewma = q.ewmaVolatility(r, EWMA_LAMBDA);
+  const ewma = q.ewmaVolatility(r, d.perYear, EWMA_LAMBDA);
   const corr = q.correlationMatrix(d.assets, d.dates, m);
 
   const rollingVars = q.rollingHistoricalVars(r, CONFIDENCES, ROLLING_VAR_WINDOW);
@@ -175,8 +199,8 @@ export function buildRiskReport(
     },
     kpis: {
       total_return: q.totalReturn(r),
-      annualized_return: q.annualizedReturn(r),
-      annualized_volatility: q.annualizedVolatility(r),
+      annualized_return: q.annualizedReturn(r, d.days),
+      annualized_volatility: q.annualizedVolatility(r, d.perYear),
       ewma_volatility: ewma[ewma.length - 1],
       beta: finite(q.beta(r, b, d.dates, m)),
       beta_by_method: {
@@ -185,9 +209,9 @@ export function buildRiskReport(
         dimson: finite(q.beta(r, b, d.dates, "dimson")),
       },
       correlation_to_benchmark: finite(q.correlation(r, b, d.dates, m)),
-      tracking_error: finite(q.trackingError(r, b, d.dates, m)),
-      sharpe: finite(q.sharpeRatio(r, rf)),
-      sortino: finite(q.sortinoRatio(r, rf)),
+      tracking_error: finite(q.trackingError(r, b, d.dates, m, d.perYear)),
+      sharpe: finite(q.sharpeRatio(r, d.perYear, rf)),
+      sortino: finite(q.sortinoRatio(r, d.perYear, rf)),
       max_drawdown: dd.max_drawdown,
       current_drawdown: dd.current_drawdown,
       var_95: q.historicalVar(r, 0.95),
@@ -211,7 +235,7 @@ export function buildRiskReport(
         benchmark: series(q.wealthIndex(b).map((w) => w * 100)),
         drawdown: series(q.drawdownSeries(r)),
         benchmark_drawdown: series(q.drawdownSeries(b)),
-        rolling_vol: series(q.rollingVolatility(r, ROLLING_VOL_WINDOW)),
+        rolling_vol: series(q.rollingVolatility(r, d.perYear, ROLLING_VOL_WINDOW)),
         ewma_vol: series(ewma),
         rolling_beta: series(q.rollingBeta(r, b, d.dates, ROLLING_BETA_WINDOW, m)),
         rolling_var_95: series(rollingVars[0]),

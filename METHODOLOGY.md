@@ -8,7 +8,13 @@ limitations, and references. Conventions used throughout:
 - **Returns:** simple daily returns `r_t = P_t / P_{t-1} − 1` on adjusted closes (dividends and
   splits included).
 - **Portfolio:** constant weights, rebalanced daily: `r_p,t = Σ w_i · r_i,t`.
-- **Annualisation:** 252 trading days.
+- **Annualisation (v0.4.4, `engine/annual.py`):** by what the data really holds, not a fixed 252 days.
+  - `P`, the return days per year: `n / (D / 365)`, with `n` daily returns over `D` calendar days. A return
+    day is a day on which at least one market in the list traded, the currency market included. Germany and the
+    US have different holidays, so the demo portfolio has about 260 a year. A list with German shares only has
+    about 254.
+  - Volatility, EWMA, Sharpe, Sortino and daily tracking error use `√P`. Weekly figures use √52.
+  - Yearly returns use calendar time: `(1 + total)^(365 / D) − 1`.
 - **Sign of VaR/CVaR:** reported as a *positive loss*. "VaR 99% = 2.35%" means a loss larger than
   2.35% of portfolio value should occur on about 1 day in 100.
 
@@ -51,6 +57,25 @@ closes shows up in European stocks the *next* day. This *asynchronous trading* b
 cross-region correlations and betas toward zero (see §3 for the estimators that correct it). Currency inference by suffix is a
 heuristic. Market open/closed status uses regular session hours and the published XETRA and
 NYSE holidays (from the nightly snapshot); early closes are not modelled.
+
+### Days that are not over (`engine/data/gaps.py`, `market.py`, v0.4.4)
+
+A day counts in the risk figures only when it is complete. The latest day is left out of every return
+series (volatility, VaR and its backtest, drawdown, correlation, Monte Carlo, crisis comparison) while one of
+these holds:
+
+- a market in the list that trades that day has not been closed for at least 15 minutes, or
+- a security whose market traded that day has no price for it yet.
+
+A market that is closed all day (a holiday) does not hold the day up. The latest price still counts in the
+portfolio's current value, "1D" and "Today", and `DATA` names the day that was left out.
+
+Without this rule, an evening on which Frankfurt has closed and New York is still trading would enter the VaR
+backtest as a full day.
+
+**A known gap.** The source has no closing prices for the European-listed funds on 18 and 21 December 2026: IWDA.AS,
+EXS1.DE, and also EUNL.DE, the same world fund on XETRA. So one cannot fill in for the other. The days are
+bridged and labelled as described above. No price is made up.
 
 ### One dataset, sliced per lookback (v0.2)
 
@@ -102,12 +127,12 @@ is treated as stale and live data is fetched instead.
 
 ## 2. Volatility (`engine/risk/volatility.py`)
 
-**Sample volatility.** `σ_ann = stdev(r, ddof=1) · √252`. Every day in the window counts
+**Sample volatility.** `σ_ann = stdev(r, ddof=1) · √P` (`P`: return days per year, see Conventions). Every day in the window counts
 equally.
 
 **EWMA volatility (RiskMetrics 1996).**
 `σ²_t = λ σ²_{t−1} + (1 − λ) r²_t`, with `λ = 0.94` and seed `σ²_0 = r²_0`; annualised as
-`√(252 σ²_t)`. The weight on a day *k* days ago decays as `λ^k`, so about half of the weight sits
+`√(P σ²_t)`. The weight on a day *k* days ago decays as `λ^k`, so about half of the weight sits
 on the last ~11 days. It reacts quickly to new turbulence, which is why the terminal flags EWMA
 vol above the long-run figure.
 
@@ -123,7 +148,7 @@ data — planned with the regime work in v0.8); the seed matters for the first f
 
 - **Beta:** `β = Cov(r_p, r_b) / Var(r_b)` (OLS slope on the benchmark).
 - **Correlation:** Pearson.
-- **Tracking error:** `stdev(r_p − r_b) · √P`, with `P = 252` for daily and `52` for weekly returns.
+- **Tracking error:** `stdev(r_p − r_b) · √P`, with `P` = return days per year for daily and `52` for weekly returns.
 
 Default benchmark: `IWDA.AS`, a EUR-listed MSCI World tracker, chosen because the demo
 portfolio is global and EUR-based.
@@ -166,7 +191,7 @@ shows 0.40. European holdings, which close at the same time as the benchmark, ba
 
 For the Dimson method, correlation and tracking error use the matching lead/lag-adjusted
 covariance `Cov* = Σ_{k=−1..1} Cov(r_a,t, r_b,t+k)`: correlation `= Cov* / (σ_a σ_b)` (capped to
-[−1, 1]) and tracking error `= √(σ_a² + σ_b² − 2 Cov*) · √252`.
+[−1, 1]) and tracking error `= √(σ_a² + σ_b² − 2 Cov*) · √P`.
 
 The toggle spans one lag *and* one lead. A lag alone (benchmark on day `t−1`) captures assets that
 react late to the benchmark; for US stocks against a European-listed benchmark the missing
@@ -185,7 +210,7 @@ effect in theory but its extra coefficients are noisier.
 | AAPL | 0.40 | 1.01 | 1.27 |
 | SAP.DE (same close as benchmark) | 1.03 | 1.28 | 0.99 |
 | Portfolio | 0.68 | 0.93 | 0.97 |
-| Portfolio tracking error | 11.3% | 7.8% | 7.1% |
+| Portfolio tracking error | 11.5% | 7.8% | 7.2% |
 
 *Test references:* the closed-form model above with `Var(u) = Var(v)` and `β = 1.2` gives daily
 `0.60`, weekly `1.2 · 9/10 = 1.08` (4 of 5 after-close shocks fall in the same Monday-to-Friday
@@ -211,11 +236,15 @@ itself information**.
 | **Historical simulation** | `VaR = −q_{1−c}(r)` (empirical quantile, linear interpolation). `CVaR = −mean(r | r ≤ q_{1−c})` | The future looks like the sampled past | Blind to anything not in the window; noisy at 99% with ~750 points |
 | **Parametric (normal)** | `VaR = −(μ + σ z_{1−c})`; `CVaR = σ φ(z_c)/(1−c) − μ` | Normal returns | Underestimates tail risk when returns have fat tails |
 | **Cornish-Fisher (modified VaR)** | `z_cf = z + (z²−1)S/6 + (z³−3z)K/24 − (2z³−5z)S²/36`; `VaR = −(μ + σ z_cf)` | Normal corrected for skew `S` and excess kurtosis `K` | An approximation that can misbehave for extreme `S`/`K` |
-| **Monte Carlo** | 50,000 draws of asset returns from a multivariate Student-t (5 df), mean = sample mean, covariance = **Ledoit-Wolf shrinkage**; t draws are rescaled so variance matches. VaR/CVaR taken from the simulated portfolio returns. | Joint t distribution, stable covariance | Model-dependent; the degrees of freedom are fixed, not fitted |
+| **Monte Carlo** | 50,000 draws of asset returns from a multivariate Student-t (5 df), mean = sample mean, covariance = **sample covariance** (see below); t draws are rescaled so variance matches. VaR/CVaR taken from the simulated portfolio returns. | Joint t distribution, past covariances | Model-dependent; the degrees of freedom are fixed, not fitted |
 
-**Why Ledoit-Wolf?** With 12 assets and ~750 days the sample covariance is noisy. Shrinkage pulls
-it toward a structured target, which gives a better-conditioned, more stable matrix (Ledoit &
-Wolf, 2004).
+**Why the sample covariance (v0.4.4)?** With 12 holdings and 250 or more days it is reliable, and it gives
+the simulation exactly the portfolio's own past volatility. Until v0.4.3 the covariance was always shrunk
+(Ledoit & Wolf, 2004), which weakens the links between holdings. That lowered the simulated risk of the demo
+portfolio by about 5% over one year and 1.4% over three.
+
+**When shrinkage stays:** with fewer than **10 days per holding** (under 120 days for 12 holdings) the
+sample covariance is mostly noise, and Ledoit-Wolf is used instead.
 
 **Why Student-t?** Daily equity returns have fatter tails than the normal distribution (the demo
 portfolio's excess kurtosis is about 4). A t distribution with 5 df puts more probability on large
@@ -310,9 +339,9 @@ and 63 days is a short window (standard error of ρ ≈ 0.12 when ρ ≈ 0).
 
 ## 8. Performance (`engine/risk/performance.py`)
 
-- Total return `Π(1 + r) − 1`; annualised return `(Π(1 + r))^{252/n} − 1` (geometric).
-- Sharpe `= mean(r − r_f/252) / stdev(r − r_f/252) · √252`.
-- Sortino `= mean(r − r_f/252) / DD · √252`, where `DD = √(mean(min(r − r_f/252, 0)²))`.
+- Total return `Π(1 + r) − 1`; annualised return `(Π(1 + r))^{365/D} − 1` (compound, `D` calendar days).
+- Sharpe `= mean(r − r_f/P) / stdev(r − r_f/P) · √P`.
+- Sortino `= mean(r − r_f/P) / DD · √P`, where `DD = √(mean(min(r − r_f/P, 0)²))`.
 
 ### Risk-free rate (`engine/data/rates.py`, v0.2.6)
 
@@ -332,11 +361,11 @@ On the frozen 2026-11-30 data:
 
 | Lookback | Average €STR | Sharpe at 0% → €STR | Sortino at 0% → €STR |
 |---|---|---|---|
-| 1Y | 2.10% | 0.95 → 0.80 | 1.46 → 1.22 |
-| 3Y | 2.70% | 1.47 → 1.28 | 2.15 → 1.85 |
-| 5Y | 2.18% | 1.12 → 0.98 | 1.68 → 1.46 |
+| 1Y | 2.10% | 0.96 → 0.82 | 1.48 → 1.24 |
+| 3Y | 2.70% | 1.49 → 1.30 | 2.18 → 1.89 |
+| 5Y | 2.18% | 1.14 → 1.00 | 1.71 → 1.49 |
 
-- **Manual rate:** `PF` accepts a fixed rate from −5% to 20% instead (0% gives the v0.1 figures).
+- **Manual rate:** `PF` accepts a fixed rate from −5% to 20% instead (0% gives the ratios without a risk-free rate).
 - **Availability:** the ECB's server can take 10 seconds or hang, so no request waits for it. The API
   answers from the rates it holds, first a copy saved in the repository
   (`data/snapshot/estr.csv`), and refreshes them once a day in the background. `DATA` shows the
@@ -523,6 +552,9 @@ closes, dividends added by hand and ECB rates: 2008 −44.37% (engine −44.34%)
 (−31.41%), 2022 −19.37% (−19.29%). The differences come from the time of day of the exchange rate.
 
 **Limitations.**
+- **The world index of 2008 leaves out dividends** (v0.4.4). The world fund did not exist yet, so a price index stands
+  in, while the portfolio's own prices include dividends. With dividends the world's loss would be about 1.3 to 1.5
+  points smaller. The page says so. COVID and 2022 use the fund itself.
 - History does not repeat: these are three past crises, not a forecast of the next one.
 - **Survivorship bias:** today's holdings all survived 2008, so the replay looks kinder than reality was.
 - A company in 2008 was a different business from today's, with other debts and products.

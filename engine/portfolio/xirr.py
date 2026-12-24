@@ -18,9 +18,9 @@ import math
 from collections.abc import Sequence
 from datetime import date
 
+from engine.annual import DAYS_PER_YEAR
 from engine.errors import PortfolioError
 
-DAYS_PER_YEAR = 365.0
 TOLERANCE = 1e-12
 MAX_NEWTON_STEPS = 50
 MAX_BISECTION_STEPS = 400

@@ -279,7 +279,7 @@ test.describe("the eight questions", () => {
   test("a visitor's own list is named as such, and the example is one click away", async ({ page }) => {
     await page.goto("/");
     await page.evaluate(() =>
-      window.localStorage.setItem("mo-terminal.portfolio.v1", JSON.stringify({ holdings: [{ ticker: "SAP.DE", weight: 0.5 }, { ticker: "AAPL", weight: 0.5 }] })),
+      window.sessionStorage.setItem("mo-terminal.portfolio.v1", JSON.stringify({ holdings: [{ ticker: "SAP.DE", weight: 0.5 }, { ticker: "AAPL", weight: 0.5 }] })),
     );
     await page.goto("/answers/inside");
     await expect(page.getByText("Analysis of your own list: 2 holdings.")).toBeVisible();
@@ -388,7 +388,7 @@ test.describe("the example portfolio on the website", () => {
     await expect(sentence(page)).toContainText("was worth");
     const before = await sentence(page).innerText();
     await page.evaluate(() =>
-      window.localStorage.setItem("mo-terminal.portfolio.v1", JSON.stringify({ holdings: [{ ticker: "SAP.DE", weight: 0.5 }, { ticker: "AAPL", weight: 0.5 }], investedEur: 5000 })),
+      window.sessionStorage.setItem("mo-terminal.portfolio.v1", JSON.stringify({ holdings: [{ ticker: "SAP.DE", weight: 0.5 }, { ticker: "AAPL", weight: 0.5 }], investedEur: 5000 })),
     );
     await page.reload();
     await expect(sentence(page)).toHaveText(before);

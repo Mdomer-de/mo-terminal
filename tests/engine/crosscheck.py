@@ -313,7 +313,7 @@ def risk_free() -> dict[str, Any]:
     out: dict[str, Any] = {}
     for years in LOOKBACK_YEARS:
         md = frozen_dataset().lookback(years)
-        rate = frozen_risk_free().average(md.prices.index[0])
+        rate = frozen_risk_free().average(md.prices.index[0], md.returns.index[-1])
         kpis = build_risk_report(md, RiskSettings(risk_free_annual=rate)).kpis
         out[str(years)] = {"average": rate, "sharpe": kpis.sharpe, "sortino": kpis.sortino}
     return out

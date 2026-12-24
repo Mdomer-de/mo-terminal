@@ -15,7 +15,7 @@ async function serveSnapshot(page: Page) {
 async function openPortfolio(page: Page) {
   await serveSnapshot(page);
   await page.goto("/portfolio");
-  await page.evaluate(() => window.localStorage.clear());
+  await page.evaluate(() => window.sessionStorage.clear());
   await page.reload();
   await expect(page.getByRole("region", { name: "Holdings" })).toBeVisible({ timeout: 45_000 });
 }

@@ -4,24 +4,18 @@ import { DEFAULTS, parseRiskFree, restoreSettings } from "../settings";
 
 const holdings = [{ ticker: "SAP.DE", weight: 1 }];
 
-describe("restoring saved settings", () => {
+describe("restoring the settings of a visit", () => {
   it("fills in defaults, €STR included", () => {
-    expect(restoreSettings({ holdings })).toEqual({ ...DEFAULTS, holdings });
+    expect(restoreSettings(JSON.stringify({ holdings }))).toEqual({ ...DEFAULTS, holdings });
     expect(DEFAULTS.riskFreeManual).toBeNull();
   });
-  it("turns the old 0% default into €STR but keeps a rate the user chose", () => {
-    const old = restoreSettings({ holdings, riskFreeAnnual: 0 });
-    expect(old?.riskFreeManual).toBeNull();
-    expect(old).not.toHaveProperty("riskFreeAnnual");
-    expect(restoreSettings({ holdings, riskFreeAnnual: 0.03 })?.riskFreeManual).toBe(0.03);
+  it("keeps what was changed, a manual 0% included", () => {
+    const changed = { ...DEFAULTS, holdings, riskFreeManual: 0, investedEur: 5000, lookbackYears: 1 };
+    expect(restoreSettings(JSON.stringify(changed))).toEqual(changed);
   });
-  it("keeps a manual 0% set since v0.2.6", () => {
-    expect(restoreSettings({ holdings, riskFreeManual: 0 })?.riskFreeManual).toBe(0);
+  it("rejects anything without a portfolio", () => {
+    for (const bad of [null, "null", "{}", '{"holdings":[]}', '{"holdings":"x"}', "{not json"]) expect(restoreSettings(bad)).toBeNull();
   });
-  it("rejects storage without a portfolio", () => {
-    for (const bad of [null, {}, { holdings: [] }, { holdings: "x" }]) expect(restoreSettings(bad)).toBeNull();
-  });
-  it("maps old lookbacks", () => expect(restoreSettings({ holdings, lookbackYears: 2 as 3 })?.lookbackYears).toBe(3));
 });
 
 describe("manual risk-free rate", () => {

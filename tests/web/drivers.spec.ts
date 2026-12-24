@@ -38,7 +38,7 @@ async function open(page: Page, saved?: object, address = "/risk-drivers") {
   await page.clock.setFixedTime(NIGHT);
   await page.route("**/data/snapshot*.json", (route) => route.fulfill({ status: 200, contentType: "application/json", body: nightly }));
   // Stored before the app starts: a page still loading would save the example portfolio over it.
-  if (saved) await page.addInitScript((s) => window.localStorage.setItem("mo-terminal.portfolio.v1", JSON.stringify(s)), saved);
+  if (saved) await page.addInitScript((s) => window.sessionStorage.setItem("mo-terminal.portfolio.v1", JSON.stringify(s)), saved);
   await page.goto(address);
 }
 

@@ -12,6 +12,8 @@ import type { StressPath, StressReplay, StressReplays } from "@/lib/types";
 import { Basis, LeftOutNote, Tile, useVar99, WIDE_ONLY, type StressProps } from "./shared";
 
 const estimateNote = (p: StressPath) => `No prices in this crisis. Estimated from the ${p.stand_in}, scaled by a beta of ${num(p.beta)}.`;
+/** The world index of 2007 to 2009 is a price index (engine/scenarios/stand_ins.py). */
+const WITHOUT_DIVIDENDS = "World share index";
 const endOf = (growth: readonly number[]) => growth[growth.length - 1] - 1;
 
 /** The three crises side by side. Their small charts share one height scale, so the deepest
@@ -167,6 +169,9 @@ export function CrisisReplay({ ticker, weightsName, nameOf, replay, benchmark, o
             <Figure label="Worst day / VaR" value={var99 ? `${num(-outcome.worst_day_return / var99, 1)}×` : "—"} sub={`VaR 99% ${pct(var99)}`} term="worstDayVsVar" />
             {market && <Figure label={sentenceCase(benchmarkName(benchmark))} value={pct(endOf(market.growth), 1, true)} sub={market.kind === "estimated" ? "estimated" : "same days"} tone={tone(endOf(market.growth))} />}
           </Figures>
+          {market?.stand_in === WITHOUT_DIVIDENDS && (
+            <p className="text-xs text-dim">The world index used here leaves out dividends. With them, its loss would be about 1 to 2 points smaller.</p>
+          )}
           <div className="min-h-60 flex-1" role="img" aria-label={`Change since the peak: ${ticker ?? "this portfolio"} ${pct(outcome.total_return, 1, true)}`}>
             <ReplayChart replay={replay} outcome={outcome} subject={ticker ? nameOf(ticker) : "This portfolio"} benchmark={sentenceCase(benchmarkName(benchmark))} />
           </div>

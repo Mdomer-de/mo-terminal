@@ -24,7 +24,7 @@ async function open(page: Page, address = "/stress-test", snapshot = nightly) {
   await page.clock.setFixedTime(NIGHT);
   await page.route("**/data/snapshot*.json", (route) => route.fulfill({ status: 200, contentType: "application/json", body: snapshot }));
   await page.goto(address);
-  await page.evaluate(() => window.localStorage.clear());
+  await page.evaluate(() => window.sessionStorage.clear());
   await page.reload();
   await expect(panel(page).getByRole("group", { name: "Crash" })).toBeVisible({ timeout: 45_000 });
 }
@@ -206,14 +206,9 @@ test("375px: the custom shock fits a phone without sideways scrolling or console
   expect(errors).toEqual([]);
 });
 
-test("STRS, older links and saved panels lead to the page; a holding there tests just it", async ({ page }) => {
+test("STRS and older links lead to the page; a holding there tests just it", async ({ page }) => {
   await open(page);
-  // The dashboard as an earlier version saved it, with the stress test in the first panel.
-  await page.evaluate(() =>
-    window.localStorage.setItem("mo-terminal.layout.v1", JSON.stringify({ active: 0, size: 4, panels: [[{ code: "STRS" }], [{ code: "VAR" }], [{ code: "ROLL" }], [{ code: "CORR" }]] })),
-  );
   await page.goto("/terminal");
-  await expect(page.getByTestId("panel-1").locator("header")).toContainText("RISK");
   const bar = page.getByRole("combobox", { name: "Command" });
   await bar.fill("STRS SAP.DE");
   await bar.press("Enter");
@@ -230,4 +225,13 @@ test("STRS, older links and saved panels lead to the page; a holding there tests
 test("a made-up ticker in the address shows the whole portfolio", async ({ page }) => {
   await open(page, "/stress-test?ticker=<b>x");
   await expect(rows(page)).toHaveCount(12);
+});
+
+test("2008 says that its world index leaves out dividends; the other crises do not need to", async ({ page }) => {
+  await open(page);
+  const note = panel(page).getByText("The world index used here leaves out dividends.");
+  await panel(page).getByRole("button", { name: /2008/ }).click();
+  await expect(note).toBeVisible();
+  await panel(page).getByRole("button", { name: /COVID/ }).click();
+  await expect(note).toHaveCount(0);
 });

@@ -43,6 +43,20 @@ CALENDARS: dict[str, str] = {
 # Free data is delayed by 15-20 minutes: today's price is expected an hour after the open.
 PRICE_DUE_AFTER_OPEN = timedelta(hours=1)
 FIRST_SESSION = "2007-01-01"  # before the oldest crisis replay (2007-10-09)
+# The final price is out this long after the close (the free data is delayed by 15 minutes).
+PRICE_FINAL_AFTER_CLOSE = timedelta(minutes=15)
+# Where the shares of an index trade: an index has no exchange suffix of its own.
+INDEX_HOME: dict[str, str] = {
+    **dict.fromkeys(("^GSPC", "^TNX", "^990100-USD-STRD"), US),
+    "^GDAXI": ".DE",
+    "^STOXX50E": ".DE",
+    "^FTSE": ".L",
+    "^SSMI": ".SW",
+    "^GSPTSE": ".TO",
+    "^N225": ".T",
+    "^HSI": ".HK",
+    "^AXJO": ".AX",
+}
 _CURRENCY_PAIR = re.compile(r"-[A-Z]{3,}$")  # BTC-USD trades every day; BRK-B is a US share
 _DATES_SHOWN = 3
 
@@ -68,6 +82,36 @@ def _opens(mic: str) -> pd.Series:
     """Opening time (UTC) of every session of an exchange."""
     opens: pd.Series = xcals.get_calendar(mic, start=FIRST_SESSION).opens
     return opens
+
+
+@lru_cache(maxsize=len(CALENDARS))
+def _closes(mic: str) -> pd.Series:
+    """Closing time (UTC) of every session of an exchange, half days included."""
+    closes: pd.Series = xcals.get_calendar(mic, start=FIRST_SESSION).closes
+    return closes
+
+
+def last_day_is_complete(prices: pd.DataFrame, now: datetime | None = None) -> bool:
+    """Whether the last row of ``prices`` is a full trading day for every column.
+
+    It is not while a market that trades that day is still open (or has yet to open), or while its
+    price is missing. A market closed for the whole day does not hold it up. Exchange rates follow
+    the others; anything else without a calendar trades until midnight UTC.
+    """
+    day, clock = pd.Timestamp(prices.index[-1]), pd.Timestamp(now or datetime.now(UTC))
+    for ticker, price in prices.iloc[-1].items():
+        name = str(ticker)
+        if name.endswith("=X"):
+            continue
+        mic = CALENDARS.get(INDEX_HOME.get(name) or exchange_of(name) or "")
+        if mic is None:
+            if clock < day.tz_localize(UTC) + pd.Timedelta(days=1):
+                return False
+            continue
+        close = _closes(mic).get(day)
+        if close is not None and (clock < close + PRICE_FINAL_AFTER_CLOSE or pd.isna(price)):
+            return False
+    return True
 
 
 def trading_days(ticker: str, first: pd.Timestamp, end: date, now: datetime) -> pd.DatetimeIndex:

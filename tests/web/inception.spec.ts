@@ -66,7 +66,7 @@ for (const address of ["/portfolio", "/answers/growing"]) {
 
     const { dataset } = withDates({ start: "2023-09-14", limited_by: ["AAPL"], launch: "2026-10-30" });
     await page.route("**/api/dataset", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...dataset, tickers: ["SAP.DE", "AAPL"], weights: { "SAP.DE": 0.5, AAPL: 0.5 } }) }));
-    await page.evaluate((own) => window.localStorage.setItem("mo-terminal.portfolio.v1", JSON.stringify(own)), OWN);
+    await page.evaluate((own) => window.sessionStorage.setItem("mo-terminal.portfolio.v1", JSON.stringify(own)), OWN);
     await page.reload();
     await expect(page.getByText("Starts on 14 September 2023 instead of 3 January 2022, because Apple has no earlier prices.")).toBeVisible({ timeout: 45_000 });
     await expect(launch(page)).toHaveCount(0);

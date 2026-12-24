@@ -66,9 +66,10 @@ class RiskFree:
     last_date: pd.Timestamp  # latest published rate used
     source: RateSource
 
-    def average(self, start: pd.Timestamp) -> float:
-        """Mean rate over the return dates of a lookback whose first *price* date is ``start``."""
-        window = self.rates.loc[self.rates.index > start]
+    def average(self, start: pd.Timestamp, end: pd.Timestamp) -> float:
+        """Mean rate over the return dates of a lookback: after its first *price* date ``start``,
+        up to its last return on ``end``."""
+        window = self.rates.loc[(self.rates.index > start) & (self.rates.index <= end)]
         if window.empty:
             raise DataUnavailableError(f"No {ESTR_NAME} values after {start.date()}.")
         return float(window.mean())

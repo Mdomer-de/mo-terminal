@@ -1155,7 +1155,7 @@ the right place, and a check on laptop and phone size found no errors.
 **Known small bug, not part of this release:** refreshing the prices by hand on a stock market holiday drops that day from the holiday
 list. So on 24 December the terminal shows XETRA as open while the engine sleeps. It corrects itself the same evening.
 
-## 2026-12-24 — v0.4.4: no waiting for the engine
+## 2026-12-24 — v0.4.4: no waiting, fresh visits, exact yearly figures
 **Mo reported:** the terminal does not load with the saved prices, it waits.
 
 **What was wrong**
@@ -1175,4 +1175,34 @@ list. So on 24 December the terminal shows XETRA as open while the engine sleeps
 **Known, not changed:** the job that keeps the engine awake is planned every 10 minutes, but GitHub starts it only every 40 to 60 minutes. The
 engine sleeps after 15, so shares outside the example can still take 30 to 60 seconds.
 
-**Checks:** 245 unit, 351 engine and API, and 155 browser tests, five of them new: four with an engine that never answers.
+**Mo then asked for six fixes in the same release,** each with the values expected.
+
+| What | Expected | Measured (prices of 24 December) |
+|---|---|---|
+| Volatility, 3 years | 14.1% → 14.4% | 14.14% → 14.36% |
+| Yearly return, 3 years | 21.1% → 21.8% | 21.06% → 21.74% |
+| Monte Carlo VaR 95%, 1 year | 1.33% → 1.40% | 1.33% → 1.40% |
+| Monte Carlo VaR 95%, 3 years | 1.29% → 1.31% | 1.287% → 1.304% |
+| 2008: dividends missing in the world index | about 2 points | 1.3 to 1.5 points |
+
+1. **Fresh start.** Changes live in the browser tab, not on the computer. Old entries are deleted on the first visit.
+2. **Yearly figures.** The real number of days is counted in each window: about 260. Yearly returns use the calendar.
+3. **Monte Carlo.** The sample covariance. Shrinkage lowered the one-year risk by 4.6% and the three-year risk by 1.4%.
+4. **Unfinished days.** The latest day counts only when all its markets are closed and all prices are there.
+5. **Missing prices.** Downloaded again: still no closing price on 18 and 21 December for IWDA.AS and EXS1.DE. **Mo's
+   replacement, EUNL.DE, is missing on the same days,** so it cannot help and was not built. In five years there is no day on which EUNL.DE
+   has a price and IWDA.AS has none. The labels stay.
+6. **2008.** Confirmed: the world index is a price index. In the 2008 window, dividends are worth 1.3 to 1.5 points, less than
+   the 2 points expected (a longer window would give more). The page says "about 1 to 2 points".
+
+**How it was checked:** old and new results were compared field by field on the frozen prices. Only the yearly figures and Monte Carlo
+moved, the yearly ones by one factor per window (1.013 to 1.016). Daily VaR, CVaR, falls, betas and correlations are the same to the last digit.
+
+**My own choices (flag if you disagree)**
+- "Too few days" for Monte Carlo means **fewer than 10 days per holding**.
+- A day is complete 15 minutes after the last market closes, because the closing auction takes a few minutes.
+- The code that translated settings from before v0.2.6 is gone. It had no use left once every visit starts fresh.
+
+**Checks:** 246 unit, 359 engine and API, and 157 browser tests. New ones cover the fresh start (refresh, other pages, new tab, old entries), days
+that are not over, the real number of days, both covariance rules and the 2008 sentence. Tonight's data was built with the new engine: with the final
+US prices of 24 December the 3-year return is 21.9%, volatility 14.4%.

@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from engine.annual import annualise, days_covered, returns_per_year
 from engine.risk import correlation as corr
 from engine.risk import drawdown as dd
 from engine.risk import market_sensitivity as ms
@@ -26,19 +27,19 @@ def series(values: list[float]) -> pd.Series:
 def test_annualized_volatility_hand_checked() -> None:
     # returns +1%, -1% alternating: sample sd = 0.01 * sqrt(n/(n-1)); n=4 -> 0.011547
     r = series([0.01, -0.01, 0.01, -0.01])
-    assert annualized_volatility(r) == pytest.approx(0.01 * math.sqrt(4 / 3) * math.sqrt(252))
+    assert annualized_volatility(r, 260) == pytest.approx(0.01 * math.sqrt(4 / 3) * math.sqrt(260))
 
 
 def test_annualized_volatility_needs_two_points() -> None:
-    assert math.isnan(annualized_volatility(series([0.01])))
+    assert math.isnan(annualized_volatility(series([0.01]), 260))
 
 
 def test_ewma_variance_recursion_hand_checked() -> None:
     # lambda 0.9: s0 = 1e-4; s1 = .9e-4 + .1*4e-4 = 1.3e-4; s2 = 1.17e-4 + .1e-4 = 1.27e-4
     out = ewma_variance(series([0.01, 0.02, -0.01]), lam=0.9)
     assert out.to_list() == pytest.approx([1e-4, 1.3e-4, 1.27e-4])
-    assert ewma_volatility(series([0.01, 0.02, -0.01]), lam=0.9).iloc[-1] == pytest.approx(
-        math.sqrt(1.27e-4 * 252)
+    assert ewma_volatility(series([0.01, 0.02, -0.01]), 260, lam=0.9).iloc[-1] == pytest.approx(
+        math.sqrt(1.27e-4 * 260)
     )
 
 
@@ -54,7 +55,7 @@ def test_beta_of_scaled_series_is_scale() -> None:
     b = series([0.01, -0.02, 0.015, 0.003, -0.007])
     assert ms.beta(2 * b + 0.001, b) == pytest.approx(2.0)
     assert ms.correlation(-b, b) == pytest.approx(-1.0)
-    assert ms.tracking_error(b, b) == pytest.approx(0.0)
+    assert ms.tracking_error(b, b, 260) == pytest.approx(0.0)
 
 
 def test_beta_with_flat_benchmark_is_nan() -> None:
@@ -92,7 +93,7 @@ def test_daily_beta_is_biased_and_weekly_dimson_correct_it() -> None:
     assert ms.correlation(a, b, "dimson") == pytest.approx(1.00, abs=0.02)
     assert ms.correlation(a, b, "weekly") > 0.85
     # Tracking error shrinks once the timing noise is removed
-    assert ms.tracking_error(a, b, "dimson") < ms.tracking_error(a, b, "daily")
+    assert ms.tracking_error(a, b, 260, "dimson") < ms.tracking_error(a, b, 260, "daily")
 
 
 def test_dimson_beta_is_sum_of_lead_lag_coefficients_exactly() -> None:
@@ -123,10 +124,11 @@ def test_weekly_beta_correlation_tracking_error_exact_cases() -> None:
     noise = one_move_per_week([0.002, -0.001, 0.0, 0.001, -0.002, 0.0])
     assert ms.beta(2 * b, b, "weekly") == pytest.approx(2.0, rel=1e-6)
     assert ms.correlation(b + noise, b, "weekly") < 1.0
-    assert ms.tracking_error(b, b, "weekly") == pytest.approx(0.0)
-    # Weekly active returns annualise with 52 periods
+    assert ms.tracking_error(b, b, 260, "weekly") == pytest.approx(0.0)
+    # Weekly active returns annualise with 52 periods, whatever the number of daily returns
     active = ms.to_weekly((2 * b - b).to_frame("x"))["x"]
-    assert ms.tracking_error(2 * b, b, "weekly") == pytest.approx(active.std() * math.sqrt(52))
+    assert ms.tracking_error(2 * b, b, 260, "weekly") == pytest.approx(active.std() * math.sqrt(52))
+    assert ms.tracking_error(2 * b, b, 260) == pytest.approx(b.std() * math.sqrt(260))
 
 
 def test_correlation_matrix_methods() -> None:
@@ -196,7 +198,7 @@ def test_monte_carlo_normal_converges_to_parametric() -> None:
     returns = pd.DataFrame(rng.normal(0, 0.01, size=(2000, 2)), columns=["A", "B"])
     w = pd.Series({"A": 0.5, "B": 0.5})
     mc = var.monte_carlo_simulation(returns, w, n_sims=200_000, distribution="normal", seed=1)
-    sigma_p = float(np.sqrt(w.to_numpy() @ var.shrunk_covariance(returns) @ w.to_numpy()))
+    sigma_p = float(np.sqrt(w.to_numpy() @ var.asset_covariance(returns) @ w.to_numpy()))
     mu_p = float(returns.mean().to_numpy() @ w.to_numpy())
     assert mc.var(0.99) == pytest.approx(var.parametric_var(mu_p, sigma_p, 0.99), rel=0.02)
 
@@ -209,6 +211,28 @@ def test_monte_carlo_t_preserves_variance_but_fattens_tail() -> None:
     student = var.monte_carlo_simulation(returns, w, 200_000, "t", dof=5, seed=3)
     assert student.simulated.std() == pytest.approx(normal.simulated.std(), rel=0.03)
     assert student.cvar(0.99) > normal.cvar(0.99)
+
+
+def test_monte_carlo_keeps_the_measured_risk_unless_there_are_too_few_days() -> None:
+    """Shrinking pulls correlations towards zero and hides part of the risk. It is only used when
+    there are fewer than ten daily returns per holding."""
+    rng = np.random.default_rng(5)
+    market = rng.normal(0, 0.01, size=(250, 1))
+    returns = pd.DataFrame(market + rng.normal(0, 0.01, size=(250, 12)))
+    w = np.full(12, 1 / 12)
+    measured = float((returns.to_numpy() @ w).std(ddof=1))
+
+    def modelled(frame: pd.DataFrame) -> float:
+        return float(np.sqrt(w @ var.asset_covariance(frame) @ w))
+
+    assert modelled(returns) == pytest.approx(measured, rel=1e-12)
+    assert modelled(returns.iloc[:120]) == pytest.approx(
+        float((returns.iloc[:120].to_numpy() @ w).std(ddof=1)), rel=1e-12
+    )
+    few = returns.iloc[:119]
+    assert modelled(few) < 0.99 * float((few.to_numpy() @ w).std(ddof=1))
+    assert np.linalg.cond(var.asset_covariance(few)) < np.linalg.cond(few.cov().to_numpy())
+    assert var.asset_covariance(returns[[0]]).shape == (1, 1)
 
 
 def test_monte_carlo_rejects_low_dof() -> None:
@@ -279,8 +303,8 @@ def test_no_drawdown_for_rising_series() -> None:
 def test_rolling_metrics_shapes_and_values() -> None:
     b = series([0.01, -0.02, 0.015, 0.003, -0.007, 0.002])
     assert rolling.rolling_beta(3 * b, b, window=3).dropna().to_list() == pytest.approx([3.0] * 4)
-    vol = rolling.rolling_volatility(b, window=3)
-    assert vol.iloc[2] == pytest.approx(b.iloc[:3].std() * math.sqrt(252))
+    vol = rolling.rolling_volatility(b, 260, window=3)
+    assert vol.iloc[2] == pytest.approx(b.iloc[:3].std() * math.sqrt(260))
     assert rolling.rolling_historical_var(b, 0.95, window=3).notna().sum() == 4
 
 
@@ -304,12 +328,26 @@ def test_average_pairwise_correlation() -> None:
 def test_performance_hand_checked() -> None:
     r = series([0.10, -0.05])
     assert perf.total_return(r) == pytest.approx(1.1 * 0.95 - 1)
-    assert perf.annualized_return(r, periods=2) == pytest.approx(0.045)
+    assert perf.annualized_return(r, days=365) == pytest.approx(0.045)
+    assert perf.annualized_return(r, days=730) == pytest.approx(math.sqrt(1.045) - 1)
     flat = series([0.01, 0.01, 0.01])
-    assert math.isnan(perf.sharpe_ratio(flat))
+    assert math.isnan(perf.sharpe_ratio(flat, 260))
     mixed = series([0.02, -0.01, 0.03, -0.02])
     downside = math.sqrt((0.01**2 + 0.02**2) / 4)
-    assert perf.sortino_ratio(mixed) == pytest.approx(0.005 / downside * math.sqrt(252))
+    assert perf.sortino_ratio(mixed, 260) == pytest.approx(0.005 / downside * math.sqrt(260))
+    # 2.6% a year in cash is 0.01% on each of 260 days
+    assert perf.sharpe_ratio(mixed, 260, 0.026) == pytest.approx(
+        0.0049 / mixed.std() * math.sqrt(260)
+    )
+
+
+def test_a_year_is_counted_not_assumed() -> None:
+    days = pd.DatetimeIndex(["2026-01-02", "2026-01-05", "2026-01-07", "2026-01-12"])
+    returns = pd.Series([0.01, 0.0, -0.01], index=days[1:])
+    assert days_covered(days[0], returns) == 10
+    assert returns_per_year(days[0], returns) == pytest.approx(3 * 365 / 10)
+    assert annualise(1.21, 730) == pytest.approx(0.1)
+    assert annualise(1.21, 0) == 0.0
 
 
 @pytest.mark.parametrize("rows", [250, 778, 1300])

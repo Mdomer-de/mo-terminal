@@ -220,9 +220,9 @@ def _holdings(md: MarketData, method: ms.BetaMethod) -> list[HoldingRisk]:
                 currency=md.currencies[t],
                 source=md.sources.get(t, "live"),
                 last_price_eur=float(md.prices[t].iloc[-1]),
-                day_change=float(r.iloc[-1]),
+                day_change=float(md.prices[t].iloc[-1] / md.prices[t].iloc[-2] - 1),
                 period_return=perf.total_return(r),
-                annualized_volatility=annualized_volatility(r),
+                annualized_volatility=annualized_volatility(r, md.returns_per_year),
                 beta=ms.beta(r, md.benchmark_returns, method),
                 var_95=var_mod.historical_var(r, 0.95),
                 last_move=md.last_moves[t],
@@ -235,9 +235,10 @@ def build_risk_report(md: MarketData, settings: RiskSettings | None = None) -> R
     s = settings or RiskSettings()
     r = md.portfolio_returns
     b = md.benchmark_returns
+    per_year = md.returns_per_year
     var_rows, _ = _var_rows(r, md, s)
     dd = dd_mod.max_drawdown(r)
-    ewma = ewma_volatility(r, s.ewma_lambda)
+    ewma = ewma_volatility(r, per_year, s.ewma_lambda)
     m = s.beta_method
     corr = corr_mod.correlation_matrix(md.returns, m)
 
@@ -251,15 +252,15 @@ def build_risk_report(md: MarketData, settings: RiskSettings | None = None) -> R
 
     kpis = Kpis(
         total_return=perf.total_return(r),
-        annualized_return=perf.annualized_return(r),
-        annualized_volatility=annualized_volatility(r),
+        annualized_return=perf.annualized_return(r, md.days_covered),
+        annualized_volatility=annualized_volatility(r, per_year),
         ewma_volatility=float(ewma.iloc[-1]),
         beta=ms.beta(r, b, m),
         beta_by_method={method: ms.beta(r, b, method) for method in ms.BETA_METHODS},
         correlation_to_benchmark=ms.correlation(r, b, m),
-        tracking_error=ms.tracking_error(r, b, m),
-        sharpe=perf.sharpe_ratio(r, s.risk_free_annual),
-        sortino=perf.sortino_ratio(r, s.risk_free_annual),
+        tracking_error=ms.tracking_error(r, b, per_year, m),
+        sharpe=perf.sharpe_ratio(r, per_year, s.risk_free_annual),
+        sortino=perf.sortino_ratio(r, per_year, s.risk_free_annual),
         max_drawdown=dd.max_drawdown,
         current_drawdown=dd.current_drawdown,
         var_95=var_mod.historical_var(r, 0.95),
@@ -279,7 +280,7 @@ def build_risk_report(md: MarketData, settings: RiskSettings | None = None) -> R
             "benchmark": bench_wealth,
             "drawdown": dd_mod.drawdown_series(r),
             "benchmark_drawdown": dd_mod.drawdown_series(b),
-            "rolling_vol": rolling.rolling_volatility(r, s.rolling_vol_window),
+            "rolling_vol": rolling.rolling_volatility(r, per_year, s.rolling_vol_window),
             "ewma_vol": ewma,
             "rolling_beta": rolling.rolling_beta(r, b, s.rolling_beta_window, m),
             "rolling_var_95": rolling.rolling_historical_var(r, 0.95, s.rolling_var_window),

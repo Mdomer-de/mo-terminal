@@ -20,12 +20,12 @@ const sharpe = (page: Page) => page.getByTestId("panel-1").locator("div.bg-panel
 
 test("Sharpe uses the average €STR of the lookback and says so", async ({ page }) => {
   await open(page);
-  await expect(sharpe(page)).toContainText("1.28", { timeout: 45_000 });
-  await expect(sharpe(page)).toContainText("Sortino 1.85 · €STR 2.7%");
+  await expect(sharpe(page)).toContainText("1.30", { timeout: 45_000 });
+  await expect(sharpe(page)).toContainText("Sortino 1.89 · €STR 2.7%");
   await sharpe(page).getByText("Sharpe").hover();
   await expect(page.getByRole("tooltip")).toContainText("2.70% a year, the average €STR (euro overnight rate, ECB) from 2023-12-01 to 2026-11-30");
   await page.getByTestId("status-bar").getByRole("radio", { name: "1Y" }).click();
-  await expect(sharpe(page)).toContainText("0.80");
+  await expect(sharpe(page)).toContainText("0.82");
   await expect(sharpe(page)).toContainText("€STR 2.1%");
 });
 
@@ -41,24 +41,14 @@ test("a manual rate replaces €STR, and auto brings it back", async ({ page }) 
   await rate.fill("0");
   await page.getByRole("button", { name: "APPLY" }).click();
   await page.getByRole("link", { name: "TERMINAL" }).click();
-  await expect(sharpe(page)).toContainText("1.47"); // the v0.1 figure at 0%
+  await expect(sharpe(page)).toContainText("1.49"); // at 0%
   await expect(sharpe(page)).toContainText("rf 0.0%");
 
   await page.getByRole("link", { name: "PORTFOLIO" }).click();
   await source.selectOption("estr");
   await page.getByRole("button", { name: "APPLY" }).click();
   await page.getByRole("link", { name: "TERMINAL" }).click();
-  await expect(sharpe(page)).toContainText("1.28");
-});
-
-test("settings saved before v0.2.6 move from the old 0% default to €STR", async ({ page }) => {
-  const { holdings, benchmark } = JSON.parse(fallback).demo;
-  await page.addInitScript(
-    ([key, value]) => window.localStorage.setItem(key, value),
-    [STORAGE_KEY, JSON.stringify({ holdings, benchmark, lookbackYears: 3, notionalEur: 1e6, riskFreeAnnual: 0, betaMethod: "weekly" })],
-  );
-  await open(page);
-  await expect(sharpe(page)).toContainText("€STR 2.7%", { timeout: 45_000 });
+  await expect(sharpe(page)).toContainText("1.30");
 });
 
 test("DATA shows the rate and its source; a snapshot without rates falls back to 0%", async ({ page }) => {
@@ -72,9 +62,9 @@ test("DATA shows the rate and its source; a snapshot without rates falls back to
   const old = JSON.parse(fallback);
   delete old.dataset.risk_free;
   await page.unrouteAll();
-  await page.evaluate(() => window.localStorage.clear());
+  await page.evaluate(() => window.sessionStorage.clear());
   await open(page, "/terminal", JSON.stringify(old));
-  await expect(sharpe(page)).toContainText("1.47", { timeout: 45_000 });
+  await expect(sharpe(page)).toContainText("1.49", { timeout: 45_000 });
   await sharpe(page).getByText("Sharpe").hover();
   await expect(page.getByRole("tooltip")).toContainText("€STR is not available");
 });

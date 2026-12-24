@@ -60,19 +60,6 @@ describe("functions with a page of their own", () => {
     expect(TABS).toEqual(["RISK", "VAR", "DD", "ROLL", "CORR"]);
     expect(TABS.every((code) => !pageFor({ code }))).toBe(true);
   });
-
-  it("a layout saved with the stress test in a panel shows the view before it, or the default", () => {
-    const saved = {
-      active: 2,
-      size: 2,
-      panels: [[{ code: "DD" }, { code: "STRS", ticker: "SAP.DE" }], [{ code: "STRS" }], [{ code: "PORT" }, { code: "DATA" }], [{ code: "CORR" }]],
-    };
-    expect(parseLayout(JSON.stringify(saved))).toEqual({
-      active: 2,
-      size: 2,
-      panels: [[{ code: "DD" }], [{ code: "VAR" }], [{ code: "DATA" }], [{ code: "CORR" }]],
-    });
-  });
 });
 
 describe("PAIR command", () => {

@@ -1,4 +1,4 @@
-// Portfolio settings: defaults, and restoring what an earlier visit (or version) saved.
+// Portfolio settings: defaults, and restoring what was changed earlier in the visit.
 
 import type { BetaMethod, Holding, LookbackYears } from "./types";
 
@@ -16,7 +16,7 @@ export interface PortfolioSettings {
 
 export const LOOKBACKS: readonly LookbackYears[] = [1, 3, 5];
 
-/** Map any stored lookback (v0.1 allowed 1-5 years) onto the offered 1Y / 3Y / 5Y. */
+/** Any number of years onto the offered 1Y / 3Y / 5Y. */
 export const toLookback = (years: number): LookbackYears => (years <= 1 ? 1 : years <= 3 ? 3 : 5);
 
 export const DEFAULTS: Omit<PortfolioSettings, "holdings"> = {
@@ -31,19 +31,14 @@ export const DEFAULTS: Omit<PortfolioSettings, "holdings"> = {
 /** Manual risk-free rates accepted by the editor and the API. */
 export const RISK_FREE_RANGE = { min: -0.05, max: 0.2 } as const;
 
-/** Settings saved in the browser, completed with defaults; null if there is no portfolio.
- *  Before v0.2.6 the rate was `riskFreeAnnual`, 0 unless changed: a saved 0 was the old default
- *  and becomes €STR, any other rate was chosen and stays as the manual rate. */
-export function restoreSettings(stored: unknown): PortfolioSettings | null {
-  const { riskFreeAnnual, ...s } = (stored ?? {}) as Partial<PortfolioSettings> & { riskFreeAnnual?: number };
-  if (!Array.isArray(s.holdings) || s.holdings.length === 0) return null;
-  return {
-    ...DEFAULTS,
-    ...s,
-    holdings: s.holdings,
-    riskFreeManual: s.riskFreeManual ?? (riskFreeAnnual || null),
-    lookbackYears: toLookback(s.lookbackYears ?? DEFAULTS.lookbackYears),
-  };
+/** The settings of this visit (visit.ts), completed with defaults; null if there are none. */
+export function restoreSettings(saved: string | null): PortfolioSettings | null {
+  try {
+    const s = JSON.parse(saved ?? "null") as Partial<PortfolioSettings> | null;
+    return Array.isArray(s?.holdings) && s.holdings.length > 0 ? { ...DEFAULTS, ...s, holdings: s.holdings } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Read the editor's risk-free field: a percentage, or an error message. */

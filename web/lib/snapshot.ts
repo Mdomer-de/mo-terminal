@@ -107,7 +107,7 @@ function cutOut(all: Dataset, holdings: readonly { ticker: string; weight: numbe
   const dates = kept.map((i) => all.dates[i]);
   const from = (day: string) => dates.find((d) => d >= day) ?? day;
   const pick = <T,>(record: Record<string, T>, keys: string[]) => Object.fromEntries(keys.filter((k) => k in record).map((k) => [k, record[k]]));
-  const about = <T extends { ticker: string }>(notes: T[]) => notes.filter((n) => columns.includes(n.ticker));
+  const about = <T extends { ticker: string }>(notes: T[]) => notes.filter((n) => n.ticker === "PORTFOLIO" || columns.includes(n.ticker));
   const total = holdings.reduce((s, h) => s + h.weight, 0);
 
   return {

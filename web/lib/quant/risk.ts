@@ -4,24 +4,26 @@
 
 import { binomCdf, chi2Sf1, cov, excessKurtosis, mean, normCdf, normPdf, normPpf, pearson, quantile, rollingQuantiles, skewness, solve, std, variance, type Vec } from "./stats";
 import type { BetaMethod } from "../types";
+import { annualise, daysBetween } from "./positions";
 
-export const TRADING_DAYS = 252;
 export const WEEKS_PER_YEAR = 52;
 export const DIMSON_LAGS = 1;
 
 // --- Volatility & performance --------------------------------------------------------------
+// `perYear` is the number of daily returns a year of the window really has (report.ts
+// sliceLookback), as in engine/annual.py: about 260 with German and US shares.
 
-export function annualizedVolatility(r: Vec, periods = TRADING_DAYS): number {
-  return r.length < 2 ? NaN : std(r) * Math.sqrt(periods);
+export function annualizedVolatility(r: Vec, perYear: number): number {
+  return r.length < 2 ? NaN : std(r) * Math.sqrt(perYear);
 }
 
 /** RiskMetrics EWMA variance: s2_t = lam s2_{t-1} + (1 - lam) r_t^2, seeded with r_0^2. */
-export function ewmaVolatility(r: Vec, lam = 0.94, periods = TRADING_DAYS): number[] {
+export function ewmaVolatility(r: Vec, perYear: number, lam = 0.94): number[] {
   const out: number[] = [];
   let v = 0;
   r.forEach((x, t) => {
     v = t === 0 ? x * x : lam * v + (1 - lam) * x * x;
-    out.push(Math.sqrt(v * periods));
+    out.push(Math.sqrt(v * perYear));
   });
   return out;
 }
@@ -32,20 +34,21 @@ export function totalReturn(r: Vec): number {
   return g - 1;
 }
 
-export function annualizedReturn(r: Vec, periods = TRADING_DAYS): number {
-  return r.length === 0 ? NaN : (totalReturn(r) + 1) ** (periods / r.length) - 1;
+/** Compound yearly growth over `days` calendar days. */
+export function annualizedReturn(r: Vec, days: number): number {
+  return r.length === 0 ? NaN : annualise(1 + totalReturn(r), days);
 }
 
-export function sharpeRatio(r: Vec, riskFreeAnnual = 0, periods = TRADING_DAYS): number {
-  const x = r.map((v) => v - riskFreeAnnual / periods);
+export function sharpeRatio(r: Vec, perYear: number, riskFreeAnnual = 0): number {
+  const x = r.map((v) => v - riskFreeAnnual / perYear);
   const sd = std(x);
-  return x.length < 2 || sd === 0 ? NaN : (mean(x) / sd) * Math.sqrt(periods);
+  return x.length < 2 || sd === 0 ? NaN : (mean(x) / sd) * Math.sqrt(perYear);
 }
 
-export function sortinoRatio(r: Vec, riskFreeAnnual = 0, periods = TRADING_DAYS): number {
-  const x = r.map((v) => v - riskFreeAnnual / periods);
+export function sortinoRatio(r: Vec, perYear: number, riskFreeAnnual = 0): number {
+  const x = r.map((v) => v - riskFreeAnnual / perYear);
   const downside = Math.sqrt(mean(x.map((v) => Math.min(v, 0) ** 2)));
-  return x.length < 2 || downside === 0 ? NaN : (mean(x) / downside) * Math.sqrt(periods);
+  return x.length < 2 || downside === 0 ? NaN : (mean(x) / downside) * Math.sqrt(perYear);
 }
 
 // --- Value at Risk -------------------------------------------------------------------------
@@ -139,7 +142,6 @@ export interface DrawdownStats {
 }
 
 const DAY_MS = 86_400_000;
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS);
 
 export function maxDrawdown(r: Vec, dates: readonly string[]): DrawdownStats {
   const dd = drawdownSeries(r);
@@ -206,8 +208,6 @@ export function toWeekly(dates: readonly string[], columns: readonly Vec[]): { l
 
 // --- Benchmark sensitivity -----------------------------------------------------------------
 
-const periodsFor = (m: BetaMethod) => (m === "weekly" ? WEEKS_PER_YEAR : TRADING_DAYS);
-
 function pairFor(a: Vec, b: Vec, dates: readonly string[], m: BetaMethod): [Vec, Vec] {
   if (m !== "weekly") return [a, b];
   const w = toWeekly(dates, [a, b]).columns;
@@ -264,14 +264,15 @@ export function correlation(a: Vec, b: Vec, dates: readonly string[], m: BetaMet
   return Math.max(-1, Math.min(1, c / sd));
 }
 
-export function trackingError(a: Vec, b: Vec, dates: readonly string[], m: BetaMethod): number {
+/** Daily returns scale with `perYear`, weekly ones always with 52. */
+export function trackingError(a: Vec, b: Vec, dates: readonly string[], m: BetaMethod, perYear: number): number {
   const [x, y] = pairFor(a, b, dates, m);
   if (x.length < 3) return NaN;
   const v =
     m === "dimson"
       ? variance(x) + variance(y) - 2 * dimsonCovariance(x, y)
       : variance(x.map((v2, i) => v2 - y[i]));
-  return Math.sqrt(Math.max(v, 0)) * Math.sqrt(periodsFor(m));
+  return Math.sqrt(Math.max(v, 0)) * Math.sqrt(m === "weekly" ? WEEKS_PER_YEAR : perYear);
 }
 
 // --- Correlation structure -----------------------------------------------------------------
@@ -332,8 +333,8 @@ function rolling(n: number, window: number, f: (from: number, to: number) => num
   return Array.from({ length: n }, (_, t) => (t + 1 < window ? NaN : f(t + 1 - window, t + 1)));
 }
 
-export const rollingVolatility = (r: Vec, window = 63, periods = TRADING_DAYS): number[] =>
-  rolling(r.length, window, (a, b) => std(r.slice(a, b)) * Math.sqrt(periods));
+export const rollingVolatility = (r: Vec, perYear: number, window = 63): number[] =>
+  rolling(r.length, window, (a, b) => std(r.slice(a, b)) * Math.sqrt(perYear));
 
 /** Rolling historical VaR for several confidence levels from one sliding sorted window. */
 export const rollingHistoricalVars = (r: Vec, confidences: readonly number[], window = 250): number[][] =>

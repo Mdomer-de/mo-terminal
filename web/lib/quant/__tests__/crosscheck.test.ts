@@ -124,3 +124,27 @@ describe("€STR as the risk-free rate equals the engine", () => {
     expect(report.settings).toMatchObject({ risk_free_annual: 0, risk_free_source: "missing" });
   });
 });
+
+describe("a day still in progress", () => {
+  const settings = { betaMethod: "weekly", notionalEur: 1e6, lookbackYears: 3, riskFreeAnnual: null } as const;
+  const jump = { ...dataset, prices: { ...dataset.prices, "SAP.DE": dataset.prices["SAP.DE"].with(-1, 1) } };
+  const end = dataset.dates.at(-2)!;
+
+  it("counts in the latest price, but in no risk figure", () => {
+    const calm = buildRiskReport({ ...dataset, risk_end: end }, settings);
+    const wild = buildRiskReport({ ...jump, risk_end: end }, settings);
+    expect(wild.kpis).toEqual(calm.kpis);
+    expect(wild.backtests).toEqual(calm.backtests);
+    expect(wild.settings.risk_free_annual).toBe(calm.settings.risk_free_annual);
+    expect(wild.end).toBe(end);
+    expect(wild.observations).toBe(buildRiskReport(dataset, settings).observations - 1);
+    const sap = wild.holdings.find((h) => h.ticker === "SAP.DE")!;
+    expect(sap.last_price_eur).toBe(1);
+    expect(sap.day_change).toBeCloseTo(1 / dataset.prices["SAP.DE"].at(-2)! - 1, 12);
+  });
+
+  it("counts everywhere once it is complete", () => {
+    expect(buildRiskReport(jump, settings).kpis.var_99).not.toBe(buildRiskReport(dataset, settings).kpis.var_99);
+    expect(buildRiskReport({ ...dataset, risk_end: undefined }, settings)).toEqual(buildRiskReport(dataset, settings)); // before v0.4.4
+  });
+});

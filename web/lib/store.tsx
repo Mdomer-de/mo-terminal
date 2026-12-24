@@ -32,12 +32,11 @@ import type {
   WhatIf,
   WhatIfRequest,
 } from "./types";
+import { PORTFOLIO_KEY, readVisit, saveVisit } from "./visit";
 
 // ---------------------------------------------------------------------------------------
-// Portfolio settings (persisted per browser)
+// Portfolio settings (kept while the browser tab is open)
 // ---------------------------------------------------------------------------------------
-
-const STORAGE_KEY = "mo-terminal.portfolio.v1";
 
 interface PortfolioContextValue {
   settings: PortfolioSettings | null;
@@ -47,16 +46,6 @@ interface PortfolioContextValue {
 }
 
 const PortfolioContext = createContext<PortfolioContextValue | null>(null);
-
-function readStored(): PortfolioSettings | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return restoreSettings(JSON.parse(raw));
-  } catch {
-    return null;
-  }
-}
 
 export function PortfolioProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<PortfolioSettings | null>(null);
@@ -76,7 +65,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const stored = readStored();
+    const stored = restoreSettings(readVisit(PORTFOLIO_KEY));
     if (stored) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from browser storage once
       setSettings(stored);
@@ -94,12 +83,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   }, [loadError, settings, resetToDemo]);
 
   useEffect(() => {
-    if (!settings) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-    } catch {
-      /* storage unavailable (private mode): settings stay in memory */
-    }
+    if (settings) saveVisit(PORTFOLIO_KEY, settings);
   }, [settings]);
 
   const update = useCallback(

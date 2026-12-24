@@ -20,7 +20,7 @@ async function openAt(page: Page, isoTime: string, apiCalls: string[]) {
     if (r.url().includes("/api/")) apiCalls.push(new URL(r.url()).pathname);
   });
   await page.goto("/terminal");
-  await page.evaluate(() => window.localStorage.clear());
+  await page.evaluate(() => window.sessionStorage.clear());
   await page.reload();
 }
 
@@ -64,7 +64,7 @@ for (const [name, holdings, go] of [
     await page.clock.install({ time: new Date("2026-12-01T15:00:00Z") }); // both markets open
     await page.route("**/data/snapshot.json", (route) => route.fulfill({ status: 200, contentType: "application/json", body: nightly }));
     await page.route("**/api/**", () => {}); // no answer, ever
-    await page.addInitScript((saved) => window.localStorage.setItem("mo-terminal.portfolio.v1", saved), JSON.stringify({ holdings }));
+    await page.addInitScript((saved) => window.sessionStorage.setItem("mo-terminal.portfolio.v1", saved), JSON.stringify({ holdings }));
     await page.goto(`/terminal?go=${encodeURIComponent(go)}`);
     const panel = page.getByTestId("panel-1");
     await expect(panel).toContainText(/Volatility\s*\d+\.\d%/, { timeout: 15_000 });

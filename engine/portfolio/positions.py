@@ -18,9 +18,9 @@ from datetime import date
 
 import pandas as pd
 
+from engine.annual import annualise
 from engine.errors import DataUnavailableError, PortfolioError
 from engine.milestones import INCEPTION, LAUNCH
-from engine.portfolio.xirr import DAYS_PER_YEAR
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,13 +60,6 @@ class PortfolioPositions:
     @property
     def worst(self) -> Position:
         return min(self.positions, key=lambda p: p.pnl_pct)
-
-
-def annualise(growth: float, days: int) -> float:
-    """Annual rate from a total growth factor over ``days`` calendar days (actual / 365)."""
-    if days <= 0:
-        return 0.0
-    return float(growth ** (DAYS_PER_YEAR / days) - 1.0)
 
 
 def build_positions(

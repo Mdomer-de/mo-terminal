@@ -8,13 +8,10 @@ import numpy as np
 import pandas as pd
 
 from engine.risk.market_sensitivity import BetaMethod, dimson_beta_values, to_weekly
-from engine.risk.volatility import TRADING_DAYS
 
 
-def rolling_volatility(
-    returns: pd.Series, window: int = 63, periods: int = TRADING_DAYS
-) -> pd.Series:
-    return (returns.rolling(window).std(ddof=1) * math.sqrt(periods)).rename("rolling_vol")
+def rolling_volatility(returns: pd.Series, per_year: float, window: int = 63) -> pd.Series:
+    return (returns.rolling(window).std(ddof=1) * math.sqrt(per_year)).rename("rolling_vol")
 
 
 def rolling_beta(

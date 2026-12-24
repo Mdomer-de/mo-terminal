@@ -188,6 +188,8 @@ export interface HoldingPeriod {
 export interface Dataset {
   as_of: string;
   end: string;
+  /** Last complete trading day: risk figures stop here. Absent before v0.4.4. */
+  risk_end?: string;
   benchmark: string;
   base_currency: string;
   data_source: string;

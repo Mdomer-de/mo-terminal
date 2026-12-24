@@ -133,6 +133,7 @@ def dataset_out(ds: MarketDataset, rates: RateProvider) -> schemas.DatasetOut:
     return schemas.DatasetOut(
         as_of=datetime.now(UTC).isoformat(timespec="seconds"),
         end=_iso(pd.Timestamp(panel.index[-1])),
+        risk_end=_iso(pd.Timestamp(m.returns.index[-1])),
         benchmark=m.benchmark,
         base_currency="EUR",
         data_source=m.data_source,
@@ -370,7 +371,7 @@ class TerminalService:
     def _average_estr(self, md: MarketData) -> float:
         """Average €STR over a lookback; 0% if no rate history is available (as in v0.1)."""
         rf = risk_free_on(pd.DatetimeIndex(md.prices.index), self.rates)
-        return 0.0 if rf is None else rf.average(pd.Timestamp(md.prices.index[0]))
+        return 0.0 if rf is None else rf.average(md.prices.index[0], md.returns.index[-1])
 
     def risk(self, request: schemas.RiskRequest) -> schemas.RiskReportOut:
         md = self._dataset(request.holdings, request.benchmark).lookback(request.lookback_years)
@@ -471,11 +472,11 @@ class TerminalService:
             source=md.sources.get(t, "live"),
             last_price=float(local.iloc[-1]),
             last_price_eur=float(eur.iloc[-1]),
-            day_change=float(r.iloc[-1]),
+            day_change=float(eur.iloc[-1] / eur.iloc[-2] - 1),
             high_52w=float(last_year.max()),
             low_52w=float(last_year.min()),
             period_return=perf.total_return(r),
-            annualized_volatility=annualized_volatility(r),
+            annualized_volatility=annualized_volatility(r, md.returns_per_year),
             beta=ms.beta(r, md.benchmark_returns, beta_method),
             dates=[d.date().isoformat() for d in eur.index],
             close=[round(float(v), 4) for v in local],

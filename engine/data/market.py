@@ -13,8 +13,15 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 
+from engine.annual import days_covered, returns_per_year
 from engine.data.currency import fx_ticker, infer_currency, major_currency
-from engine.data.gaps import LastMove, describe_gaps, find_gaps, last_move
+from engine.data.gaps import (
+    LastMove,
+    describe_gaps,
+    find_gaps,
+    last_day_is_complete,
+    last_move,
+)
 from engine.data.portfolio import Portfolio
 from engine.data.providers import PriceProvider, SourceName
 from engine.errors import DataUnavailableError
@@ -37,11 +44,15 @@ class DataIssue:
 
 @dataclass(frozen=True, slots=True)
 class MarketData:
-    """Clean inputs for the risk engine. All prices are in EUR."""
+    """Clean inputs for the risk engine. All prices are in EUR.
+
+    Prices run to the latest day, for today's value. Returns stop at the last complete trading day:
+    a day still in progress must not count in any risk figure.
+    """
 
     prices: pd.DataFrame  # holdings, EUR closes
     local_prices: pd.DataFrame  # holdings, closes in their quote currency
-    returns: pd.DataFrame  # holdings, simple daily returns
+    returns: pd.DataFrame  # holdings, simple daily returns up to the last complete day
     benchmark_prices: pd.Series
     benchmark_returns: pd.Series
     weights: pd.Series  # renormalised over usable holdings
@@ -57,6 +68,16 @@ class MarketData:
         """Daily returns of a constant-weight (daily rebalanced) portfolio."""
         values = self.returns.to_numpy() @ self.weights.reindex(self.returns.columns).to_numpy()
         return pd.Series(values, index=self.returns.index, name="portfolio")
+
+    @property
+    def days_covered(self) -> int:
+        """Calendar days behind the returns."""
+        return days_covered(pd.Timestamp(self.prices.index[0]), self.returns)
+
+    @property
+    def returns_per_year(self) -> float:
+        """Daily returns in a year of this window: about 260 with German and US shares."""
+        return returns_per_year(pd.Timestamp(self.prices.index[0]), self.returns)
 
     @property
     def data_source(self) -> str:
@@ -197,6 +218,12 @@ def build_market_data(
         )
 
     returns = panel.pct_change().iloc[1:]
+    if not last_day_is_complete(quotes.loc[: panel.index[-1], columns], now):
+        note = "a market is still open or a price is missing. It counts in the current value only"
+        issues.append(
+            DataIssue("PORTFOLIO", "info", f"{panel.index[-1].date()} is left out: {note}")
+        )
+        returns = returns.iloc[:-1]
     raw_weights = pd.Series(portfolio.weights).reindex(holdings)
     excluded = 1.0 - float(raw_weights.sum())
     if excluded > 1e-9:

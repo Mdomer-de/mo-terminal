@@ -16,15 +16,15 @@ the first load after a quiet spell can take 30–60 s while the free-tier risk e
 
 ![Terms explained: Value at Risk worked out by lining up every trading day from worst to best](docs/terms-v0.4.3.png)
 
-![Stress test: the example portfolio through the 2008 financial crisis, with the loss of every holding](docs/stress-v0.4.3.png)
+![Stress test: the example portfolio through the 2008 financial crisis, with the loss of every holding](docs/stress-v0.4.4.png)
 
 ![Risk drivers: every holding's share of the money next to its share of the risk](docs/drivers-v0.4.3.png)
 
 ![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.4.3.png)
 
-![Terminal: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.4.3.png)
+![Terminal: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.4.4.png)
 
-<img src="docs/terminal-phone-v0.4.3.png" alt="The terminal on a phone: one panel with function tabs" width="260">
+<img src="docs/terminal-phone-v0.4.4.png" alt="The terminal on a phone: one panel with function tabs" width="260">
 
 ![Portfolio: positions since inception, value against the benchmark and allocation by sector](docs/portfolio-v0.4.3.png)
 
@@ -66,7 +66,7 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | Code | Function | What you see |
 |---|---|---|
 | `RISK` | Risk overview | KPI strip (return, vol, EWMA vol, beta, VaR, CVaR, max drawdown, Sharpe/Sortino), performance vs. benchmark, per-holding risk |
-| `VAR` | Value at Risk | Historical, parametric, Cornish-Fisher and Monte Carlo (Student-t, Ledoit-Wolf) VaR/CVaR at 95/99%, 1-day and 10-day, in % and EUR; return distribution; **Kupiec backtest with Basel traffic light** |
+| `VAR` | Value at Risk | Historical, parametric, Cornish-Fisher and Monte Carlo (Student-t) VaR/CVaR at 95/99%, 1-day and 10-day, in % and EUR; return distribution; **Kupiec backtest with Basel traffic light** |
 | `DD` | Drawdown | Underwater curve vs. benchmark, peak, trough, recovery, duration, Calmar |
 | `ROLL` | Rolling metrics | 63-day vol vs. EWMA (λ = 0.94), rolling 250-day VaR, rolling 126-day beta |
 | `CORR` | Correlation | Heatmap, average correlation, diversification ratio, most/least correlated pairs |
@@ -93,7 +93,7 @@ correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to
 - **Linked views:** click a ticker to open it in the next panel (hovering highlights it in every
   panel); click a correlation cell for `PAIR`. Time-series charts share one crosshair.
 - **Panels:** each keeps a history (`‹` or `Alt+B` goes back); drag a title bar, or press
-  `Alt+Shift+←/→`, to reorder. The layout is saved in your browser.
+  `Alt+Shift+←/→`, to reorder. Your changes stay while the browser tab is open; a new visit starts fresh.
 - **Explanations:** hover or focus a KPI label for a one-line definition. Each KPI strip states its
   basis, e.g. `3Y · constant weights · €1.00M notional`.
 

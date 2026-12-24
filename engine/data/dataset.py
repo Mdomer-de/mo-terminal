@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pandas as pd
 
@@ -95,15 +95,16 @@ class MarketDataset:
         if window is None:
             raise DataUnavailableError(f"No usable {years}-year price history for this portfolio.")
         m = self.market
+        risk_end = m.returns.index[-1]
         prices = m.prices.loc[window.start :]
         benchmark_prices = m.benchmark_prices.loc[window.start :]
         return dataclasses.replace(
             m,
             prices=prices,
             local_prices=m.local_prices.loc[window.start :],
-            returns=prices.pct_change().iloc[1:],
+            returns=prices.pct_change().iloc[1:].loc[:risk_end],
             benchmark_prices=benchmark_prices,
-            benchmark_returns=benchmark_prices.pct_change().iloc[1:],
+            benchmark_returns=benchmark_prices.pct_change().iloc[1:].loc[:risk_end],
             issues=window.issues,
         )
 
@@ -113,18 +114,21 @@ def build_dataset(
     provider: PriceProvider,
     end: date,
     benchmark: str = DEFAULT_BENCHMARK,
+    now: datetime | None = None,
 ) -> MarketDataset:
     """Fetch once, clean the whole history, and record each lookback's start and issues."""
     start = history_start(end)
     once = _OneFetchProvider(provider, start, end)
-    full = build_market_data(portfolio, once, start, end, benchmark)
+    full = build_market_data(portfolio, once, start, end, benchmark, now)
     windows: dict[int, LookbackWindow] = {}
     for years in LOOKBACK_YEARS:
         try:
             md = (
                 full
                 if window_start(end, years) == start
-                else build_market_data(portfolio, once, window_start(end, years), end, benchmark)
+                else build_market_data(
+                    portfolio, once, window_start(end, years), end, benchmark, now
+                )
             )
         except DataUnavailableError:
             continue

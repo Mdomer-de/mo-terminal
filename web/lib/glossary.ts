@@ -83,9 +83,9 @@ export function define(term: Term, c: GlossaryContext): string {
   const window = `${c.lookbackYears}-year lookback`;
   switch (term) {
     case "return":
-      return `Annualised geometric return over the ${window}, in EUR.`;
+      return `Compound yearly return over the ${window}, in EUR, by calendar time (actual days / 365).`;
     case "volatility":
-      return `Annualised standard deviation of daily returns (×√252), ${window}.`;
+      return `Annualised standard deviation of daily returns (× √ of the trading days a year in this window, about 260 with German and US shares), ${window}.`;
     case "ewma":
       return "Exponentially weighted volatility (λ = 0.94): recent days count more, so it reacts faster.";
     case "beta":

@@ -3,7 +3,18 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
-## [0.4.4] — 2026-12-24 · No waiting for the engine
+## [0.4.4] — 2026-12-24 · No waiting, fresh visits, exact yearly figures
+
+### Changed
+- **Every new visit starts with the example and €1,000,000.** Your changes, the Terminal's panels included, stay while the browser tab is
+  open and are gone once it is closed. What older versions saved for good is deleted.
+- **Yearly figures use the real number of trading days** (about 260 a year with German and US shares) instead of 252, and yearly returns
+  use calendar time. Volatility, EWMA, Sharpe, Sortino and daily tracking error rise by 1.3 to 1.6%. Over 3 years: volatility 14.1% → 14.4%,
+  yearly return 21.1% → 21.8%.
+- **Monte Carlo VaR is no longer lowered by shrinkage.** 95% one-day VaR: 1Y 1.33% → 1.40%, 3Y 1.29% → 1.30%. Lists with fewer than 10 days
+  per holding still use it.
+- **An unfinished day no longer counts** in risk figures or the VaR backtest. The current value and "Today" still use it.
+- The 2008 test says that its world index leaves out dividends.
 
 ### Fixed
 - **One holding of the example, and the example with other weights, another order or a holding removed, open at once** from the saved
@@ -12,7 +23,10 @@ versions follow the roadmap in `CLAUDE.md`.
 - The status bar says `UPDATING IN BACKGROUND` while saved numbers are on screen, instead of counting the seconds of `WAKING ENGINE…`.
 - Refreshing the prices by hand on a stock market holiday no longer drops that day from the holiday list. On 24 December the terminal
   took XETRA for open and woke the engine.
-- No risk number changes.
+
+### Known
+- On 18 and 21 December 2026 the source has no closing price for the three European-listed world and German funds (IWDA.AS, EUNL.DE, EXS1.DE).
+  The days stay labelled; no price is made up.
 
 ## [0.4.3] — 2026-12-24 · One name, nothing said twice
 

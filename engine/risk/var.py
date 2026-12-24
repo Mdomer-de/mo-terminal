@@ -17,6 +17,7 @@ from scipy import stats
 from sklearn.covariance import LedoitWolf
 
 Distribution = Literal["normal", "t"]
+MIN_DAYS_PER_HOLDING = 10  # fewer daily returns per holding than this: shrink the covariance
 
 
 def _check_confidence(confidence: float) -> None:
@@ -87,9 +88,18 @@ class MonteCarloResult:
         return historical_cvar(self.simulated, confidence)
 
 
-def shrunk_covariance(asset_returns: pd.DataFrame) -> np.ndarray:
-    """Ledoit-Wolf shrinkage covariance: a better-conditioned estimate than the sample."""
-    return np.asarray(LedoitWolf().fit(asset_returns.to_numpy(dtype=float)).covariance_)
+def asset_covariance(asset_returns: pd.DataFrame) -> np.ndarray:
+    """Sample covariance of the holdings, so the portfolio keeps exactly its measured volatility.
+
+    With too few days for the number of holdings that matrix is unreliable. Then the Ledoit-Wolf
+    estimate is used: more stable, but it pulls the holdings' correlations towards zero, which
+    makes the portfolio look a little safer than it was.
+    """
+    r = asset_returns.to_numpy(dtype=float)
+    days, holdings = r.shape
+    if days < MIN_DAYS_PER_HOLDING * holdings:
+        return np.asarray(LedoitWolf().fit(r).covariance_)
+    return np.atleast_2d(np.cov(r, rowvar=False, ddof=1))
 
 
 def monte_carlo_simulation(
@@ -102,7 +112,7 @@ def monte_carlo_simulation(
 ) -> MonteCarloResult:
     """Simulate one-day portfolio returns from a multivariate model of asset returns.
 
-    Mean: sample mean. Covariance: Ledoit-Wolf shrinkage. Distribution: multivariate
+    Mean: sample mean. Covariance: see ``asset_covariance``. Distribution: multivariate
     normal, or multivariate Student-t with `dof` degrees of freedom rescaled so its
     covariance equals the estimate (fat tails, same variance).
     """
@@ -110,7 +120,7 @@ def monte_carlo_simulation(
         raise ValueError("Student-t degrees of freedom must exceed 2")
     w = weights.reindex(asset_returns.columns).to_numpy(dtype=float)
     mu = asset_returns.mean().to_numpy(dtype=float)
-    cov = shrunk_covariance(asset_returns)
+    cov = asset_covariance(asset_returns)
     chol = np.linalg.cholesky(cov + 1e-12 * np.eye(len(cov)))
     rng = np.random.default_rng(seed)
     z = rng.standard_normal((n_sims, len(w))) @ chol.T

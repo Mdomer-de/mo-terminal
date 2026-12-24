@@ -10,9 +10,10 @@ import { Panel } from "@/components/Panel";
 import { StatusBar } from "@/components/StatusBar";
 import { BETA_METHODS } from "@/components/ui";
 import { FUNCTION_MAP, GO_PARAM, pageFor, parseCommand, TABS, TERMINAL_PATH, type PanelCommand } from "@/lib/commands";
-import { back, current, DEFAULT_LAYOUT, LAYOUT_KEY, LAYOUTS, move, nextPanel, parseLayout, show, type LayoutState } from "@/lib/layout";
+import { back, current, DEFAULT_LAYOUT, LAYOUTS, move, nextPanel, parseLayout, show, type LayoutState } from "@/lib/layout";
 import { LOOKBACKS } from "@/lib/settings";
 import { useHolidays, usePortfolio, useRiskReport } from "@/lib/store";
+import { LAYOUT_KEY, readVisit, saveVisit } from "@/lib/visit";
 import { WorkspaceContext, type WorkspaceLinks } from "@/lib/workspace";
 
 const VERSION = process.env.NEXT_PUBLIC_APP_VERSION;
@@ -97,27 +98,16 @@ function Workspace() {
   const { active, size } = layout;
   const maxPanels = useMaxPanels();
 
-  // Restore the saved layout once, then save every change (private mode: memory only).
+  // Restore this visit's layout once, then save every change.
   // Saving waits for the restore, so the default layout never overwrites a saved one.
   const [restored, setRestored] = useState(false);
   useEffect(() => {
-    let saved: string | null = null;
-    try {
-      saved = window.localStorage.getItem(LAYOUT_KEY);
-    } catch {
-      /* storage unavailable */
-    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from browser storage once
-    setLayout(parseLayout(saved));
+    setLayout(parseLayout(readVisit(LAYOUT_KEY)));
     setRestored(true);
   }, []);
   useEffect(() => {
-    if (!restored) return;
-    try {
-      window.localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
-    } catch {
-      /* storage unavailable */
-    }
+    if (restored) saveVisit(LAYOUT_KEY, layout);
   }, [layout, restored]);
 
   const tickers = useMemo(

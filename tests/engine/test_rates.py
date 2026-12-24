@@ -91,9 +91,9 @@ def test_alignment_carries_the_last_published_rate() -> None:
     assert rf.rates.tolist() == pytest.approx([0.019, 0.019, 0.02, 0.02, 0.022])
     assert rf.last_date == pd.Timestamp("2026-01-07")
     # Return dates only: the first price date (2 January) has no return, so its rate is left out.
-    assert rf.average(dates[0]) == pytest.approx((0.019 + 0.02 + 0.02 + 0.022) / 4)
+    assert rf.average(dates[0], dates[-1]) == pytest.approx((0.019 + 0.02 + 0.02 + 0.022) / 4)
     with pytest.raises(DataUnavailableError):
-        rf.average(dates[-1])
+        rf.average(dates[-1], dates[-1])
 
 
 def test_no_future_rate_is_used() -> None:
@@ -113,16 +113,16 @@ def test_no_rate_when_history_does_not_cover_the_dates() -> None:
 @pytest.mark.parametrize(
     ("years", "rate", "sharpe", "sortino"),
     [
-        (1, 0.0210183, 0.8039, 1.2211),  # at 0%: 0.9521 and 1.4573
-        (3, 0.0269932, 1.2776, 1.8521),  # at 0%: 1.4711 and 2.1506
-        (5, 0.0218282, 0.9804, 1.4633),  # at 0%: 1.1184 and 1.6802
+        (1, 0.0210183, 0.8185, 1.2434),  # at 0%: 0.9647 and 1.4766
+        (3, 0.0269932, 1.3008, 1.8862),  # at 0%: 1.4917 and 2.1806
+        (5, 0.0218282, 0.9998, 1.4925),  # at 0%: 1.1357 and 1.7062
     ],
 )
 def test_headline_ratios_with_estr(years: int, rate: float, sharpe: float, sortino: float) -> None:
-    """The documented v0.2.6 change (BUILD_LOG). The 0% values stay locked in
+    """The v0.2.6 change, with real trading days since v0.4.4. The 0% values stay locked in
     test_regression_v01.py; nothing else in the report depends on the rate."""
     md = frozen_dataset().lookback(years)
-    average = frozen_risk_free().average(md.prices.index[0])
+    average = frozen_risk_free().average(md.prices.index[0], md.returns.index[-1])
     zero = build_risk_report(md, RiskSettings()).kpis
     k = build_risk_report(md, RiskSettings(risk_free_annual=average)).kpis
     assert average == pytest.approx(rate, abs=5e-7)

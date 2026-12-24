@@ -7,16 +7,15 @@ import math
 import numpy as np
 import pandas as pd
 
-TRADING_DAYS = 252
 RISKMETRICS_LAMBDA = 0.94
 
 
-def annualized_volatility(returns: pd.Series, periods: int = TRADING_DAYS) -> float:
-    """Sample standard deviation of daily returns (ddof=1), scaled by sqrt(periods)."""
+def annualized_volatility(returns: pd.Series, per_year: float) -> float:
+    """Sample standard deviation of daily returns (ddof=1), scaled by sqrt(returns per year)."""
     clean = returns.dropna()
     if clean.size < 2:
         return float("nan")
-    return float(clean.std(ddof=1)) * math.sqrt(periods)
+    return float(clean.std(ddof=1)) * math.sqrt(per_year)
 
 
 def ewma_variance(returns: pd.Series, lam: float = RISKMETRICS_LAMBDA) -> pd.Series:
@@ -39,10 +38,10 @@ def ewma_variance(returns: pd.Series, lam: float = RISKMETRICS_LAMBDA) -> pd.Ser
 
 
 def ewma_volatility(
-    returns: pd.Series, lam: float = RISKMETRICS_LAMBDA, periods: int = TRADING_DAYS
+    returns: pd.Series, per_year: float, lam: float = RISKMETRICS_LAMBDA
 ) -> pd.Series:
     """Annualised EWMA volatility path."""
     variance = ewma_variance(returns, lam)
     return pd.Series(
-        np.sqrt(variance.to_numpy() * periods), index=variance.index, name="ewma_volatility"
+        np.sqrt(variance.to_numpy() * per_year), index=variance.index, name="ewma_volatility"
     )

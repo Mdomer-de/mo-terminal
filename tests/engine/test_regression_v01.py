@@ -1,5 +1,8 @@
 """Regression lock: v0.1 risk numbers must not change unless a fix says so.
 
+One fix did, on Mo's request in v0.4.4: yearly figures use the real number of trading days and
+calendar time, and Monte Carlo uses the sample covariance. Nothing else moved (BUILD_LOG.md).
+
 Headline values were published in BUILD_LOG.md (Session 2) and re-measured on the frozen
 dataset; the golden file locks every other output (KPIs, VaR table incl. seeded Monte Carlo,
 backtests, holdings, correlations, drawdown, histogram, time series) at 1e-6 relative.
@@ -36,8 +39,10 @@ def test_headline_numbers(report_3y_weekly: dict[str, Any]) -> None:
     assert k["beta_by_method"]["daily"] == pytest.approx(0.6832, abs=5e-5)
     assert k["beta_by_method"]["dimson"] == pytest.approx(0.9742, abs=5e-5)
     assert k["var_95"] == pytest.approx(0.01275, abs=5e-6)  # historical VaR 95% 1D
-    assert k["sharpe"] == pytest.approx(1.4711, abs=5e-5)  # at 0%; with €STR: test_rates.py
-    assert k["sortino"] == pytest.approx(2.1506, abs=5e-5)
+    assert k["sharpe"] == pytest.approx(1.4917, abs=5e-5)  # at 0%; with €STR: test_rates.py
+    assert k["sortino"] == pytest.approx(2.1806, abs=5e-5)
+    assert k["annualized_volatility"] == pytest.approx(0.1414, abs=5e-5)  # 0.1395 with 252 days
+    assert k["annualized_return"] == pytest.approx(0.2225, abs=5e-5)  # 0.2158 with 252 days
     spy = next(h for h in report_3y_weekly["holdings"] if h["ticker"] == "SPY")
     assert spy["beta"] == pytest.approx(1.0461, abs=5e-5)
 

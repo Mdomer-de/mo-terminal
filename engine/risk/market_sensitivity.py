@@ -21,8 +21,6 @@ from typing import Literal, get_args
 import numpy as np
 import pandas as pd
 
-from engine.risk.volatility import TRADING_DAYS
-
 BetaMethod = Literal["daily", "weekly", "dimson"]
 BETA_METHODS: tuple[BetaMethod, ...] = get_args(BetaMethod)
 DEFAULT_BETA_METHOD: BetaMethod = "weekly"
@@ -48,10 +46,6 @@ def _aligned(asset: pd.Series, benchmark: pd.Series) -> pd.DataFrame:
 def _pair(asset: pd.Series, benchmark: pd.Series, method: BetaMethod) -> pd.DataFrame:
     pair = _aligned(asset, benchmark)
     return to_weekly(pair).dropna() if method == "weekly" else pair
-
-
-def _periods(method: BetaMethod) -> int:
-    return WEEKS_PER_YEAR if method == "weekly" else TRADING_DAYS
 
 
 def _cross_cov(a: np.ndarray, b: np.ndarray, lag: int) -> float:
@@ -110,8 +104,13 @@ def correlation(asset: pd.Series, benchmark: pd.Series, method: BetaMethod = "da
     return float(np.clip(cov / sd, -1.0, 1.0))
 
 
-def tracking_error(asset: pd.Series, benchmark: pd.Series, method: BetaMethod = "daily") -> float:
-    """Annualised standard deviation of active (asset - benchmark) returns."""
+def tracking_error(
+    asset: pd.Series, benchmark: pd.Series, per_year: float, method: BetaMethod = "daily"
+) -> float:
+    """Annualised standard deviation of active (asset - benchmark) returns.
+
+    ``per_year`` is the number of daily returns in a year; weekly returns always count 52.
+    """
     pair = _pair(asset, benchmark, method)
     if len(pair) < 3:
         return float("nan")
@@ -120,4 +119,6 @@ def tracking_error(asset: pd.Series, benchmark: pd.Series, method: BetaMethod = 
         variance = float(np.var(a, ddof=1)) + float(np.var(b, ddof=1)) - 2 * dimson_covariance(a, b)
     else:
         variance = float(np.var(a - b, ddof=1))
-    return math.sqrt(max(variance, 0.0)) * math.sqrt(_periods(method))
+    return math.sqrt(max(variance, 0.0)) * math.sqrt(
+        WEEKS_PER_YEAR if method == "weekly" else per_year
+    )

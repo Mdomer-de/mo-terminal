@@ -15,7 +15,7 @@ async function open(page: Page) {
   await page.clock.setFixedTime(NIGHT);
   await page.route("**/data/snapshot*.json", (route) => route.fulfill({ status: 200, contentType: "application/json", body: nightly }));
   await page.goto("/what-if");
-  await page.evaluate(() => window.localStorage.clear());
+  await page.evaluate(() => window.sessionStorage.clear());
   await page.reload();
   await expect(result(page)).toBeVisible({ timeout: 45_000 });
 }

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 
 import numpy as np
@@ -25,7 +25,7 @@ from engine.data.providers import PriceProvider
 from engine.errors import DataUnavailableError
 from engine.risk.market_sensitivity import WEEKS_PER_YEAR
 from engine.scenarios.crises import CRISES, Crisis
-from engine.scenarios.replay import BETA_YEARS, HISTORY_START, saved_history
+from engine.scenarios.replay import BETA_YEARS, HISTORY_START, complete_days, saved_history
 from engine.scenarios.shock import FACTORS, Factor, Sensitivity, Shock
 from engine.scenarios.stand_ins import stand_in_for
 
@@ -113,7 +113,7 @@ def _measure(ticker: str, weekly: pd.DataFrame, own_currency: str) -> Sensitivit
 
 
 def measure_sensitivities(
-    holdings: Sequence[str], provider: PriceProvider, end: date
+    holdings: Sequence[str], provider: PriceProvider, end: date, now: datetime | None = None
 ) -> Sensitivities:
     """Every holding's links over the three years to ``end``, or an estimate for a young one."""
     start = end - timedelta(days=round(365.25 * BETA_YEARS))
@@ -124,7 +124,7 @@ def measure_sensitivities(
     missing = [t for t in FACTOR_TICKERS.values() if t not in fetch.prices.columns]
     if missing:
         raise DataUnavailableError(f"No prices for {', '.join(missing)}; try again.")
-    weekly = _weekly(sanitise(fetch.prices))
+    weekly = _weekly(complete_days(sanitise(fetch.prices), now))
 
     found: list[Sensitivity] = []
     issues: list[DataIssue] = []

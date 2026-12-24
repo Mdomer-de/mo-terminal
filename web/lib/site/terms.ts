@@ -41,7 +41,6 @@ export interface TermGroup {
 
 /** Address of the hands-on Value at Risk demonstration. */
 export const VAR_DEMO = "value-at-risk";
-const YEAR = 252;
 
 const minus = (s: string): string => s.replace("-", "−");
 const p = (v: number | null, digits = 1): string => minus(pct(v, digits));
@@ -58,7 +57,7 @@ const varAt = (f: Facts, confidence: number) => f.report.var_table.filter((r) =>
 /** The split by market force, with the target weights of the risk pages. */
 const forces = (f: Facts) => (f.factors ? splitByDriver(f.factors, f.ds.weights) : null);
 /** Average return above cash, per year. */
-const extra = (f: Facts): number => mean(f.returns.portfolio) * YEAR - f.report.settings.risk_free_annual;
+const extra = (f: Facts): number => mean(f.returns.portfolio) * f.returns.perYear - f.report.settings.risk_free_annual;
 
 export const TERM_GROUPS: readonly TermGroup[] = [
   {
@@ -74,15 +73,15 @@ export const TERM_GROUPS: readonly TermGroup[] = [
         code: "RISK",
         worked: (f) => {
           const { total_return: total, annualized_return: yearly } = kpi(f);
-          const days = f.report.observations;
+          const { days } = f.returns;
           return {
             value: signed(yearly),
             steps: [
-              `Chain every daily gain and loss over ${days} trading days. €100 became ${eur(100 * (1 + total), 2)}.`,
-              "A year has about 252 trading days, so find the yearly rate that gets you there.",
-              `That rate is ${p(yearly)} a year.`,
+              `Chain the gains and losses of all ${f.report.observations} trading days. €100 became ${eur(100 * (1 + total), 2)}.`,
+              `From the first day to the last, that took ${days.toLocaleString("en-US")} calendar days.`,
+              `The steady yearly rate that gets you there is ${p(yearly)}.`,
             ],
-            formula: `${n(1 + total, 3)} ^ (252 / ${days}) − 1 = ${p(yearly)}`,
+            formula: `${n(1 + total, 3)} ^ (365 / ${days}) − 1 = ${p(yearly)}`,
           };
         },
       },
@@ -228,15 +227,17 @@ export const TERM_GROUPS: readonly TermGroup[] = [
         code: "RISK",
         worked: (f) => {
           const daily = std(f.returns.portfolio);
+          const year = n(f.returns.perYear, 0);
           const vol = kpi(f).annualized_volatility;
           return {
             value: p(vol),
             steps: [
               `On a typical day the portfolio lands ${p(daily, 2)} away from its average day.`,
-              "Scale one day to a year by multiplying by √252, which is 15.9.",
+              `A year had ${year} trading days here: every day on which at least one of the markets was open.`,
+              `Scale one day to a year by multiplying by √${year}, which is ${n(Math.sqrt(f.returns.perYear), 1)}.`,
               `That gives ${p(vol)}.`,
             ],
-            formula: `${p(daily, 3)} × √252 = ${p(vol)}`,
+            formula: `${p(daily, 3)} × √${year} = ${p(vol)}`,
           };
         },
       },

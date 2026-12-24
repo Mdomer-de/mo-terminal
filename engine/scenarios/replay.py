@@ -15,7 +15,7 @@ from typing import Literal
 import pandas as pd
 
 from engine.data.currency import fx_ticker, infer_currency
-from engine.data.gaps import describe_gaps, find_gaps
+from engine.data.gaps import describe_gaps, find_gaps, last_day_is_complete
 from engine.data.market import DEFAULT_BENCHMARK, MAX_FILL_DAYS, DataIssue, sanitise, to_eur
 from engine.data.providers import (
     CRISES_FX_PATH,
@@ -91,10 +91,19 @@ def _fill_fx(fx: pd.DataFrame) -> pd.DataFrame:
     return fx.combine_first(official.prices)
 
 
+def complete_days(quotes: pd.DataFrame, now: datetime | None) -> pd.DataFrame:
+    """Betas are risk figures too: without a last day that is still in progress."""
+    if quotes.empty or last_day_is_complete(quotes, now):
+        return quotes
+    return quotes.iloc[:-1]
+
+
 class _History:
     """Clean prices since 2007 for the holdings, their stand-ins and the exchange rates."""
 
-    def __init__(self, assets: list[str], provider: PriceProvider, end: date) -> None:
+    def __init__(
+        self, assets: list[str], provider: PriceProvider, end: date, now: datetime | None
+    ) -> None:
         self.end = end
         stand_ins = {t: s for t in assets if (s := stand_in_for(t)) is not None}
         quoted = list(dict.fromkeys([*assets, *(s.index for s in stand_ins.values())]))
@@ -105,7 +114,7 @@ class _History:
         self.errors = fetch.errors
         raw = fetch.prices
         self.fx = _fill_fx(raw[[p for p in pairs if p in raw.columns]])
-        self.quotes = sanitise(raw[[t for t in quoted if t in raw.columns]])
+        self.quotes = complete_days(sanitise(raw[[t for t in quoted if t in raw.columns]]), now)
 
     def eur(self, start: date, end: date, keep: tuple[date, ...] = ()) -> pd.DataFrame:
         """EUR closes between two dates. Short gaps are bridged; longer ones stay missing.
@@ -241,7 +250,7 @@ def replay_crises(
 
     ``end`` is today: betas are measured over the three years before it.
     """
-    history = _History(list(dict.fromkeys([*holdings, benchmark])), provider, end)
+    history = _History(list(dict.fromkeys([*holdings, benchmark])), provider, end, now)
     if history.quotes.empty:
         raise DataUnavailableError("No price data; check the connection and try again.")
     results = [_replay(c, holdings, benchmark, history, now) for c in CRISES]

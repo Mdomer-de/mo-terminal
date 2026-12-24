@@ -24,8 +24,8 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
+from engine.annual import annualise
 from engine.errors import DataUnavailableError, PortfolioError
-from engine.portfolio.positions import annualise
 from engine.portfolio.xirr import xirr
 from engine.risk.drawdown import max_drawdown
 
