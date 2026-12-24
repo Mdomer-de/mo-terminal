@@ -95,7 +95,7 @@ def test_crosscheck_fixture_is_current() -> None:
     fresh = json.loads(json.dumps(crosscheck_payload()))
     stale = "crosscheck.json is stale: run python -m tests.engine.crosscheck --update"
     assert stored["dataset"] == fresh["dataset"], stale
-    for block in ("risk_free", "positions"):
+    for block in ("risk_free", "positions", "since_launch"):
         assert not _mismatches(stored[block], fresh[block], block, 1e-12, 0.0), stale
     assert not _mismatches(stored["primitives"], fresh["primitives"], "primitives", 1e-12, 0.0), (
         stale

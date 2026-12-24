@@ -3,11 +3,15 @@
 // sentence has a wording for good and bad outcomes. Kept free of React for direct tests.
 
 import { eur } from "../format";
-import { buildPositions } from "../quant/positions";
+import { benchmarkHistory, buildPositions } from "../quant/positions";
 import type { Dataset } from "../types";
 
 /** Fixed wording of the example's size; a test keeps it in step with the demo portfolio. */
 export const EXAMPLE_SCOPE = "nine companies and three funds";
+/** The start of the results, for text that is there before the numbers. A test keeps it in step
+ *  with the engine's date; everything else uses the date in the dataset. */
+export const EXAMPLE_START = "3 January 2022";
+export const HINDSIGHT = "The holdings were chosen in November 2026, so results before launch include hindsight. Results after launch do not.";
 
 const inMonth = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const onDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -18,7 +22,7 @@ const yearOf = (iso: string): string => iso.slice(0, 4);
 /** €2.15 million: the precision used wherever two amounts are compared in words. */
 export const millions = (v: number): string => `€${(v / 1e6).toFixed(2)} million`;
 
-// --- Growth since the first day ---------------------------------------------------------
+// --- Growth since the start ---------------------------------------------------------
 
 /** The largest drop below an earlier high. Dates are ISO; `depth` is negative. */
 export interface Fall {
@@ -54,12 +58,12 @@ export function deepestFall(dates: string[], value: number[]): Fall | null {
 }
 
 export function growth(ds: Dataset, investedEur: number): Growth {
-  const { dates, history } = buildPositions(ds, investedEur);
-  const px = ds.prices[ds.benchmark];
+  const positions = buildPositions(ds, investedEur);
+  const { dates, history } = positions;
   return {
     dates,
     value: history,
-    benchmark: px.map((p) => (investedEur * p) / px[0]),
+    benchmark: benchmarkHistory(ds, positions),
     invested: investedEur,
     fall: deepestFall(dates, history),
   };
@@ -71,6 +75,17 @@ const fallen = (f: Fall): string => `${Math.round(-f.depth * 100)}`;
 export function fallLabel(f: Fall): [string, string] {
   const when = yearOf(f.peak) === yearOf(f.trough) ? `in ${yearOf(f.trough)}` : `by ${monthOf(f.trough)}`;
   return [`Down ${fallen(f)}% ${when}`, f.recovered ? `Back by ${monthOf(f.recovered)}` : "Not back yet"];
+}
+
+const listed = (names: string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+/** Why the results start later than usual, or null when they start on the usual day. */
+export function laterStart(ds: Dataset): string | null {
+  const h = ds.holding_period;
+  if (!h || h.start <= h.intended_start) return null;
+  const names = h.limited_by.map((t) => holdingName(ds, t));
+  const why = names.length ? `${listed(names)} ${names.length === 1 ? "has" : "have"} no earlier prices` : "prices are missing before that";
+  return `Starts on ${longDate(h.start)} instead of ${longDate(h.intended_start)}, because ${why}.`;
 }
 
 /** The chart in words, for screen readers. */

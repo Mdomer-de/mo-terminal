@@ -1,4 +1,4 @@
-// Assemble a full risk report in the browser from the five-year dataset. Mirrors
+// Assemble a full risk report in the browser from the dataset. Mirrors
 // engine/risk/report.py build_risk_report() field for field; switching lookback, beta method,
 // notional or risk-free rate recomputes locally with no network round trip.
 

@@ -50,6 +50,7 @@ class MarketData:
     last_moves: dict[str, LastMove]  # what the latest price change covers, per column
     issues: tuple[DataIssue, ...]
     benchmark: str
+    limited_by: tuple[str, ...]  # columns whose first price sets where the panel starts
 
     @property
     def portfolio_returns(self) -> pd.Series:
@@ -188,8 +189,9 @@ def build_market_data(
     panel = panel.loc[first_common:].dropna(how="any")
     if len(panel) < MIN_OBSERVATIONS + 1:
         raise DataUnavailableError("Common price history is too short for risk analysis.")
+    limited_by = tuple(t for t, s in starts.items() if s == first_common)
     if first_common > pd.Timestamp(start) + pd.Timedelta(days=14):
-        late = ",".join(t for t, s in starts.items() if s == first_common)
+        late = ",".join(limited_by)
         issues.append(
             DataIssue(late, "info", f"window starts {first_common.date()} (shortest history)")
         )
@@ -214,4 +216,5 @@ def build_market_data(
         last_moves={t: moves[t] for t in columns},
         issues=tuple(issues),
         benchmark=benchmark,
+        limited_by=limited_by,
     )

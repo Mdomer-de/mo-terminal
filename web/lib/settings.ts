@@ -10,7 +10,7 @@ export interface PortfolioSettings {
   /** Annual rate as a decimal; null = average €STR over the lookback (the default). */
   riskFreeManual: number | null;
   betaMethod: BetaMethod;
-  /** Portfolio page: EUR bought at target weights on the first date of the five-year history. */
+  /** Portfolio page: EUR bought at target weights on the start day of the results. */
   investedEur: number;
 }
 

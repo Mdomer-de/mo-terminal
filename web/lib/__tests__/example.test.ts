@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildPositions } from "../quant/positions";
 import { DEFAULTS } from "../settings";
-import { EXAMPLE_SCOPE, deepestFall, fallLabel, growth, growthSummary, holdingGroups, longDate, valueSentence, type Growth } from "../site/example";
+import { EXAMPLE_SCOPE, EXAMPLE_START, deepestFall, fallLabel, growth, growthSummary, holdingGroups, laterStart, longDate, valueSentence, type Growth } from "../site/example";
 import type { Snapshot } from "../types";
 
 const snapshot = JSON.parse(readFileSync(path.join(__dirname, "../../public/data/snapshot.fallback.json"), "utf8")) as Snapshot;
@@ -91,7 +91,7 @@ describe("the example portfolio", () => {
     expect(g.value.at(-1)).toBe(positions.value_eur);
     expect(g.value[0]).toBeCloseTo(1_000_000, 6);
     expect(g.benchmark[0]).toBe(1_000_000);
-    const px = ds.prices[ds.benchmark];
+    const px = ds.prices[ds.benchmark].slice(ds.dates.indexOf("2022-01-03"));
     expect(g.benchmark.at(-1)).toBeCloseTo((1_000_000 * px[px.length - 1]) / px[0], 6);
   });
 
@@ -126,5 +126,21 @@ describe("the example portfolio", () => {
     const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
     expect(EXAMPLE_SCOPE).toBe(`${words[ds.tickers.length - funds]} companies and ${words[funds]} funds`);
     expect(ds.tickers).toHaveLength(12);
+  });
+});
+
+describe("the start of the results", () => {
+  it("is the engine's date in the fixed wording too", () => {
+    expect(longDate(ds.holding_period?.intended_start ?? "")).toBe(EXAMPLE_START);
+    expect(growth(ds, DEFAULTS.investedEur).dates[0]).toBe("2022-01-03");
+  });
+
+  it("is explained when it is later than usual, and only then", () => {
+    const from = (start: string, limited_by: string[]) => ({ ...ds, holding_period: { start, intended_start: "2022-01-03", limited_by, launch: "2026-11-30" } });
+    expect(laterStart(ds)).toBeNull();
+    expect(laterStart({ ...ds, holding_period: undefined })).toBeNull();
+    expect(laterStart(from("2023-09-14", ["ARM"]))).toBe("Starts on 14 September 2023 instead of 3 January 2022, because ARM has no earlier prices.");
+    expect(laterStart(from("2023-09-14", ["ARM", "XYZ"]))).toContain("ARM and XYZ have no earlier prices");
+    expect(laterStart(from("2022-01-10", []))).toContain("prices are missing before that");
   });
 });

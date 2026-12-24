@@ -954,3 +954,37 @@ process and how it was built. Not too detailed, but a recruiter should see what 
 **Checks:** 195 unit, 279 engine and 112 browser tests. Laptop, tablet and phone looked at; the longer menu fits every width.
 
 **Status:** released 2026-12-24 on Mo's "just publish it". Website and engine both report 0.3.4.
+
+## 2026-12-24 — v0.3.5: a fixed start for the investment result
+**Mo asked for:** a fixed start date, because the result began on the first day of a rolling five-year window and so
+changed every day even when the market did not. He wrote the full specification, asked for a plan first and
+approved it ("Build it").
+
+**Decisions Mo made**
+- **The start is 3 January 2022**, at that day's close, for every buy-and-hold result and for the benchmark.
+- **A separate "Since launch, 30 November 2026" result**, total return only, shown even when the portfolio is behind,
+  with a sentence that results before launch include hindsight.
+- The 1Y, 3Y and 5Y risk lookbacks keep rolling. No risk number may change.
+- A visitor's list with a shorter history starts later, with the date and the reason on the page.
+- He approved three additions from the plan: "Shares" says it includes reinvested dividends, since launch is also hidden
+  for another benchmark, and the evening update is repaired in this version.
+
+**What was built**
+- Both dates are defined once in the engine and travel to the browser with the prices. Every page listed by Mo reads them there.
+- The engine loads prices back to a week before the start. From 2027 on that is longer than five years.
+
+**Problems found and solved**
+- London, Toronto, Tokyo and Sydney were closed on 3 January 2022. From 2027 their holdings would have started a day late.
+  The extra week of prices solves it.
+- **The evening update could skip itself.** On 23 December the saved prices had been refreshed by hand at 16:33, so the
+  22:15 update stopped and the site kept afternoon prices. It now only skips if that evening's update already ran.
+- The first version of that repair would have skipped the update when no saved file could be read. A trial run showed it.
+
+**Sanity check at the close of 23 December 2026:** €2.12M, 16.3% a year against 10.7% for IWDA.AS; since launch +1.0% against
++2.0%. All as Mo expected. The price source had not yet listed the European closes of that day, so its last traded
+prices from 17:35 were used for this check.
+
+**Checks:** 203 unit, 291 engine and API, and 117 browser tests. 48 full risk reports (three lookbacks, three beta methods, two portfolios,
+four end dates up to September 2027) were compared before and after: 400,543 values, none different. In the full browser run a
+speed test missed its 100 ms limit by 2.5 ms while prices were downloading; it passed five times on its own.
+

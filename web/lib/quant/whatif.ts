@@ -123,7 +123,7 @@ export function simulate(ds: Dataset, plan: Plan): WhatIf {
     portfolio,
     benchmark_outcome,
     contributions: ds.tickers.map((ticker, k) => ({ ticker, invested_eur: paid * weights[k], value_eur: held[k], profit_eur: held[k] - paid * weights[k] })),
-    // The longest window's notes cover the whole dataset, so they include this period.
-    issues: ds.windows.reduce((a, b) => (b.years > a.years ? b : a), { years: 0, issues: [] as WhatIf["issues"] }).issues,
+    // Notes over the whole history. Data from before v0.3.5: the longest lookback covers it.
+    issues: ds.issues ?? ds.windows.reduce((a, b) => (b.years > a.years ? b : a), { years: 0, issues: [] as WhatIf["issues"] }).issues,
   };
 }

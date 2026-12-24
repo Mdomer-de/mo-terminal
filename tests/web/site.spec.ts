@@ -333,11 +333,11 @@ test.describe("the example portfolio on the website", () => {
   test("Home shows the Portfolio page's value, and the slider moves through time", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("An analysis of one example portfolio: nine companies and three funds.")).toBeVisible();
-    await expect(sentence(page)).toHaveText(/^€1,000,000 invested on 30 November 2021 was worth €[\d,]+ on 30 November 2026\.$/);
+    await expect(sentence(page)).toHaveText(/^€1,000,000 invested on 3 January 2022 was worth €[\d,]+ on 30 November 2026\.$/);
     const value = Number((await sentence(page).innerText()).match(/worth €([\d,]+)/)?.[1].replaceAll(",", ""));
     await page.getByRole("slider").focus();
     await page.keyboard.press("Home");
-    await expect(sentence(page)).toHaveText("€1,000,000 is invested on 30 November 2021. Drag to see what happens.");
+    await expect(sentence(page)).toHaveText("€1,000,000 is invested on 3 January 2022. Drag to see what happens.");
     await page.goto("/portfolio");
     await expect(page.getByText(`€${(value / 1e6).toFixed(2)}M`, { exact: true }).first()).toBeVisible({ timeout: 30_000 });
   });
@@ -346,7 +346,7 @@ test.describe("the example portfolio on the website", () => {
     await page.goto("/holdings");
     await expect(page.locator("main h2")).toHaveText([/^German companies, \d+%$/, /^US companies, \d+%$/, /^Funds, \d+%$/]);
     await expect(page.locator("main li")).toHaveCount(12);
-    await expect(page.getByText("Growth since 30 November 2021, with dividends. Nothing was bought or sold since then.")).toBeVisible();
+    await expect(page.getByText("Growth since 3 January 2022, with dividends. Nothing was bought or sold since then.")).toBeVisible();
     await expect(page.locator("main li").filter({ hasText: "NVIDIA" })).toHaveText(/^NVIDIA\d+%Technology\. €100 became €\d+$/);
   });
 

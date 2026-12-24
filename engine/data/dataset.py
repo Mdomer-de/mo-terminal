@@ -1,10 +1,13 @@
-"""One canonical market dataset per portfolio: clean once over the longest lookback, then slice.
+"""One canonical market dataset per portfolio: clean once over the whole history, then slice.
 
 The web app downloads this dataset once per session and recomputes every light risk metric
 in the browser for any lookback (1Y / 3Y / 5Y) without another request. The engine slices the
-same way, so browser and engine agree exactly. Slicing a cleaned five-year panel reproduces
-the v0.1 per-lookback pipeline exactly; only the data-quality notes depend on the window
-(e.g. how many holidays were bridged), so they are kept per lookback.
+same way, so browser and engine agree exactly. Slicing the cleaned panel reproduces the v0.1
+per-lookback pipeline exactly; only the data-quality notes depend on the window (e.g. how many
+holidays were bridged), so they are kept per lookback.
+
+The history starts with the longest lookback or just before INCEPTION, whichever is earlier: the
+lookbacks roll forward every day, the buy-and-hold results always start on the same day.
 """
 
 from __future__ import annotations
@@ -19,9 +22,13 @@ from engine.data.market import DEFAULT_BENCHMARK, DataIssue, MarketData, build_m
 from engine.data.portfolio import Portfolio
 from engine.data.providers import PriceFetch, PriceProvider
 from engine.errors import DataUnavailableError
+from engine.milestones import INCEPTION
 
 LOOKBACK_YEARS: tuple[int, ...] = (1, 3, 5)
 MAX_LOOKBACK_YEARS = max(LOOKBACK_YEARS)
+# Some exchanges were closed on INCEPTION (London, Toronto, Tokyo, Sydney): with a few earlier
+# days loaded, their previous close is carried onto it like on any other holiday.
+INCEPTION_PADDING = timedelta(days=7)
 
 
 def window_start(end: date, years: int) -> date:
@@ -29,8 +36,13 @@ def window_start(end: date, years: int) -> date:
     return end - timedelta(days=round(365.25 * years))
 
 
+def history_start(end: date) -> date:
+    """First calendar day to load: covers every lookback and INCEPTION."""
+    return min(window_start(end, MAX_LOOKBACK_YEARS), INCEPTION - INCEPTION_PADDING)
+
+
 class _OneFetchProvider:
-    """Download the longest window once and serve every shorter window from it."""
+    """Download the whole history once and serve every shorter window from it."""
 
     def __init__(self, inner: PriceProvider, start: date, end: date) -> None:
         self._inner, self._start, self._end = inner, start, end
@@ -59,10 +71,23 @@ class LookbackWindow:
 
 @dataclass(frozen=True, slots=True)
 class MarketDataset:
-    """Clean EUR prices over the longest lookback, plus where each shorter lookback starts."""
+    """Clean EUR prices over the whole history, plus where each lookback starts."""
 
     market: MarketData
     windows: dict[int, LookbackWindow]
+
+    @property
+    def holding_start(self) -> pd.Timestamp:
+        """Day the buy-and-hold results start: INCEPTION, or the first day after it on which
+        every holding and the benchmark have prices."""
+        days = pd.DatetimeIndex(self.market.prices.loc[pd.Timestamp(INCEPTION) :].index)
+        return pd.Timestamp(days[0])
+
+    @property
+    def holding_limited_by(self) -> tuple[str, ...]:
+        """Tickers whose shorter price history forces a start after INCEPTION."""
+        late = pd.Timestamp(self.market.prices.index[0]) > pd.Timestamp(INCEPTION)
+        return self.market.limited_by if late else ()
 
     def lookback(self, years: int) -> MarketData:
         """The market data for one lookback: a slice of the full panel."""
@@ -89,8 +114,8 @@ def build_dataset(
     end: date,
     benchmark: str = DEFAULT_BENCHMARK,
 ) -> MarketDataset:
-    """Fetch once, clean the longest lookback, and record each shorter window's start/issues."""
-    start = window_start(end, MAX_LOOKBACK_YEARS)
+    """Fetch once, clean the whole history, and record each lookback's start and issues."""
+    start = history_start(end)
     once = _OneFetchProvider(provider, start, end)
     full = build_market_data(portfolio, once, start, end, benchmark)
     windows: dict[int, LookbackWindow] = {}
@@ -98,7 +123,7 @@ def build_dataset(
         try:
             md = (
                 full
-                if years == MAX_LOOKBACK_YEARS
+                if window_start(end, years) == start
                 else build_market_data(portfolio, once, window_start(end, years), end, benchmark)
             )
         except DataUnavailableError:

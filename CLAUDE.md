@@ -59,6 +59,8 @@ Design: `docs/superpowers/specs/2026-12-23-website-design.md`.
 - Page order: Home, What it answers, What's inside, Terms explained, Terminal (explains every panel),
   Why it exists, How it works, What's next. The full set of panels is called **Dashboard** (Mo, 2026-12-23).
 - One product, called "Terminal". Never "Pro", "Simple" or anything that sounds like a paid version.
+- Investment results start on 3 January 2022 and "since launch" on 30 November 2026 (Mo, 2026-12-24). Both
+  dates are defined once, in `engine/milestones.py`; the browser gets them with the dataset.
 - Website numbers come from the same snapshot and calculations as the terminal, never typed in.
   Sentences must stay true when the numbers turn bad.
 - **Every new feature ships with a plain answer and its terms explained**, next to its panel.

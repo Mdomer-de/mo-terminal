@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
-// v0.3.3: the What-if page. Plans within the loaded five years are computed in the browser
+// v0.3.3: the What-if page. Plans within the loaded prices are computed in the browser
 // while typing; older ones run on the engine.
 
 const root = path.join(__dirname, "../..");
@@ -57,7 +57,7 @@ test("the browser and the engine agree on the same plan", async ({ page, request
   await open(page);
   const { dataset, demo } = JSON.parse(nightly);
   const api = process.env.PW_API_PORT ?? "8100";
-  const [start, end] = [dataset.dates[0], dataset.dates[dataset.dates.length - 1]];
+  const [start, end] = [dataset.holding_period.start, dataset.dates[dataset.dates.length - 1]];
   const answer = await request.post(`http://localhost:${api}/api/whatif`, { data: { holdings: demo.holdings, benchmark: dataset.benchmark, start, end, lump_sum_eur: 10_000, monthly_eur: 500 } });
   expect(answer.ok()).toBe(true);
   const engine = await answer.json();
@@ -82,7 +82,7 @@ test("invalid plans are explained and correct themselves", async ({ page }) => {
   await expect(page.getByText("The period is too short: choose at least one month.")).toBeVisible();
 });
 
-test("a start before the loaded five years runs on the engine, once", async ({ page }) => {
+test("a start before the loaded prices runs on the engine, once", async ({ page }) => {
   await open(page);
   let calls = 0;
   page.on("request", (r) => {

@@ -2,6 +2,7 @@
 // filled in with the current method and lookback so a tooltip always describes the number
 // on screen.
 
+import { EXAMPLE_START } from "./site/example";
 import type { BetaMethod, RiskFreeSource } from "./types";
 
 export interface GlossaryContext {
@@ -104,7 +105,7 @@ export function define(term: Term, c: GlossaryContext): string {
     case "basis":
       return "Risk pages: constant target weights (rebalanced daily) on a €1M-style notional. The Portfolio page uses buy-and-hold instead.";
     case "portfolioBasis":
-      return "Bought once at target weights on the first date of the five-year history, then held: no rebalancing, so weights drift. Dividends are reinvested (adjusted prices).";
+      return `Bought once at target weights on ${EXAMPLE_START}, or on the first later day with prices for every holding, then held: no rebalancing, so weights drift. Dividends are reinvested (adjusted prices).`;
     case "cagr":
       return "Compound annual growth rate since inception: the constant yearly return that turns the amount invested into today's value (actual days / 365).";
     case "drift":

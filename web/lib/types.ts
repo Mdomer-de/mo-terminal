@@ -160,7 +160,6 @@ export interface SecurityInfo {
   asset_class: string;
 }
 
-/** Clean EUR closes over five years (POST /api/dataset): the browser computes the rest. */
 export type RiskFreeSource = "estr" | "manual" | "missing";
 
 /** Annual €STR (decimal) on every dataset date, for the risk-free rate in Sharpe and Sortino. */
@@ -174,6 +173,18 @@ export interface RiskFree {
   rates: number[];
 }
 
+/** The fixed dates behind the buy-and-hold results, set by the engine (engine/milestones.py). */
+export interface HoldingPeriod {
+  /** `intended_start`, or the first later day with prices for every holding. */
+  start: string;
+  intended_start: string;
+  /** Tickers whose shorter history forces the later start. */
+  limited_by: string[];
+  /** The example's holdings were fixed on this day. */
+  launch: string;
+}
+
+/** Clean EUR closes over the whole history (POST /api/dataset): the browser computes the rest. */
 export interface Dataset {
   as_of: string;
   end: string;
@@ -189,6 +200,9 @@ export interface Dataset {
   /** Absent in snapshots built before v0.2.7: every move then counts as one day. */
   last_moves?: Record<string, LastMove>;
   windows: LookbackWindow[];
+  /** Notes over the whole history. Absent, like `holding_period`, before v0.3.5. */
+  issues?: DataIssue[];
+  holding_period?: HoldingPeriod;
   /** Absent in snapshots built before v0.2.5: holdings then show as "Unclassified". */
   securities?: Record<string, SecurityInfo>;
   /** Absent in snapshots built before v0.2.6; null when no rate history covers the dataset. */

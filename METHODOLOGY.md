@@ -68,10 +68,10 @@ were bridged), so they are recorded per lookback. A regression test proves that 
 | Every metric in sections 2–8 except Monte Carlo VaR | Data download, cleaning and FX (`POST /api/dataset`) |
 | Recomputed on every toggle with no network request | Monte Carlo VaR/CVaR, 50,000 scenarios (`POST /api/mc`), cached by a SHA-256 hash of its inputs |
 | Average €STR per lookback, for Sharpe and Sortino (§8) | €STR download from the ECB, once a day in the background |
-| Buy-and-hold positions, P&L and allocation (§9) | What-if plans that start before the loaded five years, up to ten years back (`POST /api/whatif`), cached the same way |
-| What-if plans within the loaded five years (§9) | |
+| Buy-and-hold positions, P&L and allocation (§9) | What-if plans that start before the loaded prices, up to ten years back (`POST /api/whatif`), cached the same way |
+| What-if plans within the loaded prices (§9) | |
 
-The browser downloads the five-year dataset once per portfolio, then recomputes the report for
+The browser downloads the dataset once per portfolio, then recomputes the report for
 any lookback, beta method, notional or risk-free rate locally (about 3–40 ms).
 
 **The Python engine stays the reference.** The TypeScript code is a line-by-line port. A
@@ -92,7 +92,7 @@ from solving the small Dimson regression with normal equations instead of an SVD
 
 Outside market hours prices do not move, so the demo portfolio is served from a snapshot built
 at 22:15 Berlin time each weekday, after both XETRA (17:30) and NYSE (22:00 Berlin) have closed.
-It contains the same five-year dataset the engine would return, plus the engine's Monte Carlo
+It contains the same dataset the engine would return, plus the engine's Monte Carlo
 results, so every number equals what a live request would have produced at that moment. While
 either exchange is open the terminal fetches live data and labels it `LIVE`; a snapshot is
 labelled `SNAPSHOT` with its timestamp. A snapshot whose last price is more than four days old
@@ -355,36 +355,60 @@ bought this portfolio once own today?*
 
 ### Buy-and-hold positions (`positions.py`, browser port `web/lib/quant/positions.ts`)
 
-- **Inception** is the first date of the five-year price history. On that day the amount invested
+- **Inception** is 3 January 2022, defined once in the engine (`engine/milestones.py`) and sent to the
+  browser with the prices. On that day the amount invested
   (default €1,000,000, editable under *Edit holdings*) is split at the target weights `w_i` and
   turned into fractional shares at the EUR close: `shares_i = invested · w_i / P_i(0)`.
+- **A later start.** If a holding or the benchmark has no prices back to that day, the result starts on
+  the first day all of them have one. The page shows that date and names the holding.
 - Nothing is rebalanced afterwards. Value `V(t) = Σ shares_i · P_i(t)`; the **drifted weight**
   `V_i(t) / V(t)` moves away from the target as prices move; **drift** is the difference in
   percentage points.
 - P&L in € and % per holding and in total; **today** is the change from the previous close.
 - **CAGR** `= (V(T) / invested)^{365/d} − 1` with `d` calendar days since inception (actual/365).
 - The benchmark line and its CAGR buy the benchmark with the same amount on the same day.
-- Prices are dividend-adjusted closes, so dividends count as reinvested in the same holding.
+- Prices are dividend-adjusted closes, so dividends count as reinvested in the same holding. The source
+  adjusts old prices after each new dividend, so the number of **shares** includes the reinvested ones and
+  rises slightly over time. Start date, cost and return do not change because of it.
 - The browser computes positions from the same dataset as the risk pages; a cross-check test
   proves it matches the Python engine to 1e-6 on every field.
 
 **Two portfolio definitions, on purpose.** The risk pages (`RISK`, `VAR`, `DD`, …) model a
 **constant-weight** portfolio, rebalanced to target every day: that describes the *strategy* and
 keeps risk comparable across lookbacks. The Portfolio page models **buy-and-hold**: that describes
-*what an investor actually owns*. Over five years they diverge because winners grow into larger
+*what an investor actually owns*. Over the years they diverge because winners grow into larger
 weights (NVDA from 7% to about 17% in the demo). Every headline number states its basis:
 `3Y · constant weights · €1.00M notional` on the risk pages, `since <date> · buy-and-hold` here.
 
+**Why a fixed start, and why this day (v0.3.5).** Until v0.3.4 the result began on the first day of a
+rolling five-year window. That day moved forward every day, so P&L and CAGR changed even when no price did.
+The effect is large: at the close of 23 December 2026 the same portfolio shows about 16% a year from
+3 January 2022, but 21% from 8 March 2022. The start is now the first trading day of 2022: a plain calendar date, not picked for a good result. It lies
+one day before a peak, so the 2022 fall is fully included. The risk pages still use rolling 1Y, 3Y and 5Y
+lookbacks, because risk should describe the recent past.
+
+**Price history.** The engine loads prices from the start of the five-year lookback or from seven days
+before inception, whichever is earlier. Without this, 3 January 2022 would leave the data in January 2027.
+The seven days matter for exchanges that were closed on that day (London, Toronto, Tokyo, Sydney): their
+previous close is carried onto it, as on any other holiday.
+
+**Hindsight before launch.** The holdings were chosen in November 2026. Every result before then is a
+backtest of a list picked with knowledge of what had done well, so it flatters the portfolio.
+**Since launch** (`since_launch`) shows the part without that advantage: €1,000,000 at target weights at the
+close of 30 November 2026, against the benchmark bought the same day. It is a total return and never annualised,
+because a few weeks say nothing about a year. It is shown whether or not the portfolio is ahead. It is
+hidden for a visitor's own list or benchmark, and until there is a price after the launch day.
+
 ### The same numbers on the website (`web/lib/site/`, v0.3.2)
 Home and What's inside show these positions for the example portfolio with the standard settings:
-€1,000,000 bought on the first day of the five-year history and held, dividends reinvested. World
+€1,000,000 bought on 3 January 2022 and held, dividends reinvested. World
 stocks are the benchmark, bought with the same amount on the same day. "Down 20% in 2022" is the
 deepest fall of that buy-and-hold value below its previous high. It differs from the maximum drawdown
 on the risk pages, which uses constant weights over the chosen lookback.
 
 What it answers and Terms explained use the terminal's own report (three years, constant weights), so
 Value at Risk, drawdown, Sharpe ratio and the rest are the dashboard's figures, not a second
-calculation. Only growth covers five years, buy-and-hold. Terms explained writes out each step with
+calculation. Only growth starts on 3 January 2022, buy-and-hold. Terms explained writes out each step with
 these inputs. The Value at Risk slider applies the same historical method at 90% to 99%.
 
 These pages always use the nightly snapshot and show its price date. The Terminal pages and the
@@ -400,10 +424,11 @@ largest groups and folds the rest into a grey *Other* slice; the legend lists ev
 
 ### What-if simulator (`whatif.py`, browser port `web/lib/quant/whatif.ts`, code `WHIF`)
 
-Since v0.3.3 it has a page of its own. Plans within the loaded five years are computed in the browser and
+Since v0.3.3 it has a page of its own. Plans within the loaded prices are computed in the browser and
 cross-checked against the engine to 1e-6. Older plans run on the engine (`POST /api/whatif`).
 
-- **Inputs:** a period of up to ten years ending no later than the latest close, a lump sum and/or
+- **Inputs:** a period of up to ten years ending no later than the latest close (at first: since
+  3 January 2022), a lump sum and/or
   a monthly amount (a *Sparplan*).
 - **Cash flows:** the lump sum buys at the first close of the period; the monthly amount buys at
   the close of the first trading day of every month, starting with the first month. Every purchase
@@ -431,8 +456,8 @@ honest answers:
 hide a fall, and the account's growth from new money is never mistaken for a gain.
 
 **Limitations.** No transaction costs, taxes, FX spreads or cash drag; fractional shares are assumed
-available. Dividends are reinvested in the paying holding (adjusted prices), not in the plan. The
-inception date follows the rolling five-year window, so it moves forward one day each day.
+available. Dividends are reinvested in the paying holding (adjusted prices), not in the plan. One start
+date is one path: another day would give another result, as the example above shows.
 Today's weights apply to the whole past period, which is look-ahead: the simulator shows how
 *this* portfolio would have done, not what an investor could have chosen then. History before a
 security listed (or before the data starts) is unavailable, and survivorship bias applies: the

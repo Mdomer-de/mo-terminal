@@ -22,11 +22,11 @@ import {
   type Answer,
   type QuestionId,
 } from "@/lib/site/answers";
-import { EXAMPLE_SCOPE, holdingName, longDate } from "@/lib/site/example";
-import type { Facts } from "@/lib/site/facts";
+import { EXAMPLE_SCOPE, HINDSIGHT, holdingName, laterStart, longDate } from "@/lib/site/example";
+import { marketName, type Facts } from "@/lib/site/facts";
 import { DASHBOARD, TERMINAL_PAGE } from "@/lib/site/pages";
 import { isDemoPortfolio } from "@/lib/snapshot";
-import { usePortfolio, usePortfolioDataset, useRiskReport, useSnapshot, useStress, type Resource } from "@/lib/store";
+import { usePortfolio, usePortfolioDataset, useRiskReport, useSinceLaunch, useSnapshot, useStress, type Resource } from "@/lib/store";
 import { Bars } from "./Chart";
 import { CrisisPath, DayHistogram, FallArea, GrowthLines } from "./charts";
 import { MissingNumbers } from "./MissingNumbers";
@@ -168,6 +168,8 @@ export function QuestionPane({ id }: { id: QuestionId }) {
       return (
         <Pane id={id} answer={growing(f)}>
           <GrowthLines f={f} />
+          <LaterStart f={f} />
+          <Launch f={f} />
         </Pane>
       );
     case "bad-day":
@@ -190,9 +192,32 @@ export function QuestionPane({ id }: { id: QuestionId }) {
               .sort((a, b) => b.weight - a.weight)
               .map((x, _, all) => ({ key: x.ticker, label: holdingName(f.ds, x.ticker), part: x.weight / all[0].weight, text: `${pct(x.weight, 0)}, was ${pct(x.target_weight, 0)}` }))}
           />
+          <LaterStart f={f} />
         </Pane>
       );
   }
+}
+
+/** Why the results of an own list start later than the example's. */
+function LaterStart({ f }: { f: Facts }) {
+  const note = laterStart(f.ds);
+  return note && <p className="basis">{note}</p>;
+}
+
+/** The example's result since its holdings were fixed, whether or not it is ahead. */
+function Launch({ f }: { f: Facts }) {
+  const launch = useSinceLaunch(f.ds);
+  if (!launch) return null;
+  const change = (v: number) => pct(v, 1, true).replace("-", "−");
+  return (
+    <section className="launch" aria-label="Since launch">
+      <h2>Since launch, {longDate(launch.start)}</h2>
+      <p>
+        This portfolio <b>{change(launch.total_return)}</b>, {marketName(f.ds)} <b>{change(launch.benchmark_return)}</b>.
+      </p>
+      <p className="soft">{HINDSIGHT}</p>
+    </section>
+  );
 }
 
 function Pane({ id, title, answer, controls, children }: { id: QuestionId; title?: string; answer: Answer; controls?: ReactNode; children?: ReactNode }) {
