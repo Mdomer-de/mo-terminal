@@ -2,7 +2,7 @@
 // itself computes from it (buildRiskReport, buildPositions). Kept free of React for direct tests.
 
 import { riskContributions, type RiskContributions } from "../quant/contribution";
-import { buildPositions, type PortfolioPositions } from "../quant/positions";
+import { benchmarkHistory, buildPositions, type PortfolioPositions } from "../quant/positions";
 import { buildRiskReport, sliceLookback, type LookbackData, type Weights } from "../quant/report";
 import { DEFAULTS } from "../settings";
 import type { Dataset, LookbackYears, RiskReport, Snapshot, StressReplays, StressSensitivities } from "../types";
@@ -38,10 +38,7 @@ export function exampleFacts(snap: Snapshot): Facts {
 }
 
 /** Value of the benchmark bought with the same amount on the same day. */
-export const benchmarkValue = ({ ds, positions }: Facts): number[] => {
-  const px = ds.prices[ds.benchmark];
-  return px.map((p) => (positions.invested_eur * p) / px[0]);
-};
+export const benchmarkValue = ({ ds, positions }: Facts): number[] => benchmarkHistory(ds, positions);
 
 export const marketName = (ds: Dataset): string => (ds.benchmark === DEFAULTS.benchmark ? "the world stock market" : ds.benchmark);
 

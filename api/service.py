@@ -38,6 +38,7 @@ from engine.data.rates import (
     risk_free_on,
 )
 from engine.data.securities import classify_all
+from engine.milestones import INCEPTION, LAUNCH
 from engine.portfolio import whatif
 from engine.portfolio.whatif import Outcome
 from engine.risk import RiskSettings, build_risk_report
@@ -139,6 +140,7 @@ def dataset_out(ds: MarketDataset, rates: RateProvider) -> schemas.DatasetOut:
         dates=[_iso(pd.Timestamp(d)) for d in panel.index],
         prices={str(c): [float(v) for v in panel[c].to_numpy(dtype=float)] for c in panel},
         last_moves={t: schemas.LastMoveOut.model_validate(v) for t, v in m.last_moves.items()},
+        issues=[schemas.DataIssueOut.model_validate(i) for i in m.issues],
         windows=[
             schemas.LookbackWindowOut(
                 years=w.years,
@@ -147,6 +149,12 @@ def dataset_out(ds: MarketDataset, rates: RateProvider) -> schemas.DatasetOut:
             )
             for w in ds.windows.values()
         ],
+        holding_period=schemas.HoldingPeriodOut(
+            start=_iso(ds.holding_start),
+            intended_start=INCEPTION.isoformat(),
+            limited_by=list(ds.holding_limited_by),
+            launch=LAUNCH.isoformat(),
+        ),
         securities={
             t: schemas.SecurityInfoOut.model_validate(info)
             for t, info in classify_all(tickers).items()
@@ -307,7 +315,7 @@ class TerminalService:
         self._links: TtlCache[str, Sensitivities] = TtlCache(STRESS_TTL_SECONDS, STRESS_ENTRIES)
 
     def _dataset(self, holdings: list[schemas.HoldingIn], benchmark: str) -> MarketDataset:
-        """The canonical five-year dataset for a portfolio, cached and shared by all endpoints."""
+        """The canonical dataset for a portfolio, cached and shared by all endpoints."""
         portfolio = Portfolio.from_weights({h.ticker: h.weight for h in holdings})
         end = date.today()
         key = request_hash(

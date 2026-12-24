@@ -8,9 +8,9 @@
         --prices tests/fixtures/prices_2026-11-30.csv --end 2026-11-30 --kind fallback
 
 The web snapshot holds everything the terminal needs to open the demo portfolio without
-waking the API: five years of clean EUR prices, the €STR risk-free rate, Monte Carlo VaR for
-every lookback, the crisis replays, the links behind custom shocks, and the upcoming XETRA and
-NYSE holidays (so the market clock knows when exchanges are closed).
+waking the API: clean EUR prices over the whole history, the €STR risk-free rate, Monte Carlo
+VaR for every lookback, the crisis replays, the links behind custom shocks, and the upcoming
+XETRA and NYSE holidays (so the market clock knows when exchanges are closed).
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from api.service import (
 )
 from engine import __version__
 from engine.data.currency import fx_ticker, infer_currency
-from engine.data.dataset import LOOKBACK_YEARS, build_dataset
+from engine.data.dataset import LOOKBACK_YEARS, build_dataset, history_start
 from engine.data.market import DEFAULT_BENCHMARK
 from engine.data.portfolio import load_demo_portfolio
 from engine.data.providers import (
@@ -53,6 +53,7 @@ from engine.data.rates import (
     RateProvider,
     SavedRates,
 )
+from engine.milestones import INCEPTION
 from engine.scenarios import CRISES, measure_sensitivities, replay_crises, saved_history
 from engine.scenarios.replay import HISTORY_START, PADDING
 from engine.scenarios.stand_ins import stand_in_for
@@ -139,6 +140,9 @@ def validate(payload: dict[str, Any], now: datetime | None = None) -> list[str]:
         problems.append("price series lengths differ from the date index")
     if ds.get("benchmark") not in ds.get("prices", {}):
         problems.append("benchmark prices missing")
+    start = ds.get("holding_period", {}).get("start")
+    if start != INCEPTION.isoformat() or start not in ds.get("dates", []):
+        problems.append(f"results start on {start}, not {INCEPTION}")
     if len((ds.get("risk_free") or {}).get("rates", [])) != n:
         problems.append("€STR rates missing or not aligned with the dates")
     years = sorted(m["lookback_years"] for m in payload.get("monte_carlo", []))
@@ -167,7 +171,9 @@ def write_csv() -> None:
     )
     pairs = sorted({p for t in tickers if (p := fx_ticker(infer_currency(t))) is not None})
     end = date.today()
-    fetch = YFinanceProvider().fetch([*tickers, *pairs], end - timedelta(days=5 * 365 + 10), end)
+    fetch = YFinanceProvider().fetch(
+        [*tickers, *pairs], history_start(end) - timedelta(days=10), end
+    )
     if fetch.errors:
         print("Missing:", fetch.errors)
     SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)

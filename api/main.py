@@ -106,7 +106,7 @@ def risk(body: schemas.RiskRequest, service: Service) -> schemas.RiskReportOut:
 
 @app.post("/api/dataset", response_model=schemas.DatasetOut, responses=ERRORS)
 def dataset(body: schemas.DatasetRequest, service: Service) -> schemas.DatasetOut:
-    """Clean EUR prices for a portfolio over five years; the browser computes the rest."""
+    """Clean EUR prices for a portfolio over the whole history; the browser computes the rest."""
     return service.dataset(body)
 
 

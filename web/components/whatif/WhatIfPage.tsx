@@ -7,7 +7,9 @@ import { PageFrame } from "@/components/PageFrame";
 import { ErrorBox, IssueList, Load, PanelSkeleton, SectionTitle } from "@/components/ui";
 import { eur, pct, tone } from "@/lib/format";
 import { axisEur, benchmarkName, earliestStart, info, parseAmount, sentenceCase, validateWhatIf, type WhatIfForm } from "@/lib/portfolio";
+import { inceptionOf } from "@/lib/quant/positions";
 import type { Plan } from "@/lib/quant/whatif";
+import { laterStart } from "@/lib/site/example";
 import { usePortfolioDataset, useWhatIf } from "@/lib/store";
 import type { Dataset, WhatIf } from "@/lib/types";
 
@@ -36,7 +38,9 @@ function WhatIfPlan({ ds }: { ds: Dataset }) {
   // Dates left alone follow the data when live prices replace the saved ones.
   const [dates, setDates] = useState<{ start?: string; end?: string }>({});
   const [amounts, setAmounts] = useState<Pick<WhatIfForm, "lumpSum" | "monthly">>({ lumpSum: EXAMPLES[0].lumpSum, monthly: EXAMPLES[0].monthly });
-  const start = dates.start ?? ds.dates[0];
+  const usual = [inceptionOf(ds), earliestStart(latest)].sort()[1];
+  const start = dates.start ?? usual;
+  const later = start === usual ? laterStart(ds) : null;
   const end = dates.end ?? latest;
   const { lumpSum, monthly } = amounts;
   const problem = validateWhatIf({ start, end, lumpSum, monthly }, latest);
@@ -68,6 +72,7 @@ function WhatIfPlan({ ds }: { ds: Dataset }) {
             <input className={`${field} text-right`} inputMode="decimal" autoComplete="off" value={monthly} onChange={(e) => setAmounts((a) => ({ ...a, monthly: e.target.value }))} />
           </label>
         </div>
+        {later && <p className="mt-3 text-xs text-muted">{later}</p>}
         {problem && (
           <p role="alert" className="mt-3 text-sm text-down">
             {problem}

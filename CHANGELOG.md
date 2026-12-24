@@ -3,7 +3,7 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
-## [0.4.0] — 2026-12-23 · Risk drivers: who adds the risk
+## [0.4.0] — 2026-12-24 · Risk drivers: who adds the risk
 
 ### Added
 - **A Risk drivers page** (`FCTR`, `/risk-drivers`): each holding's share of the money next to its share of the
@@ -17,6 +17,35 @@ versions follow the roadmap in `CLAUDE.md`.
 
 ### Changed
 - The top row has a sixth page. On a phone it uses shorter names: `DASH`, `STRESS` and `DRIVERS`.
+- No risk number changes.
+
+## [0.3.5] — 2026-12-24 · A fixed start date
+
+### Added
+- **"Since launch, 30 November 2026"** on the Portfolio page and under "Is it growing?": the total return since the
+  holdings were chosen, against world stocks, with a sentence about hindsight.
+- A list with a shorter price history starts later. The page shows the date and names the holding.
+
+### Changed
+- **The investment result starts on 3 January 2022, always.** Before, it started on the first day of a rolling five-year
+  window, so profit and yearly growth changed every day even when prices did not. This applies to Home, Portfolio,
+  What it answers, the Terminal pages, What's inside and the worked examples. What-if starts there too, until you change it.
+- The engine keeps prices back to that date for good. The 1Y, 3Y and 5Y risk lookbacks still roll.
+- "Shares" on the Portfolio page says that reinvested dividends are included.
+- No risk number changes. Stress tests on today's weights move slightly, because the weights drift from the new start.
+
+### Fixed
+- The evening update of the saved prices skipped itself when someone had refreshed them by hand earlier that day,
+  so the site kept prices from before the close.
+
+## [0.3.4] — 2026-12-23 · How it works
+
+### Added
+- **"How it works" on Home and as a page of its own** after "Why it exists": a map with two lines that meet at the terminal. One follows the data from the price
+  source to the screen, the other shows how the project is built. It links to the source code, the formulas and
+  the build log.
+
+### Changed
 - No risk number changes.
 
 ## [0.3.3] — 2026-12-23 · What-if and Stress test pages

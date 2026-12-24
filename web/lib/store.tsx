@@ -12,7 +12,7 @@ import {
 } from "react";
 import { api, ApiError } from "./api";
 import { anyMarketOpen } from "./marketClock";
-import { buildPositions, type PortfolioPositions } from "./quant/positions";
+import { buildPositions, sinceLaunch, type PortfolioPositions, type SinceLaunch } from "./quant/positions";
 import { buildRiskReport } from "./quant/report";
 import { covers, simulate, type Plan } from "./quant/whatif";
 import { isDemoPortfolio, isStale, loadSnapshot } from "./snapshot";
@@ -210,7 +210,7 @@ function useResource<T>(key: string | null, fetcher: () => Promise<T>): Resource
 // Risk reports: computed in the browser from one dataset download
 // ---------------------------------------------------------------------------------------
 
-/** Five years of clean EUR prices for a portfolio: fetched once, then every lookback,
+/** Clean EUR prices over the whole history of a portfolio: fetched once, then every lookback,
  *  method, notional and risk-free setting is computed locally. */
 function useDataset(body: DatasetRequest | null): Resource<Dataset> {
   const key = body ? `dataset:${JSON.stringify(body)}` : null;
@@ -324,7 +324,7 @@ function useSource(ticker?: string): Source {
   }, [fromSnapshot, snap, years, live, liveMc]);
 }
 
-/** The portfolio's five-year dataset (snapshot or live), for views that compute their own
+/** The portfolio's dataset (snapshot or live), for views that compute their own
  *  statistics, such as PAIR. */
 export function usePortfolioDataset(): Resource<Dataset> {
   return useSource().dataset;
@@ -379,6 +379,16 @@ export interface PortfolioState {
 }
 
 const positionsCache = new WeakMap<Dataset, Map<number, PortfolioPositions>>();
+
+/** The example's results since launch; null for any other portfolio, and before there are any. */
+export function useSinceLaunch(ds: Dataset | null): SinceLaunch | null {
+  const { settings } = usePortfolio();
+  const snapshot = useSnapshot();
+  return useMemo(() => {
+    if (!ds || !settings || snapshot.status !== "ready" || !isDemoPortfolio(snapshot.data, settings.holdings, settings.benchmark)) return null;
+    return ds.tickers.length === settings.holdings.length ? sinceLaunch(ds) : null; // not with a holding left out
+  }, [ds, settings, snapshot]);
+}
 
 /** Positions bought at inception with `settings.investedEur`, valued on the latest close. */
 export function usePositions(): Resource<PortfolioState> {
@@ -477,7 +487,7 @@ function useAfterPause<T>(value: T, ms: number): T {
 }
 
 /** A savings plan's result; null without a plan. Computed in the browser while its dates lie
- *  within the loaded five years, so it follows every keystroke. Older plans run on the engine,
+ *  within the loaded history, so it follows every keystroke. Older plans run on the engine,
  *  which has up to ten years of prices. */
 export function useWhatIf(plan: Plan | null): Resource<WhatIf> | null {
   const { settings } = usePortfolio();

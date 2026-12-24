@@ -3,11 +3,13 @@
 The browser recomputes the light risk metrics in TypeScript. To prove it matches the Python
 engine, this module writes ``tests/fixtures/crosscheck.json`` with:
 
-- ``dataset``: the five-year demo dataset exactly as ``POST /api/dataset`` serves it, built
+- ``dataset``: the demo dataset exactly as ``POST /api/dataset`` serves it, built
   from the frozen price fixture. The TypeScript report built from it must reproduce the
   golden reports in ``regression_v01.json`` (also produced by the engine) to 1e-6.
-- ``positions``: buy-and-hold positions for EUR 1,000,000 invested at the dataset's first
-  date, from ``engine.portfolio.build_positions``. The TypeScript port must match to 1e-6.
+- ``positions``: buy-and-hold positions for EUR 1,000,000 invested on INCEPTION, from
+  ``engine.portfolio.build_positions``. The TypeScript port must match to 1e-6.
+- ``since_launch``: total returns from ``engine.portfolio.since_launch``. The frozen prices end
+  on the real launch day, so earlier days stand in for it; that day itself must give null.
 - ``stress``: the demo portfolio's crisis replays as the API serves them, and their outcomes
   from ``engine.scenarios.outcome`` at target and at drifted weights. Must match to 1e-6.
 - ``shocks``: the demo portfolio's sensitivities as the API serves them, and the results of a
@@ -40,7 +42,8 @@ from api import schemas
 from api.service import dataset_out, stress_replays_out, stress_sensitivities_out
 from engine.data.dataset import LOOKBACK_YEARS
 from engine.data.rates import SavedRates
-from engine.portfolio import build_positions, simulate
+from engine.milestones import LAUNCH
+from engine.portfolio import build_positions, simulate, since_launch
 from engine.portfolio.whatif import Outcome
 from engine.risk import CONFIDENCES, RiskSettings, build_risk_report, risk_contributions
 from engine.scenarios import (
@@ -115,6 +118,21 @@ def positions() -> dict[str, Any]:
         "history_last": float(p.history.iloc[-1]),
         "history_min": float(p.history.min()),
     }
+
+
+def launches() -> list[dict[str, Any]]:
+    m = frozen_dataset().market
+    out = []
+    for launch in (date(2026, 10, 30), date(2024, 1, 2), LAUNCH):
+        r = since_launch(m.prices, m.benchmark_prices, m.weights, launch)
+        result = r and {
+            "start": r.start.isoformat(),
+            "as_of": r.as_of.isoformat(),
+            "total_return": r.total_return,
+            "benchmark_return": r.benchmark_return,
+        }
+        out.append({"launch": launch.isoformat(), "result": result})
+    return out
 
 
 def stress(target: dict[str, float], drifted: dict[str, float]) -> dict[str, Any]:
@@ -248,6 +266,7 @@ def crosscheck_payload() -> dict[str, Any]:
         "dataset": dataset,
         "positions": held,
         "contributions": contributions(target, drifted),
+        "since_launch": launches(),
         "shocks": shocks(target),
         "stress": stress(target, drifted),
         "whatif": whatif(dataset),

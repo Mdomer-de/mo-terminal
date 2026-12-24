@@ -8,7 +8,7 @@ import { toWeekly, wealthIndex } from "../quant/risk";
 import { mean, normPpf, std } from "../quant/stats";
 import { replayOutcome, shockOutcome } from "../quant/stress";
 import { annualise, daysBetween } from "../quant/positions";
-import { holdingName, longDate } from "./example";
+import { EXAMPLE_START, holdingName, longDate } from "./example";
 import { benchmarkValue, extremePairs, holdingRisks, worstDay, type Facts } from "./facts";
 
 export interface Worked {
@@ -88,7 +88,7 @@ export const TERM_GROUPS: readonly TermGroup[] = [
         name: "CAGR",
         plain: "Yearly growth if you buy once and hold",
         means: "Compound annual growth rate. The same idea as annualised return, but for someone who bought once and never touched it.",
-        watch: "It differs from the annualised return because it covers five years instead of three, and lets the winners grow into a bigger share.",
+        watch: `It differs from the annualised return because it starts on ${EXAMPLE_START} instead of three years ago, and lets the winners grow into a bigger share.`,
         code: "PORT",
         worked: ({ positions: q }) => {
           const days = daysBetween(q.inception, q.as_of);

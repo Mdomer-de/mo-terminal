@@ -267,8 +267,17 @@ class RiskFreeOut(Schema):
     rates: list[float]
 
 
+class HoldingPeriodOut(Schema):
+    """The fixed dates behind the buy-and-hold results (engine/milestones.py)."""
+
+    start: str  # intended_start, or the first later day with prices for every holding
+    intended_start: str
+    limited_by: list[str]  # tickers whose shorter history forces the later start
+    launch: str  # the holdings were fixed on this day
+
+
 class DatasetOut(Schema):
-    """Clean EUR closes over the longest lookback: everything the browser needs to compute
+    """Clean EUR closes over the whole history: everything the browser needs to compute
     the light risk metrics for any lookback, method, confidence or horizon."""
 
     as_of: str
@@ -283,7 +292,9 @@ class DatasetOut(Schema):
     dates: list[str]
     prices: dict[str, list[float]]  # holdings and benchmark, EUR
     last_moves: dict[str, LastMoveOut]  # holdings and benchmark
+    issues: list[DataIssueOut]  # over the whole history
     windows: list[LookbackWindowOut]
+    holding_period: HoldingPeriodOut
     securities: dict[str, SecurityInfoOut]  # holdings; unknown tickers are "Unclassified"
     risk_free: RiskFreeOut | None  # null: no €STR history covers the dataset
 

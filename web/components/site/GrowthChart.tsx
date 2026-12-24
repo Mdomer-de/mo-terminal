@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MissingNumbers } from "@/components/site/MissingNumbers";
 import { eur, eurCompact } from "@/lib/format";
 import { DEFAULTS } from "@/lib/settings";
-import { fallLabel, growth, growthSummary, valueSentence, type Growth } from "@/lib/site/example";
+import { EXAMPLE_START, fallLabel, growth, growthSummary, valueSentence, type Growth } from "@/lib/site/example";
 import { useSnapshot } from "@/lib/store";
 
 const NARROW = 700;
@@ -14,7 +14,7 @@ interface Size {
   height: number;
 }
 
-/** Five years of the example portfolio as an amber hill, with a slider through time. */
+/** The example portfolio since its start as an amber hill, with a slider through time. */
 export function GrowthChart() {
   const snapshot = useSnapshot();
   const dataset = snapshot.status === "ready" ? snapshot.data.dataset : null;
@@ -43,7 +43,7 @@ export function GrowthChart() {
       ) : (
         <div className="scrub wrap">
           <output htmlFor="day" aria-live="off">
-            {g ? valueSentence(g, day) : "Loading five years of prices…"}
+            {g ? valueSentence(g, day) : `Loading prices since ${EXAMPLE_START}…`}
             {g && narrow && day > 0 && ` In world stocks: ${eur(g.benchmark[day])}.`}
           </output>
           <input

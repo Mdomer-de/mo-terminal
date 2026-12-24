@@ -934,6 +934,68 @@ three times on its own (at most 41 ms). Looked at on a laptop, a tablet and a ph
 on the release request were green, and the website and the engine both report 0.3.3. Home, the dashboard, Portfolio, What-if,
 Stress test and an old link were opened on the live site on a laptop and a phone: no errors. A plan from 2019 ran on the engine.
 
+## 2026-12-23 — v0.3.4: "How it works" on the start page
+**Mo asked for:** a section on the home page that says how it works, like a map: the data from Yahoo Finance, the
+process and how it was built. Not too detailed, but a recruiter should see what he has done.
+
+**What was built**
+- A map with two lines that meet at the terminal. "From a price to an answer": collect, clean, calculate, save.
+  "From an idea to a release": decide, design, build, test.
+- Below it: Mo's name and role, and links to the source code, the formulas and this log.
+
+- After seeing the preview, Mo asked for "How it works" after "Why it exists" too. It is now also a page of its
+  own in the menu, with the same map.
+
+**My own choices (flag if you disagree)**
+- **The building line speaks in Mo's voice**, like "Why it exists", and says openly that Claude Code writes the code.
+- **The chart above is slightly shorter on a laptop**, so the title of the new section shows without scrolling.
+- Data sources are named in plain text, without logos.
+
+**Checks:** 195 unit, 279 engine and 112 browser tests. Laptop, tablet and phone looked at; the longer menu fits every width.
+
+**Status:** released 2026-12-24 on Mo's "just publish it". Website and engine both report 0.3.4.
+
+## 2026-12-24 — v0.3.5: a fixed start for the investment result
+**Mo asked for:** a fixed start date, because the result began on the first day of a rolling five-year window and so
+changed every day even when the market did not. He wrote the full specification, asked for a plan first and
+approved it ("Build it").
+
+**Decisions Mo made**
+- **The start is 3 January 2022**, at that day's close, for every buy-and-hold result and for the benchmark.
+- **A separate "Since launch, 30 November 2026" result**, total return only, shown even when the portfolio is behind,
+  with a sentence that results before launch include hindsight.
+- The 1Y, 3Y and 5Y risk lookbacks keep rolling. No risk number may change.
+- A visitor's list with a shorter history starts later, with the date and the reason on the page.
+- He approved three additions from the plan: "Shares" says it includes reinvested dividends, since launch is also hidden
+  for another benchmark, and the evening update is repaired in this version.
+
+**What was built**
+- Both dates are defined once in the engine and travel to the browser with the prices. Every page listed by Mo reads them there.
+- The engine loads prices back to a week before the start. From 2027 on that is longer than five years.
+
+**Problems found and solved**
+- London, Toronto, Tokyo and Sydney were closed on 3 January 2022. From 2027 their holdings would have started a day late.
+  The extra week of prices solves it.
+- **The evening update could skip itself.** On 23 December the saved prices had been refreshed by hand at 16:33, so the
+  22:15 update stopped and the site kept afternoon prices. It now only skips if that evening's update already ran.
+- The first version of that repair would have skipped the update when no saved file could be read. A trial run showed it.
+
+**Sanity check at the close of 23 December 2026:** €2.12M, 16.3% a year against 10.7% for IWDA.AS; since launch +1.0% against
++2.0%. All as Mo expected. The price source had not yet listed the European closes of that day, so its last traded
+prices from 17:35 were used for this check.
+
+**Checks:** 203 unit, 291 engine and API, and 117 browser tests. 48 full risk reports (three lookbacks, three beta methods, two portfolios,
+four end dates up to September 2027) were compared before and after: 400,543 values, none different. In the full browser run a
+speed test missed its 100 ms limit by 2.5 ms while prices were downloading; it passed five times on its own.
+
+
+**Released** on 24 December 2026. Mo asked for it to go out as soon as everything was done, without another OK. Tag `v0.3.5` at
+621fc3d. The automatic checks were green, and the website and the engine both report 0.3.5. The saved prices were rebuilt by hand after
+the US close. All affected pages were opened on the live site on a laptop and a phone: they start on 3 January 2022.
+
+**Still open that morning:** the price source had no European closes for 23 December yet, so the live site showed €2,107,668 and
++0.2% since launch instead of €2.12M and +1.0%. The Portfolio page names the missing prices.
+
 ## 2026-12-23 — v0.4.0 (V4·P1): Risk drivers, who adds the risk
 **Mo asked for:** "Plan v0.4", then approved the plan and the clickable mockup ("Build it").
 
@@ -952,7 +1014,7 @@ The last three belong to v0.4.1. This release answers the first question: which 
 - On the website: a seventh question, "Which holding adds the most risk?", and three new terms.
 
 **What it shows for the example:** with the target weights SAP is the largest source, with 12% of the money and
-16% of the risk. Left alone for five years, NVIDIA has grown to 16% of the money and 41% of the risk.
+16% of the risk. Bought on 3 January 2022 and left alone, NVIDIA has grown to 17% of the money and 41% of the risk.
 
 **My own choices (flag if you disagree)**
 - **Confidence moved to the top line**, because it also changes the view of the worst days. In the mockup it stood
@@ -967,6 +1029,11 @@ The last three belong to v0.4.1. This release answers the first question: which 
 - On a phone the last column of the table was out of view. Long names now wrap instead.
 - One browser test failed at times: the page could save the example portfolio over the test's own one. The test now
   stores its portfolio before the page starts, and passed in repeated runs. The page itself was right.
+- v0.3.4 and v0.3.5 went live while this was being built. Both were merged in before the release, so today's weights
+  on this page also start on 3 January 2022.
+
+**Checks:** 223 unit, 304 engine and API, and 123 browser tests. The first full browser run found one page 21 pixels over its
+height limit after the merge; its intro sentence is shorter now. No existing risk number changed.
 
 **Constraint for v0.4.1:** no permission to republish the academic factor data was found, only a copyright notice. The
 raw files will not be stored in the project or sent to visitors, only our own results.

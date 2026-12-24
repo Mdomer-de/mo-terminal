@@ -25,7 +25,7 @@ const COLUMNS: Column[] = [
   { key: "name", label: "Name", hide: "hidden md:table-cell" },
   { key: "sector", label: "Sector", hide: "hidden xl:table-cell" },
   { key: "currency", label: "Ccy", hide: "hidden lg:table-cell", title: "Trading currency; values are converted to EUR daily" },
-  { key: "shares", label: "Shares", numeric: true, hide: "hidden xl:table-cell", title: "Fractional shares bought at inception" },
+  { key: "shares", label: "Shares", numeric: true, hide: "hidden xl:table-cell", title: "Fractional shares, including reinvested dividends" },
   { key: "price_eur", label: "Price €", numeric: true, hide: "hidden lg:table-cell", title: "Latest close in EUR (dividend-adjusted)" },
   { key: "value_eur", label: "Value €", numeric: true },
   { key: "weight", label: "Weight", numeric: true, title: "Share of today's value (drifted)" },

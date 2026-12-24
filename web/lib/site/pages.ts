@@ -51,6 +51,12 @@ export const SITE_PAGES: readonly SitePage[] = [
     description: `Why Mohammed Omer Khan built his own portfolio terminal, and who it is for. ${LEGAL}`,
   },
   {
+    href: "/how-it-works",
+    label: "How it works",
+    title: "How it works · M-O Terminal",
+    description: `Where the data comes from, how it becomes an answer, and how Mohammed Omer Khan built the terminal. ${LEGAL}`,
+  },
+  {
     href: "/next",
     label: "What’s next",
     title: "What’s next · M-O Terminal",

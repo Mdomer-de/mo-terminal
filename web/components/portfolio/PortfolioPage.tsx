@@ -7,8 +7,9 @@ import { Kpi, KpiStrip, Load, SectionTitle } from "@/components/ui";
 import { eur, eurCompact, pct, tone } from "@/lib/format";
 import { todayNote } from "@/lib/moves";
 import { axisEur, info } from "@/lib/portfolio";
-import { annualise, daysBetween } from "@/lib/quant/positions";
-import { usePositions, type PortfolioState } from "@/lib/store";
+import { annualise, benchmarkHistory, daysBetween } from "@/lib/quant/positions";
+import { HINDSIGHT, laterStart, longDate } from "@/lib/site/example";
+import { usePositions, useSinceLaunch, type PortfolioState } from "@/lib/store";
 import { Allocation, type AllocationFilter } from "./Allocation";
 import { HoldingsEditor } from "./HoldingsEditor";
 import { HoldingsTable } from "./HoldingsTable";
@@ -41,9 +42,8 @@ function Body({ state }: { state: PortfolioState }) {
 
   // Benchmark bought with the same amount on the same day, for a like-for-like line.
   const bench = useMemo(() => {
-    const px = dataset.prices[dataset.benchmark];
-    if (!px?.length) return null;
-    const values = px.map((v) => (p.invested_eur * v) / px[0]);
+    const values = benchmarkHistory(dataset, p);
+    if (!values.length) return null;
     const last = values[values.length - 1];
     return { values, cagr: annualise(last / p.invested_eur, daysBetween(p.inception, p.as_of)), last };
   }, [dataset, p]);
@@ -82,7 +82,8 @@ function Body({ state }: { state: PortfolioState }) {
 
   const best = p.positions.find((x) => x.ticker === p.best);
   const worst = p.positions.find((x) => x.ticker === p.worst);
-  const note = todayNote(dataset.tickers, dataset.last_moves);
+  const notes = [laterStart(dataset), todayNote(dataset.tickers, dataset.last_moves)].filter((n) => n !== null);
+  const launch = useSinceLaunch(dataset);
   const basis = `since ${p.inception} · buy-and-hold · ${eurCompact(p.invested_eur)} invested · valued ${p.as_of}`;
 
   return (
@@ -98,10 +99,22 @@ function Body({ state }: { state: PortfolioState }) {
           <Kpi label="Best" value={p.best} sub={`${pct(best?.pnl_pct, 0, true)} · ${info(securities, p.best).name}`} />
           <Kpi label="Worst" value={p.worst} sub={`${pct(worst?.pnl_pct, 0, true)} · ${info(securities, p.worst).name}`} />
         </KpiStrip>
-        {note && (
-          <div className="border-b border-line px-2 py-1 text-xs text-muted" role="note">
+        {notes.map((note) => (
+          <div key={note} className="border-b border-line px-2 py-1 text-xs text-muted" role="note">
             {note}
           </div>
+        ))}
+        {launch && (
+          <section aria-label="Since launch" className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-b border-line px-2 py-2 text-xs text-muted">
+            <h2 className="text-sm text-fg">Since launch, {longDate(launch.start)}</h2>
+            <p>
+              Portfolio <b className={`num text-sm ${tone(launch.total_return)}`}>{pct(launch.total_return, 1, true)}</b>
+            </p>
+            <p>
+              {dataset.benchmark} <b className={`num text-sm ${tone(launch.benchmark_return)}`}>{pct(launch.benchmark_return, 1, true)}</b>
+            </p>
+            <p className="max-w-prose">{HINDSIGHT}</p>
+          </section>
         )}
       </div>
       <div className="grid grid-cols-1 gap-px xl:grid-cols-[3fr_2fr]">

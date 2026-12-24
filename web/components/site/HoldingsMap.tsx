@@ -2,6 +2,7 @@
 
 import { useMemo, type CSSProperties } from "react";
 import { MissingNumbers } from "@/components/site/MissingNumbers";
+import { inceptionOf } from "@/lib/quant/positions";
 import { DEFAULTS } from "@/lib/settings";
 import { holdingGroups, longDate } from "@/lib/site/example";
 import { useSnapshot } from "@/lib/store";
@@ -41,7 +42,7 @@ export function HoldingsMap() {
           </section>
         ))}
       </div>
-      <p className="basis">Growth since {longDate(dataset.dates[0])}, with dividends. Nothing was bought or sold since then.</p>
+      <p className="basis">Growth since {longDate(inceptionOf(dataset))}, with dividends. Nothing was bought or sold since then.</p>
     </>
   );
 }

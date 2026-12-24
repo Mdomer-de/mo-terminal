@@ -42,7 +42,8 @@ const PAGES = [
   { address: "/holdings", heading: "One portfolio, twelve holdings", next: "/terms" },
   { address: "/terms", heading: "The terminal’s terms, in plain words", next: "/terminal" },
   { address: "/terminal", heading: "The terminal, explained", next: "/terminal/growing" },
-  { address: "/why", heading: "Why I built this", next: "/next" },
+  { address: "/why", heading: "Why I built this", next: "/how-it-works" },
+  { address: "/how-it-works", heading: "How it works", next: "/next" },
   { address: "/next", heading: "What it will answer next", next: "/terminal/panels" },
 ];
 
@@ -60,8 +61,8 @@ test.describe("every website page", () => {
       await expect(page.getByText("Prices as of 30 November 2026.")).toBeVisible();
       await expect(page.getByRole("contentinfo").getByRole("link", { name: /^Next: / })).toHaveAttribute("href", next);
       await expect(page.locator("header [aria-current=page]")).toHaveCount(1);
-      // One screen, or a short scroll (at most 20% more).
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(922);
+      // One screen, or a short scroll (at most 20% more). Home has two: the chart and "How it works".
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(address === "/" ? 2 * 768 : 922);
       expect(errors).toEqual([]);
     });
 
@@ -116,6 +117,7 @@ test.describe("every website page", () => {
 test.describe("menu width", () => {
   for (const [width, links] of [
     [1366, true],
+    [1241, true],
     [900, true],
     [760, true],
     [375, false],
@@ -124,8 +126,11 @@ test.describe("menu width", () => {
       await page.setViewportSize({ width, height: 768 });
       await page.goto("/why");
       const menu = page.getByRole("navigation", { name: "Main", includeHidden: true }).getByRole("link", { includeHidden: true });
-      await expect(menu).toHaveText(["What it answers", "What’s inside", "Terms explained", "Terminal", "Why it exists", "What’s next", "Open the dashboard"]);
-      for (const link of await menu.all()) await expect(link).toBeVisible({ visible: links });
+      await expect(menu).toHaveText(["What it answers", "What’s inside", "Terms explained", "Terminal", "Why it exists", "How it works", "What’s next", "Open the dashboard"]);
+      for (const link of await menu.all()) {
+        await expect(link).toBeVisible({ visible: links });
+        if (links) expect((await link.boundingBox())!.height).toBeLessThanOrEqual(52); // one line each
+      }
       await expect(page.getByRole("button", { name: "Menu" })).toBeVisible({ visible: !links });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     });
@@ -268,6 +273,31 @@ test.describe("the seven questions", () => {
   });
 });
 
+test.describe("how it works", () => {
+  for (const address of ["/", "/how-it-works"]) test(`${address} maps the way of the data and the way it was built`, async ({ page }) => {
+    await page.goto(address);
+    const map = page.getByRole("region", { name: "How it works" });
+    const stops = (line: string) => map.getByRole("region", { name: line }).getByRole("listitem");
+    await expect(stops("From a price to an answer")).toHaveText([/^Collect.*Yahoo Finance.*European Central Bank/, /^Clean/, /^Calculate/, /^Save/]);
+    await expect(stops("From an idea to a release")).toHaveText([/^Decide/, /^Design/, /^Build.*Claude Code/, /^Test/]);
+    await expect(map).toContainText("Mohammed Omer Khan");
+    for (const [name, href] of [
+      ["Source code", /mo-terminal$/],
+      ["Every formula", /METHODOLOGY\.md$/],
+      ["Every decision", /BUILD_LOG\.md$/],
+    ] as const)
+      await expect(map.getByRole("link", { name })).toHaveAttribute("href", href);
+    await map.getByRole("link", { name: "See what it shows" }).click();
+    await expect(page).toHaveURL(/\/terminal$/);
+  });
+
+  test("on a laptop its title is visible without scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "How it works" })).toBeInViewport({ ratio: 1 });
+  });
+});
+
 test.describe("the words", () => {
   test("Mo's story, with product names only there", async ({ request }) => {
     const story = await (await request.get("/why")).text();
@@ -303,11 +333,11 @@ test.describe("the example portfolio on the website", () => {
   test("Home shows the Portfolio page's value, and the slider moves through time", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("An analysis of one example portfolio: nine companies and three funds.")).toBeVisible();
-    await expect(sentence(page)).toHaveText(/^€1,000,000 invested on 30 November 2021 was worth €[\d,]+ on 30 November 2026\.$/);
+    await expect(sentence(page)).toHaveText(/^€1,000,000 invested on 3 January 2022 was worth €[\d,]+ on 30 November 2026\.$/);
     const value = Number((await sentence(page).innerText()).match(/worth €([\d,]+)/)?.[1].replaceAll(",", ""));
     await page.getByRole("slider").focus();
     await page.keyboard.press("Home");
-    await expect(sentence(page)).toHaveText("€1,000,000 is invested on 30 November 2021. Drag to see what happens.");
+    await expect(sentence(page)).toHaveText("€1,000,000 is invested on 3 January 2022. Drag to see what happens.");
     await page.goto("/portfolio");
     await expect(page.getByText(`€${(value / 1e6).toFixed(2)}M`, { exact: true }).first()).toBeVisible({ timeout: 30_000 });
   });
@@ -316,7 +346,7 @@ test.describe("the example portfolio on the website", () => {
     await page.goto("/holdings");
     await expect(page.locator("main h2")).toHaveText([/^German companies, \d+%$/, /^US companies, \d+%$/, /^Funds, \d+%$/]);
     await expect(page.locator("main li")).toHaveCount(12);
-    await expect(page.getByText("Growth since 30 November 2021, with dividends. Nothing was bought or sold since then.")).toBeVisible();
+    await expect(page.getByText("Growth since 3 January 2022, with dividends. Nothing was bought or sold since then.")).toBeVisible();
     await expect(page.locator("main li").filter({ hasText: "NVIDIA" })).toHaveText(/^NVIDIA\d+%Technology\. €100 became €\d+$/);
   });
 

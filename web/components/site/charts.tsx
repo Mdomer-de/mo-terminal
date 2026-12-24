@@ -9,7 +9,7 @@ import { Chart, line, type Point } from "./Chart";
 const minus = (s: string): string => s.replace("-", "−");
 const capital = (s: string): string => s[0].toUpperCase() + s.slice(1);
 
-/** Portfolio and benchmark since the first day, with the amount put in as the base line. */
+/** Portfolio and benchmark since the start, with the amount put in as the base line. */
 export function GrowthLines({ f }: { f: Facts }) {
   const { history, dates, invested_eur: put } = f.positions;
   const market = benchmarkValue(f);

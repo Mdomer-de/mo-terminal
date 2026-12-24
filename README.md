@@ -8,9 +8,11 @@ conversion.
 **Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
 the first load after a quiet spell can take 30–60 s while the free-tier risk engine wakes up).
 
-![The start page: five years of the example portfolio as an amber chart, with a slider through time](docs/website-v0.3.2.png)
+![The start page: the example portfolio since 3 January 2022 as an amber chart, with a slider through time](docs/website-v0.3.5.png)
 
-![What's inside: the twelve holdings as blocks, sized by their share today](docs/holdings-v0.3.2.png)
+![How it works: the way of the data and the way the project is built, drawn as two lines that meet](docs/how-it-works-v0.3.4.png)
+
+![What's inside: the twelve holdings as blocks, sized by their share today](docs/holdings-v0.3.5.png)
 
 ![Terms explained: Value at Risk worked out by lining up every trading day from worst to best](docs/terms-v0.3.2.png)
 
@@ -18,13 +20,13 @@ the first load after a quiet spell can take 30–60 s while the free-tier risk e
 
 ![Risk drivers: every holding's share of the money next to its share of the risk](docs/drivers-v0.4.0.png)
 
-![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.3.3.png)
+![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.3.5.png)
 
 ![Dashboard: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/dashboard-v0.3.3.png)
 
 <img src="docs/dashboard-v0.3.3-phone.png" alt="The dashboard on a phone: one panel with function tabs" width="260">
 
-![Portfolio: positions since inception, value against the benchmark and allocation by sector](docs/portfolio-v0.3.3.png)
+![Portfolio: positions since inception, value against the benchmark and allocation by sector](docs/portfolio-v0.3.5.png)
 
 > Educational tool. **Not investment advice.** Not affiliated with any company or platform.
 
@@ -42,9 +44,10 @@ decisions are recorded in [`BUILD_LOG.md`](BUILD_LOG.md).
 ## The website (v0.3.2)
 
 You do not need to know finance to start. The [start page](https://mo-terminal.vercel.app) shows in plain
-language what the example portfolio of nine companies and three funds did over five years, what is in it,
+language what the example portfolio of nine companies and three funds did since 3 January 2022, what is in it,
 why Mo built this, and what comes next.
 
+- **How it works:** a map on the start page and in the menu, from the price source to the screen and from an idea to a release.
 - **What it answers:** seven questions every portfolio manager has to answer, from "Is it growing?" to "Which
   holding adds the most risk?"
 - **Terms explained:** 30 terms, each with its everyday meaning, its weak spot and the calculation step by
@@ -107,10 +110,12 @@ correlations toward zero. Weekly and Dimson estimators correct it (SPY's beta to
   settings turn that off.
 
 **Portfolio page (v0.2.5)** — `PORT` or `PORTFOLIO` in the top row:
-- **Positions:** €1,000,000 (editable) bought at target weights on the first day of the five-year
-  history and held, so weights drift. Value, P&L in € and %, today's change, CAGR against the
+- **Positions:** €1,000,000 (editable) bought at target weights on 3 January 2022 and
+  held, so weights drift. The date is fixed; a list with a shorter history starts later, and the page says why. Value, P&L in € and %, today's change, CAGR against the
   benchmark bought the same day, best and worst holding. KPIs state their basis:
   `since <date> · buy-and-hold`.
+- **Since launch, 30 November 2026:** the total return since the holdings were chosen, against the same
+  benchmark. Results before that day include hindsight; these do not.
 - **Allocation donut** by holding, sector, country, currency or asset class; click a slice or a
   legend row to filter the holdings table.
 - **Holdings table:** shares, EUR price and value, drifted vs target weight and drift, P&L,
@@ -144,7 +149,7 @@ rate and period, `DATA` shows its source, and `PF` lets you set a manual rate in
 
 **Risk drivers (v0.4.0)** — `FCTR` or `RISK DRIVERS` in the top row:
 - **Who adds the risk:** each holding's share of the money next to its share of the risk. On the demo portfolio
-  NVIDIA starts with 7% of the money and 15% of the risk. Left alone for five years it grows to 15% and 37%.
+  NVIDIA starts with 7% of the money and 15% of the risk. Bought on 3 January 2022 and left alone, it grows to 17% and 42%.
 - **Ordinary days or the worst days:** the second view assumes no bell curve.
 - **What a change would do:** the VaR with €10,000 more of a holding, or without it. The parts add up to the VaR on
   the dashboard. See [METHODOLOGY.md §11](METHODOLOGY.md).
@@ -236,7 +241,7 @@ uses the engine when live data is worth having:
 | Both markets closed (evenings, weekends, exchange holidays) | The nightly snapshot only: `DATA SNAPSHOT · markets closed · as of …` | Left asleep (`STANDBY`) |
 | Any time: custom portfolio, single-ticker `DATA`, `STRS` for a ticker you do not hold, Monte Carlo on a custom portfolio | Computed live | Woken on demand; the status bar shows `WAKING ENGINE… 12s` |
 
-The snapshot (≈ 350 KB) holds the demo portfolio's five-year EUR prices, the €STR rate for each
+The snapshot (≈ 350 KB) holds the demo portfolio's EUR prices since the start of the results (at least five years), the €STR rate for each
 date, Monte Carlo VaR for 1Y/3Y/5Y, the crisis replays, and the next 30 days of XETRA and NYSE holidays. The site serves it at
 `/data/snapshot.json` through a rewrite in `web/vercel.json` (same address, no CORS); Vercel
 never builds the `snapshot-data` branch. If that file is missing (local runs, preview
