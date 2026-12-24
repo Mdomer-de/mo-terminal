@@ -38,7 +38,7 @@ test.describe("the terminal at its own address", () => {
 
 const PAGES = [
   { address: "/", heading: "See a portfolio the way its manager does", next: "/answers" },
-  { address: "/answers", heading: "Seven questions every portfolio manager has to answer", next: "/holdings" },
+  { address: "/answers", heading: "Eight questions every portfolio manager has to answer", next: "/holdings" },
   { address: "/holdings", heading: "One portfolio, twelve holdings", next: "/terms" },
   { address: "/terms", heading: "The terminal’s terms, in plain words", next: "/terminal" },
   { address: "/terminal", heading: "The terminal, explained", next: "/terminal/growing" },
@@ -191,9 +191,9 @@ test.describe("Terms explained", () => {
     });
 });
 
-const QUESTIONS = ["growing", "bad-day", "falls", "2008", "together", "inside", "adds-risk"];
+const QUESTIONS = ["growing", "bad-day", "falls", "2008", "together", "inside", "adds-risk", "drives-it"];
 
-test.describe("the seven questions", () => {
+test.describe("the eight questions", () => {
   test("the overview answers each one and leads on", async ({ page }) => {
     await page.goto("/answers");
     await expect(page.locator("article")).toHaveCount(7);
@@ -317,7 +317,6 @@ test.describe("the words", () => {
   test("what comes next, in roadmap order", async ({ page }) => {
     await page.goto("/next");
     await expect(page.locator("main li")).toContainText([
-      "What is really driving the returns?",
       "Is there a better mix?",
       "Would my strategy have worked?",
       "Can I take the results with me?",

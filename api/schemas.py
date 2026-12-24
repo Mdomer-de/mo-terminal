@@ -393,6 +393,37 @@ class StressSensitivitiesOut(Schema):
     issues: list[DataIssueOut]
 
 
+class FactorExposureOut(Schema):
+    """One holding's links to the market drivers, in the order of ``FactorModelOut.drivers``."""
+
+    ticker: str
+    region: Literal["us", "europe", "world"]
+    links: list[float]  # return per 1 of the driver; interest rates: per percentage point
+    t_stats: list[float]  # below 2 in size: too uncertain to rely on
+    returns: list[float]  # each driver's part of the return, a year
+    r_squared: float
+    unexplained: float  # rest of the return, a year
+
+
+class FactorModelOut(Schema):
+    """Links and covariances measured by the engine. The browser applies the weights.
+
+    Results only: the factor data itself may not be passed on (see engine/data/factors.py).
+    """
+
+    drivers: list[str]
+    start: str
+    end: str  # latest week the factor data covers
+    weeks: int
+    cash: float  # average €STR, a year
+    t_critical: float
+    holdings: list[FactorExposureOut]
+    driver_cov: dict[str, list[list[float]]]  # region -> drivers x holdings, weekly
+    return_cov: list[list[float]]  # holdings x holdings, weekly
+    unexplained_cov: list[list[float]]  # uncertainty of the unexplained returns, a year
+    issues: list[DataIssueOut]
+
+
 class MonteCarloEstimateOut(Schema):
     confidence: float
     var_1d: float

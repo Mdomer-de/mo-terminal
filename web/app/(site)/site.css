@@ -278,9 +278,6 @@ html:has(.site:not([style*="none"])) body {
   padding-block: 11px 5px;
   border-top: 1px solid var(--rule);
 }
-.site .questions article:last-child:nth-child(4n + 3) {
-  grid-column: span 2; /* fills the row */
-}
 .site .questions h2 {
   font-size: 25px;
   line-height: 1.05;
@@ -1189,9 +1186,6 @@ html:has(.site:not([style*="none"])) body {
 @media (max-width: 1180px) {
   .site .questions {
     grid-template-columns: 1fr 1fr;
-  }
-  .site .questions article:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
   }
   .site .index {
     columns: 2;

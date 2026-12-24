@@ -8,6 +8,7 @@ import type {
   Security,
   StressReplays,
   StressSensitivities,
+  FactorModel,
   WhatIf,
   WhatIfRequest,
 } from "./types";
@@ -84,6 +85,7 @@ export const api = {
     request<StressReplays>("/api/stress/replays", { method: "POST", body: JSON.stringify(body) }),
   stressSensitivities: (body: Pick<DatasetRequest, "holdings">) =>
     request<StressSensitivities>("/api/stress/sensitivities", { method: "POST", body: JSON.stringify(body) }),
+  factors: (body: Pick<DatasetRequest, "holdings">) => request<FactorModel>("/api/factors", { method: "POST", body: JSON.stringify(body) }),
   security: (ticker: string, lookbackYears: number, benchmark: string, betaMethod: BetaMethod) =>
     request<Security>(
       `/api/security/${encodeURIComponent(ticker)}?lookback_years=${lookbackYears}&benchmark=${encodeURIComponent(benchmark)}&beta_method=${betaMethod}`,

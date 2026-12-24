@@ -62,6 +62,13 @@ export type Term =
   | "marginalVar"
   | "varIfSold"
   | "worstPoint"
+  | "driverShare"
+  | "ownRisk"
+  | "driverReturn"
+  | "unexplained"
+  | "driverLink"
+  | "driversExplain"
+  | "homeRegion"
   | "worstDayVsVar"
   | "estimatedShare"
   | "shareOfLoss"
@@ -133,6 +140,20 @@ export function define(term: Term, c: GlossaryContext): string {
       return "How the parametric VaR changes when 1% of the portfolio's value is added to this holding as new money.";
     case "varIfSold":
       return "How the parametric VaR changes when the holding is turned into cash. The changes do not add up to the total: each sale also changes how the others cancel out.";
+    case "driverShare":
+      return "How much of the ups and downs (variance) this force causes: the holdings' links to it, times how the force moved together with the portfolio. All shares add up to 100%. Negative = it worked against the rest.";
+    case "ownRisk":
+      return "Ups and downs that no common force explains: news about the company itself. More holdings make it smaller.";
+    case "driverReturn":
+      return "The link to the force, times the force's own average return. An average of weekly returns, so it is a little higher than the yearly growth rate on the dashboard.";
+    case "unexplained":
+      return "What is left of the return after all forces (alpha), with its 95% range. It includes luck, hindsight and everything the model leaves out.";
+    case "driverLink":
+      return "How much the holding moves, in %, when the force returns 1% (interest rates: rise by 1 percentage point) and the other forces stand still.";
+    case "driversExplain":
+      return "R²: share of the holding's weekly ups and downs that all eight forces explain together.";
+    case "homeRegion":
+      return "The part of the world whose shares define the forces for this holding. For a security the terminal does not know, the region that fits best.";
     case "weightChoice":
       return "TARGET: the weights the risk pages use. TODAY: the weights the holdings have drifted to on the Portfolio page.";
     case "worstPoint":

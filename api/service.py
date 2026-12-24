@@ -12,6 +12,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from functools import lru_cache
 
+import numpy as np
 import pandas as pd
 
 from api import schemas
@@ -25,6 +26,7 @@ from engine.data import (
 )
 from engine.data.calendar import EXCHANGES, session_status
 from engine.data.dataset import MarketDataset, build_dataset, window_start
+from engine.data.factors import CachedFactors, FactorProvider, FrenchFactors, NoFactors
 from engine.data.market import MarketData
 from engine.data.providers import CachingProvider, PriceProvider
 from engine.data.rates import (
@@ -38,6 +40,7 @@ from engine.data.rates import (
     risk_free_on,
 )
 from engine.data.securities import classify_all
+from engine.factors import DRIVERS, DriverModel, measure_drivers
 from engine.milestones import INCEPTION, LAUNCH
 from engine.portfolio import whatif
 from engine.portfolio.whatif import Outcome
@@ -294,6 +297,38 @@ def stress_sensitivities_out(result: Sensitivities) -> schemas.StressSensitiviti
     )
 
 
+def _digits(values: object) -> list[float]:
+    """Nine significant digits: far more than the browser needs, half the size."""
+    return [float(f"{v:.9g}") for v in np.asarray(values, dtype=float)]
+
+
+def factor_model_out(model: DriverModel) -> schemas.FactorModelOut:
+    return schemas.FactorModelOut(
+        drivers=list(DRIVERS),
+        start=model.start.isoformat(),
+        end=model.end.isoformat(),
+        weeks=model.weeks,
+        cash=model.cash,
+        t_critical=model.t_critical,
+        holdings=[
+            schemas.FactorExposureOut(
+                ticker=e.ticker,
+                region=e.region,
+                links=_digits([e.links[d] for d in DRIVERS]),
+                t_stats=_digits([e.t_stats[d] for d in DRIVERS]),
+                returns=_digits([e.returns[d] for d in DRIVERS]),
+                r_squared=e.r_squared,
+                unexplained=e.unexplained,
+            )
+            for e in model.exposures
+        ],
+        driver_cov={r: [_digits(row) for row in cov] for r, cov in model.driver_cov.items()},
+        return_cov=[_digits(row) for row in model.return_cov],
+        unexplained_cov=[_digits(row) for row in model.unexplained_cov],
+        issues=[schemas.DataIssueOut.model_validate(i) for i in model.issues],
+    )
+
+
 class TerminalService:
     def __init__(
         self,
@@ -301,6 +336,7 @@ class TerminalService:
         data_mode: str,
         rates: RateProvider | None = None,
         history: PriceProvider | None = None,
+        factors: FactorProvider | None = None,
     ) -> None:
         """``history`` serves prices back to 2007 for the crisis replays."""
         self.provider = CachingProvider(provider)
@@ -313,6 +349,8 @@ class TerminalService:
         self._history = history or saved_history()
         self._stress: TtlCache[str, Replays] = TtlCache(STRESS_TTL_SECONDS, STRESS_ENTRIES)
         self._links: TtlCache[str, Sensitivities] = TtlCache(STRESS_TTL_SECONDS, STRESS_ENTRIES)
+        self._factors = factors or NoFactors()
+        self._drivers: TtlCache[str, DriverModel] = TtlCache(STRESS_TTL_SECONDS, STRESS_ENTRIES)
 
     def _dataset(self, holdings: list[schemas.HoldingIn], benchmark: str) -> MarketDataset:
         """The canonical dataset for a portfolio, cached and shared by all endpoints."""
@@ -400,6 +438,19 @@ class TerminalService:
         )
         return stress_sensitivities_out(result)
 
+    def factor_model(self, request: schemas.DatasetRequest) -> schemas.FactorModelOut:
+        """Each holding's links to the market drivers. Weights and benchmark do not matter here."""
+        portfolio = Portfolio.from_weights({h.ticker: h.weight for h in request.holdings})
+        end = date.today()
+        result = self._drivers.get_or_compute(
+            request_hash({"tickers": portfolio.tickers, "end": end.isoformat()}),
+            lambda: measure_drivers(
+                portfolio.tickers, self._history, self._factors, self.rates, end
+            ),
+            keep=lambda r: r.complete,
+        )
+        return factor_model_out(result)
+
     def security(
         self,
         ticker: str,
@@ -457,10 +508,13 @@ def get_service() -> TerminalService:
         return TerminalService(SnapshotProvider(), mode, SavedRates())
     rates = BackgroundRates(EcbRates(), SavedRates())
     rates.refresh_if_due()  # start now, so rates are usually in by the time prices are
+    factors = CachedFactors(FrenchFactors())
+    factors.warm_up()
     live = YFinanceProvider()
     return TerminalService(
         FallbackProvider(live, SnapshotProvider()),
         mode,
         rates,
         history=FallbackProvider(live, saved_history()),
+        factors=factors,
     )

@@ -5,7 +5,7 @@ import { riskContributions, type RiskContributions } from "../quant/contribution
 import { benchmarkHistory, buildPositions, type PortfolioPositions } from "../quant/positions";
 import { buildRiskReport, sliceLookback, type LookbackData, type Weights } from "../quant/report";
 import { DEFAULTS } from "../settings";
-import type { Dataset, LookbackYears, RiskReport, Snapshot, StressReplays, StressSensitivities } from "../types";
+import type { Dataset, FactorModel, LookbackYears, RiskReport, Snapshot, StressReplays, StressSensitivities } from "../types";
 import { holdingName } from "./example";
 
 export interface Facts {
@@ -19,6 +19,8 @@ export interface Facts {
   amount: number;
   stress?: StressReplays;
   links?: StressSensitivities;
+  /** Null when the factor data could not be fetched. */
+  factors?: FactorModel | null;
 }
 
 export function exampleFacts(snap: Snapshot): Facts {
@@ -34,6 +36,7 @@ export function exampleFacts(snap: Snapshot): Facts {
     amount: notionalEur,
     stress: snap.stress,
     links: snap.sensitivities,
+    factors: snap.factors,
   };
 }
 

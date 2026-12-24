@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FUNCTION_MAP } from "../commands";
-import { addsRisk, badDay, crisis, falls, growing, growingSentence, inside, QUESTIONS, sectors, shortAnswer, together, togetherWith } from "../site/answers";
+import { addsRisk, badDay, crisis, drivesIt, falls, growing, growingSentence, inside, QUESTIONS, sectors, shortAnswer, together, togetherWith } from "../site/answers";
 import { exampleFacts, type Facts } from "../site/facts";
 import { findTerms, groupOf, TERM_GROUPS, TERMS, VAR_DEMO } from "../site/terms";
 import type { Snapshot } from "../types";
@@ -43,9 +43,9 @@ function evaluate(formula: string): number {
 }
 
 describe("terms explained", () => {
-  it("has 30 terms in nine groups, each with its own address", () => {
-    expect(TERM_GROUPS).toHaveLength(9);
-    expect(TERMS).toHaveLength(30);
+  it("has 34 terms in ten groups, each with its own address", () => {
+    expect(TERM_GROUPS).toHaveLength(10);
+    expect(TERMS).toHaveLength(34);
     const ids = [...TERMS.map((t) => t.id), ...TERM_GROUPS.map((g) => g.id), VAR_DEMO];
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z-]+$/);
@@ -67,7 +67,7 @@ describe("terms explained", () => {
   });
 
   // The formula as printed, recalculated from its own rounded inputs, gives the printed result.
-  const ARITHMETIC = ["return", "cagr", "benchmark", "sharpe", "sortino", "volatility", "var", "var-methods", "ten-day-var", "max-drawdown", "calmar", "diversification-ratio", "time-weighted-return", "risk-share", "component-var", "marginal-var"];
+  const ARITHMETIC = ["return", "cagr", "benchmark", "sharpe", "sortino", "volatility", "var", "var-methods", "ten-day-var", "max-drawdown", "calmar", "diversification-ratio", "time-weighted-return", "risk-share", "component-var", "marginal-var", "factor", "factor-exposure", "r-squared", "alpha"];
   for (const id of ARITHMETIC)
     it(`${id}: the printed formula adds up`, () => {
       for (const facts of [f, backwards()]) {
@@ -108,9 +108,9 @@ describe("terms explained", () => {
   });
 });
 
-describe("the seven questions", () => {
+describe("the eight questions", () => {
   it("each lead to an existing term and panel", () => {
-    expect(QUESTIONS).toHaveLength(7);
+    expect(QUESTIONS).toHaveLength(8);
     for (const q of QUESTIONS) {
       expect(q.term === VAR_DEMO || TERMS.some((t) => t.id === q.term), q.id).toBe(true);
       expect(FUNCTION_MAP.get(q.code)?.available, q.id).toBe(true);
@@ -157,6 +157,23 @@ describe("the seven questions", () => {
     const hedged = addsRisk(exampleFacts(s), false);
     expect(hedged.parts.at(-1)?.risk).toBeLessThan(0);
     expect(hedged.means).toContain("US bonds fund, with 8% of the money, even lowers the risk.");
+  });
+
+  it("what drives it: the parts of the risk and of the return add up", () => {
+    const m = f.factors!;
+    const risk = drivesIt(m, f.ds.weights, "risk")!;
+    expect(risk.big).toMatch(/^\d+% the market$/);
+    expect(risk.parts.reduce((s, x) => s + x.value, 0)).toBeCloseTo(1, 10);
+    const back = drivesIt(m, f.ds.weights, "return")!;
+    expect(number(back.big)).toBeCloseTo(back.parts.reduce((s, x) => s + x.value, 0) * 100, 1);
+    expect(back.means).toMatch(/points of it came from the market, and .* are not explained by any force\. That last part is uncertain: it lies between/);
+    expect(shortAnswer("drives-it", f)).toMatch(/^\d+% of the ups and downs come from the market, \d+% from the companies themselves\.$/);
+  });
+
+  it("what drives it: missing data is said, never guessed", () => {
+    expect(shortAnswer("drives-it", { ...f, factors: null })).toBe("The data on market forces is not available right now.");
+    expect(drivesIt(f.factors!, { "OTHER.DE": 1 }, "risk")).toBeNull();
+    for (const id of ["factor", "factor-exposure", "r-squared", "alpha"]) expect(TERMS.find((t) => t.id === id)?.worked({ ...f, factors: null }), id).toBeNull();
   });
 
   it("crises: the loss, the market and what is estimated", () => {

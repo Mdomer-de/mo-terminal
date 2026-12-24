@@ -105,7 +105,7 @@ export function ShareBars({ rows, measure, onMeasure, result }: { rows: readonly
   );
 }
 
-function Defined({ term, children }: { term: Term; children: string }) {
+export function Defined({ term, children }: { term: Term; children: string }) {
   const definition = useDefinition(term);
   return definition ? <Tooltip text={definition}>{children}</Tooltip> : children;
 }

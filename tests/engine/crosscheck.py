@@ -16,6 +16,9 @@ engine, this module writes ``tests/fixtures/crosscheck.json`` with:
   few custom shocks from ``engine.scenarios.shock_portfolio``. Must match to 1e-6.
 - ``contributions``: each holding's part of the risk from ``engine.risk.risk_contributions``, at
   target and at drifted weights, for every lookback. Must match to 1e-6.
+- ``factors``: the market drivers as the API serves them, measured on generated factor data (the
+  real data may not be stored), and the splits of risk and return from
+  ``engine.factors.split_by_driver``: target weights, drifted weights and one holding. 1e-6.
 - ``whatif``: savings plans on that dataset from ``engine.portfolio.simulate``: a lump sum with
   a monthly plan, each alone, and a shorter period. Must match to 1e-6.
 - ``risk_free``: average €STR per lookback, and the Sharpe and Sortino ratios that use it.
@@ -39,9 +42,15 @@ import pandas as pd
 from scipy import stats
 
 from api import schemas
-from api.service import dataset_out, stress_replays_out, stress_sensitivities_out
+from api.service import (
+    dataset_out,
+    factor_model_out,
+    stress_replays_out,
+    stress_sensitivities_out,
+)
 from engine.data.dataset import LOOKBACK_YEARS
 from engine.data.rates import SavedRates
+from engine.factors import measure_drivers, split_by_driver
 from engine.milestones import LAUNCH
 from engine.portfolio import build_positions, simulate, since_launch
 from engine.portfolio.whatif import Outcome
@@ -55,6 +64,7 @@ from engine.scenarios import (
     saved_history,
     shock_portfolio,
 )
+from tests.engine.factor_data import FixedFactors, generated_factors
 from tests.engine.regression import FIXTURES, frozen_dataset, frozen_risk_free
 
 CROSSCHECK_PATH = FIXTURES / "crosscheck.json"
@@ -198,6 +208,17 @@ def _sensitivity(s: schemas.SensitivityOut) -> Sensitivity:
     return Sensitivity(**s.model_dump())
 
 
+def factors(target: dict[str, float], drifted: dict[str, float]) -> dict[str, Any]:
+    model = measure_drivers(
+        list(target), saved_history(), FixedFactors(generated_factors()), SavedRates(), DATA_END
+    )
+    splits = []
+    for weights in (target, drifted, {"MSFT": 1.0}):
+        split = split_by_driver(model, pd.Series(weights))
+        splits.append({"weights": weights, "result": asdict(split)})
+    return {"model": factor_model_out(model).model_dump(mode="json"), "splits": splits}
+
+
 PLANS = [
     # start, end, lump sum, monthly amount
     ("2021-12-01", "2026-11-30", 10_000.0, 500.0),
@@ -266,6 +287,7 @@ def crosscheck_payload() -> dict[str, Any]:
         "dataset": dataset,
         "positions": held,
         "contributions": contributions(target, drifted),
+        "factors": factors(target, drifted),
         "since_launch": launches(),
         "shocks": shocks(target),
         "stress": stress(target, drifted),

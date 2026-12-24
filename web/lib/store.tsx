@@ -28,6 +28,7 @@ import type {
   Snapshot,
   StressReplays,
   StressSensitivities,
+  FactorModel,
   WhatIf,
   WhatIfRequest,
 } from "./types";
@@ -472,6 +473,27 @@ export function useSensitivities(ticker?: string): Resource<StressSensitivities>
     api.stressSensitivities({ holdings: id.split(",").map((t) => ({ ticker: t, weight: 1 })) }),
   );
   return useMemo<Resource<StressSensitivities>>(() => (saved ? { status: "ready", data: saved } : live), [saved, live]);
+}
+
+/** Whether the portfolio on screen is the example everyone starts with. */
+export function useIsExample(): boolean {
+  const { settings } = usePortfolio();
+  const snapshot = useSnapshot();
+  return !!settings && snapshot.status === "ready" && isDemoPortfolio(snapshot.data, settings.holdings, settings.benchmark);
+}
+
+/** Market drivers of the portfolio or of one ticker. They do not depend on weights or benchmark, so
+ *  the snapshot serves any mix of demo holdings. */
+export function useFactors(ticker?: string): Resource<FactorModel> {
+  const { settings } = usePortfolio();
+  const snapshot = useSnapshot();
+  const model = snapshot.status === "ready" ? snapshot.data.factors : undefined;
+  const id = stressedTickers(settings, ticker).join(",");
+  const saved = useMemo(() => (model && id.split(",").every((t) => model.holdings.some((h) => h.ticker === t)) ? model : null), [model, id]);
+
+  const wanted = id !== "" && !saved && snapshot.status !== "loading";
+  const live = useResource(wanted ? `factors:${id}` : null, () => api.factors({ holdings: id.split(",").map((t) => ({ ticker: t, weight: 1 })) }));
+  return useMemo<Resource<FactorModel>>(() => (saved ? { status: "ready", data: saved } : live), [saved, live]);
 }
 
 /** Wait for a pause in typing before asking the engine. */

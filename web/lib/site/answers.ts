@@ -1,15 +1,17 @@
-// The seven questions every portfolio manager has to answer: one sentence for the overview, and
+// The eight questions every portfolio manager has to answer: one sentence for the overview, and
 // the figure with its explanation for the Terminal page. Every sentence has a wording for good
 // and bad outcomes. Figures come from Facts, so they equal the dashboard's.
 
 import { eur, num, pct } from "../format";
 import { annualise, daysBetween } from "../quant/positions";
+import { splitByDriver } from "../quant/drivers";
+import type { Weights } from "../quant/report";
 import { replayOutcome, type ReplayOutcome } from "../quant/stress";
-import type { StressReplay } from "../types";
+import type { FactorModel, StressReplay } from "../types";
 import { holdingName, longDate, millions, monthOf, sectorName } from "./example";
 import { benchmarkValue, extremePairs, holdingRisks, marketName, todaysWeights, worstDay, type Facts } from "./facts";
 
-export type QuestionId = "growing" | "bad-day" | "falls" | "2008" | "together" | "inside" | "adds-risk";
+export type QuestionId = "growing" | "bad-day" | "falls" | "2008" | "together" | "inside" | "adds-risk" | "drives-it";
 
 export interface Question {
   id: QuestionId;
@@ -78,6 +80,14 @@ export const QUESTIONS: readonly Question[] = [
     hint: ["What to look for", "A risk bar much longer than its money bar. That holding moves more of your result than its size suggests."],
     called: "Risk contribution",
     term: "risk-share",
+    code: "FCTR",
+  },
+  {
+    id: "drives-it",
+    question: "What is really driving it?",
+    hint: ["What it can’t tell you", "Whether the result was skill. These holdings were chosen knowing how they had done, and what is not explained can be luck."],
+    called: "Factor analysis",
+    term: "factor",
     code: "FCTR",
   },
 ];
@@ -245,6 +255,50 @@ export function addsRisk(f: Facts, today: boolean): RiskAnswer {
   };
 }
 
+// --- What is really driving it? ---------------------------------------------------------
+
+export interface DriversAnswer extends Answer {
+  parts: { key: string; label: string; value: number }[];
+  /** Which weeks this was measured on. */
+  basis: string;
+}
+
+const points = (v: number): string => minus((v * 100).toFixed(1));
+
+/** The market, all other forces together and the companies themselves; null if nothing was measured. */
+export function drivesIt(model: FactorModel, weights: Weights, what: "risk" | "return"): DriversAnswer | null {
+  const s = splitByDriver(model, weights);
+  if (!s) return null;
+  const others = (parts: Record<string, number>) => Object.entries(parts).reduce((sum, [name, v]) => (name === "market" ? sum : sum + v), 0);
+  const basis = `${model.weeks} weeks up to ${longDate(model.end)}, the latest published data on these forces.`;
+  if (what === "risk") {
+    const rest = others(s.risk);
+    const examples = "such as interest rates and the dollar";
+    return {
+      big: `${minus(pct(s.risk.market, 0))} the market`,
+      means: `That much of the ups and downs comes from shares as a whole. ${pct(s.own_risk, 0)} comes from the companies themselves. ${rest < 0 ? `Seven other forces, ${examples}, worked against that and lowered the risk.` : `The rest comes from seven other forces, ${examples}.`}`,
+      parts: [
+        { key: "market", label: "The market", value: s.risk.market },
+        { key: "others", label: "Other forces", value: rest },
+        { key: "own", label: "Companies", value: s.own_risk },
+      ],
+      basis,
+    };
+  }
+  const [low, high] = [s.unexplained - s.margin, s.unexplained + s.margin];
+  return {
+    big: `${minus(pct(s.total_return, 1, true))} a year`,
+    means: `${points(s.returns.market)} points of it came from the market, and ${points(s.unexplained)} are not explained by any force. That last part is uncertain: it lies between ${points(low)} and ${points(high)}.`,
+    parts: [
+      { key: "cash", label: "Interest on cash", value: s.cash },
+      { key: "market", label: "The market", value: s.returns.market },
+      { key: "others", label: "Other forces", value: others(s.returns) },
+      { key: "unexplained", label: "Not explained", value: s.unexplained },
+    ],
+    basis,
+  };
+}
+
 // --- One sentence each, for the overview ------------------------------------------------
 
 export function shortAnswer(id: QuestionId, f: Facts): string | null {
@@ -279,6 +333,11 @@ export function shortAnswer(id: QuestionId, f: Facts): string | null {
     case "adds-risk": {
       const [top] = addsRisk(f, false).parts;
       return `${top.name}: ${pct(top.money, 0)} of the money at the start, ${pct(top.risk, 0)} of the risk.`;
+    }
+    case "drives-it": {
+      const split = f.factors && splitByDriver(f.factors, f.ds.weights);
+      if (!split) return "The data on market forces is not available right now.";
+      return `${minus(pct(split.risk.market, 0))} of the ups and downs come from the market, ${pct(split.own_risk, 0)} from the companies themselves.`;
     }
   }
 }

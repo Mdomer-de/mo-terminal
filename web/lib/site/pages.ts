@@ -24,7 +24,7 @@ export const SITE_PAGES: readonly SitePage[] = [
     href: "/answers",
     label: "What it answers",
     title: "What it answers · M-O Terminal",
-    description: `Seven questions every portfolio manager has to answer, for one example portfolio of twelve holdings. ${LEGAL}`,
+    description: `Eight questions every portfolio manager has to answer, for one example portfolio of twelve holdings. ${LEGAL}`,
   },
   {
     href: "/holdings",

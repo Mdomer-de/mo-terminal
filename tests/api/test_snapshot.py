@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from engine.data.factors import NoFactors
 from engine.data.providers import SnapshotProvider
 from engine.data.rates import SavedRates
 from engine.scenarios import saved_history
@@ -50,6 +51,7 @@ def test_fallback_snapshot_is_valid(fallback: dict[str, Any]) -> None:
     assert validate(fallback) == []
     assert fallback["kind"] == "fallback"
     assert [m["lookback_years"] for m in fallback["monte_carlo"]] == [1, 3, 5]
+    assert fallback["factors"]["end"] == "2026-10-30" and fallback["factors"]["weeks"] == 156
 
 
 def _close(a: Any, b: Any) -> bool:
@@ -64,15 +66,18 @@ def _close(a: Any, b: Any) -> bool:
 
 def test_fallback_snapshot_is_current(fallback: dict[str, Any]) -> None:
     """The committed fallback equals a fresh build from the frozen fixture (1e-12 for floats,
-    which may differ in the last digit between operating systems)."""
+    which may differ in the last digit between operating systems). The market drivers cannot be
+    rebuilt here, because their source data may not be stored: see test_factors.py."""
     fresh = build_payload(
         SnapshotProvider(FROZEN),
         SavedRates(),
         saved_history(),
+        NoFactors(),
         date(2026, 11, 30),
         "fallback",
         fallback["as_of"],
         FALLBACK_HOLIDAY_DAYS,
+        previous=fallback,
     )
     fresh = json.loads(json.dumps({**fresh, "version": fallback["version"]}))
     assert _close(fallback, fresh), (
@@ -97,6 +102,7 @@ def test_fallback_snapshot_is_current(fallback: dict[str, Any]) -> None:
         (lambda p: p.pop("sensitivities"), "sensitivities"),
         (lambda p: p["sensitivities"]["holdings"].pop(), "sensitivities"),
         (lambda p: p["stress"]["replays"][0]["holdings"].pop(), "crisis replays"),
+        (lambda p: p["factors"]["holdings"].pop(), "market drivers"),
         (lambda p: p["stress"]["replays"][1].update(benchmark=None), "crisis replays"),
         (lambda p: p["dataset"]["prices"].pop(p["dataset"]["benchmark"]), "benchmark"),
     ],

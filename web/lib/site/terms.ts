@@ -4,6 +4,7 @@
 
 import { eur, num, pct } from "../format";
 import { ADD_STEP } from "../quant/contribution";
+import { splitByDriver } from "../quant/drivers";
 import { toWeekly, wealthIndex } from "../quant/risk";
 import { mean, normPpf, std } from "../quant/stats";
 import { replayOutcome, shockOutcome } from "../quant/stress";
@@ -54,6 +55,8 @@ const ordinal = (k: number): string => {
 
 const kpi = (f: Facts) => f.report.kpis;
 const varAt = (f: Facts, confidence: number) => f.report.var_table.filter((r) => r.confidence === confidence);
+/** The split by market force, with the target weights of the risk pages. */
+const forces = (f: Facts) => (f.factors ? splitByDriver(f.factors, f.ds.weights) : null);
 /** Average return above cash, per year. */
 const extra = (f: Facts): number => mean(f.returns.portfolio) * YEAR - f.report.settings.risk_free_annual;
 
@@ -641,6 +644,96 @@ export const TERM_GROUPS: readonly TermGroup[] = [
             ],
             formula: `${eur(after)} − ${eur(before)} = ${minus(eur(most.var_if_added * f.amount))}`,
             note: `Of all holdings, a little more ${name} would add the most here.`,
+          };
+        },
+      },
+    ],
+  },
+  {
+    id: "what-drives-it",
+    title: "What drives it",
+    terms: [
+      {
+        id: "factor",
+        name: "Factor",
+        plain: "A force that moves many shares at once",
+        means: "Shares rise and fall together for common reasons: the market as a whole, the size of a company, interest rates. The terminal measures eight of them, and how much of the ups and downs each one causes.",
+        watch: "Several forces often move together. Their total is more reliable than any single one.",
+        code: "FCTR",
+        worked: (f) => {
+          const s = forces(f);
+          if (!s) return null;
+          const { market } = s.risk;
+          const others = 1 - s.own_risk - market;
+          return {
+            value: `The market ${p(market)}`,
+            steps: [
+              "Measure how strongly every holding follows each force.",
+              "Weigh the results by each holding’s share of the money.",
+              `The market causes ${p(market)} of the ups and downs, the seven other forces ${p(others)} and the companies themselves ${p(s.own_risk)}.`,
+            ],
+            formula: `${p(market)} ${others < 0 ? "−" : "+"} ${p(Math.abs(others))} + ${p(s.own_risk)} = 100.0%`,
+          };
+        },
+      },
+      {
+        id: "factor-exposure",
+        name: "Factor exposure",
+        plain: "How strongly a holding follows a force",
+        means: "1 means one to one. With an exposure of 1.3 to the market, a holding tends to rise 1.3% when the market rises 1% and the other forces stand still.",
+        watch: "It is measured on past weeks and can be chance. The dashboard shows uncertain numbers in grey.",
+        code: "FCTR",
+        worked: ({ ds, factors: m }) => {
+          if (!m?.holdings.length) return null;
+          const k = m.drivers.indexOf("market");
+          const top = m.holdings.reduce((a, b) => (b.links[k] > a.links[k] ? b : a));
+          const name = holdingName(ds, top.ticker);
+          return {
+            value: `${name} ${n(top.links[k])}`,
+            steps: [`Compare ${m.weeks} weekly returns of ${name} with those of its home market and the other forces.`, `The line that fits best gives an exposure of ${n(top.links[k])} to the market.`, "So in a week when the market rises 2%:"],
+            formula: `${n(top.links[k])} × 2.0% = ${p(Number(top.links[k].toFixed(2)) * 0.02)}`,
+            note: `Of all holdings, ${name} follows its market most strongly.`,
+          };
+        },
+      },
+      {
+        id: "r-squared",
+        name: "R-squared (R²)",
+        plain: "How much of it can the forces explain?",
+        means: "The share of a holding’s ups and downs that the forces explain. The rest is news about the company itself.",
+        watch: "A low number is normal for a single company. It does not mean the company is risky.",
+        code: "FCTR",
+        worked: ({ ds, factors: m }) => {
+          if (!m?.holdings.length) return null;
+          const by = [...m.holdings].sort((a, b) => b.r_squared - a.r_squared);
+          const [most, least] = [by[0], by[by.length - 1]];
+          return {
+            value: `${holdingName(ds, least.ticker)} ${p(least.r_squared, 0)}`,
+            steps: [
+              `${holdingName(ds, most.ticker)}: the forces explain ${p(most.r_squared, 0)} of its ups and downs.`,
+              `${holdingName(ds, least.ticker)}: they explain ${p(least.r_squared, 0)}, the least of all holdings.`,
+              "The rest is its own:",
+            ],
+            formula: `100% − ${p(least.r_squared, 0)} = ${p(1 - least.r_squared, 0)}`,
+          };
+        },
+      },
+      {
+        id: "alpha",
+        name: "Alpha (return not explained)",
+        plain: "What is left after all the forces",
+        means: "The part of the return that neither cash nor any force accounts for. Managers hope it is skill. It is also luck, hindsight and everything the model leaves out.",
+        watch: "These holdings were chosen knowing how they had done. So a high number proves nothing here.",
+        code: "FCTR",
+        worked: (f) => {
+          const s = forces(f);
+          if (!s) return null;
+          const fromForces = Object.values(s.returns).reduce((a, b) => a + b, 0);
+          return {
+            value: `${signed(s.unexplained)} a year`,
+            steps: [`Take the average return per year: ${p(s.total_return)}.`, `Take away the interest on cash, ${p(s.cash)}, and what the forces brought, ${p(fromForces)}.`],
+            formula: `${p(s.total_return)} − ${p(s.cash)} ${fromForces < 0 ? "+" : "−"} ${p(Math.abs(fromForces))} = ${p(s.unexplained)}`,
+            note: `With three years of data this is uncertain: the true number probably lies between ${signed(s.unexplained - s.margin)} and ${signed(s.unexplained + s.margin)}.`,
           };
         },
       },

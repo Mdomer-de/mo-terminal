@@ -1,7 +1,7 @@
 name: End-of-day snapshot
 
 # At 22:15 Berlin time on weekdays, after both XETRA and NYSE have closed, build the web
-# snapshot (demo prices, Monte Carlo VaR, upcoming exchange holidays) and
+# snapshot (demo prices, Monte Carlo VaR, market drivers, upcoming exchange holidays) and
 # publish it as the only commit on the data-only branch `snapshot-data`. The website serves it
 # at /data/snapshot.json (see web/vercel.json), so visitors outside market hours never wait
 # for the sleeping API.
@@ -65,7 +65,11 @@ jobs:
         if: steps.fresh.outputs.build == 'true'
         run: |
           pip install -e .
-          python -m scripts.build_snapshot --json "$RUNNER_TEMP/out/snapshot.json"
+          # The last published snapshot fills in if the source of the factor data is down.
+          url="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/snapshot-data/snapshot.json"
+          curl --silent --fail --max-time 60 "$url" --output "$RUNNER_TEMP/previous.json" || true
+          python -m scripts.build_snapshot --json "$RUNNER_TEMP/out/snapshot.json" \
+            --previous "$RUNNER_TEMP/previous.json"
 
       - name: Publish to the snapshot-data branch
         if: steps.fresh.outputs.build == 'true'

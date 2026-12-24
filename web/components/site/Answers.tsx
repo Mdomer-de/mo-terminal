@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { eurCompact, pct } from "@/lib/format";
-import { addsRisk, crisis, pairBars, QUESTIONS, sectors, shortAnswer, type QuestionId } from "@/lib/site/answers";
+import { addsRisk, crisis, drivesIt, pairBars, QUESTIONS, sectors, shortAnswer, type QuestionId } from "@/lib/site/answers";
 import { benchmarkValue, type Facts } from "@/lib/site/facts";
 import { TERMINAL_PAGE } from "@/lib/site/pages";
-import { Bars, MoneyRiskBars } from "./Chart";
+import { Bars, MoneyRiskBars, PartBars } from "./Chart";
 import { CrisisPath, FallArea, RecentDays } from "./charts";
 import { MissingNumbers } from "./MissingNumbers";
 import { useExampleFacts } from "./Terms";
 
-/** The seven questions with a short answer each, for the example portfolio. */
+/** The eight questions with a short answer each, for the example portfolio. */
 export function Answers() {
   const { facts, retry } = useExampleFacts();
   return (
@@ -77,5 +77,9 @@ function Picture({ id, f }: { id: QuestionId; f: Facts }) {
     }
     case "adds-risk":
       return <MoneyRiskBars parts={addsRisk(f, false).parts.slice(0, 3)} />;
+    case "drives-it": {
+      const answer = f.factors && drivesIt(f.factors, f.ds.weights, "risk");
+      return answer ? <PartBars parts={answer.parts} /> : null;
+    }
   }
 }

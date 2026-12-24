@@ -54,6 +54,12 @@ export function Bars({ bars }: { bars: readonly Bar[] }) {
   );
 }
 
+/** Parts of a whole that can be negative: those are drawn in grey. */
+export function PartBars({ parts, digits = 0 }: { parts: readonly { key: string; label: string; value: number }[]; digits?: number }) {
+  const longest = Math.max(...parts.map((p) => Math.abs(p.value)), 1e-9);
+  return <Bars bars={parts.map((p) => ({ key: p.key, label: p.label, part: Math.abs(p.value) / longest, text: pct(p.value, digits).replace("-", "−"), tone: p.value < 0 ? "soft" : undefined }))} />;
+}
+
 /** Each holding's part of the money above its part of the risk. */
 export function MoneyRiskBars({ parts }: { parts: readonly { ticker: string; name: string; money: number; risk: number }[] }) {
   const longest = Math.max(...parts.flatMap((p) => [p.money, p.risk]));

@@ -54,6 +54,9 @@ class YFinanceProvider:
     def __init__(self) -> None:
         import yfinance as yf
 
+        # It logs the name of every ticker it cannot find. Portfolios are never logged; failures are
+        # reported to the caller instead (PriceFetch.errors).
+        logging.getLogger("yfinance").disabled = True
         CACHE_DIR.mkdir(exist_ok=True)
         yf.set_tz_cache_location(str(CACHE_DIR / "yfinance"))
         self._yf = yf

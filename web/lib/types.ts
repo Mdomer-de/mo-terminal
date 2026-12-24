@@ -303,6 +303,47 @@ export interface StressSensitivities {
   issues: DataIssue[];
 }
 
+export type Driver = "market" | "value" | "size" | "profitability" | "investment" | "momentum" | "rates" | "dollar";
+export type Region = "us" | "europe" | "world";
+
+/** One holding's links to the market drivers; the lists follow the order of FactorModel.drivers. */
+export interface FactorExposure {
+  ticker: string;
+  /** Whose factors it is measured against. */
+  region: Region;
+  /** Return per 1 of the driver; interest rates: per percentage point. */
+  links: number[];
+  /** Below 2 in size: too uncertain to rely on. */
+  t_stats: number[];
+  /** Each driver's part of the return, a year. */
+  returns: number[];
+  /** Share of the holding's weekly moves that the drivers explain. */
+  r_squared: number;
+  /** Rest of the return, a year. */
+  unexplained: number;
+}
+
+/** Market drivers (POST /api/factors): the browser applies the weights. Only results: the factor
+ *  data itself may not be passed on. */
+export interface FactorModel {
+  drivers: Driver[];
+  start: string;
+  /** Last week the factor data covers. */
+  end: string;
+  weeks: number;
+  /** Average €STR, a year. */
+  cash: number;
+  t_critical: number;
+  holdings: FactorExposure[];
+  /** Drivers x holdings, weekly. */
+  driver_cov: Partial<Record<Region, number[][]>>;
+  /** Holdings x holdings, weekly. */
+  return_cov: number[][];
+  /** Uncertainty of the unexplained returns, a year. */
+  unexplained_cov: number[][];
+  issues: DataIssue[];
+}
+
 export interface MonteCarloEstimate {
   confidence: number;
   var_1d: number;
@@ -324,8 +365,8 @@ export interface DatasetRequest {
 }
 
 /** Nightly web snapshot (/data/snapshot.json, or the committed fallback): the demo portfolio's
- *  dataset, Monte Carlo VaR per lookback, crisis replays, links to the markets and
- *  upcoming exchange holidays. */
+ *  dataset, Monte Carlo VaR per lookback, crisis replays, links to the markets,
+ *  market drivers and upcoming exchange holidays. */
 export interface Snapshot {
   schema: 1;
   kind: "nightly" | "fallback";
@@ -337,5 +378,7 @@ export interface Snapshot {
   /** Absent in snapshots built before v0.3.0. */
   stress?: StressReplays;
   sensitivities?: StressSensitivities;
+  /** Absent before v0.4.2, null when they could not be measured. */
+  factors?: FactorModel | null;
   holidays: Partial<Record<"XETRA" | "NYSE", string[]>>;
 }

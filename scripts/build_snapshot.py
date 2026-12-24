@@ -7,10 +7,13 @@
     python -m scripts.build_snapshot --json web/public/data/snapshot.fallback.json \\
         --prices tests/fixtures/prices_2026-11-30.csv --end 2026-11-30 --kind fallback
 
+``--previous FILE`` names an earlier web snapshot. If the source of the factor data is down, its
+market drivers are published again, with the date they reach.
+
 The web snapshot holds everything the terminal needs to open the demo portfolio without
 waking the API: clean EUR prices over the whole history, the €STR risk-free rate, Monte Carlo
-VaR for every lookback, the crisis replays, the links behind custom shocks, and the upcoming
-XETRA and NYSE holidays (so the market clock knows when exchanges are closed).
+VaR for every lookback, the crisis replays, the links behind custom shocks, the market drivers,
+and the upcoming XETRA and NYSE holidays (so the market clock knows when exchanges are closed).
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ import pandas as pd
 
 from api.service import (
     dataset_out,
+    factor_model_out,
     monte_carlo_out,
     stress_replays_out,
     stress_sensitivities_out,
@@ -35,6 +39,7 @@ from api.service import (
 from engine import __version__
 from engine.data.currency import fx_ticker, infer_currency
 from engine.data.dataset import LOOKBACK_YEARS, build_dataset, history_start
+from engine.data.factors import FactorProvider, FrenchFactors
 from engine.data.market import DEFAULT_BENCHMARK
 from engine.data.portfolio import load_demo_portfolio
 from engine.data.providers import (
@@ -53,6 +58,8 @@ from engine.data.rates import (
     RateProvider,
     SavedRates,
 )
+from engine.errors import DataUnavailableError
+from engine.factors import measure_drivers
 from engine.milestones import INCEPTION
 from engine.scenarios import CRISES, measure_sensitivities, replay_crises, saved_history
 from engine.scenarios.replay import HISTORY_START, PADDING
@@ -86,14 +93,38 @@ def exchange_holidays(start: date, days: int) -> dict[str, list[str]]:
     return out
 
 
+def factors_section(
+    tickers: list[str],
+    history: PriceProvider,
+    factors: FactorProvider,
+    rates: RateProvider,
+    end: date,
+    previous: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """The market drivers of the demo portfolio. If they cannot be measured for every holding, the
+    last published ones, and without those None: prices must go out either way."""
+    try:
+        model = measure_drivers(tickers, history, factors, rates, end)
+        if list(model.tickers) == tickers:
+            return factor_model_out(model).model_dump(mode="json")
+        reason = "; ".join(f"{i.ticker}: {i.message}" for i in model.issues)
+    except DataUnavailableError as exc:
+        reason = str(exc)
+    print(f"Market drivers not measured: {reason}", file=sys.stderr)
+    last: dict[str, Any] | None = (previous or {}).get("factors")
+    return last if last and [h["ticker"] for h in last["holdings"]] == tickers else None
+
+
 def build_payload(
     provider: PriceProvider,
     rates: RateProvider,
     history: PriceProvider,
+    factors: FactorProvider,
     end: date,
     kind: str,
     as_of: str,
     holiday_days: int,
+    previous: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     demo = load_demo_portfolio()
     ds = build_dataset(demo, provider, end, DEFAULT_BENCHMARK)
@@ -120,6 +151,7 @@ def build_payload(
         "sensitivities": stress_sensitivities_out(
             measure_sensitivities(demo.tickers, history, end)
         ).model_dump(mode="json"),
+        "factors": factors_section(demo.tickers, history, factors, rates, end, previous),
         "holidays": exchange_holidays(end + timedelta(days=1), holiday_days),
     }
 
@@ -155,6 +187,9 @@ def validate(payload: dict[str, Any], now: datetime | None = None) -> list[str]:
         problems.append("crisis replays missing or incomplete")
     if [s["ticker"] for s in payload.get("sensitivities", {}).get("holdings", [])] != demo:
         problems.append("sensitivities missing or incomplete")
+    factors = payload.get("factors")  # may be missing: see factors_section()
+    if factors and [h["ticker"] for h in factors["holdings"]] != demo:
+        problems.append("market drivers do not match the demo holdings")
     if set(payload.get("holidays", {})) != set(EXCHANGE_CALENDARS):
         problems.append("holiday calendars missing")
     if payload.get("kind") == "nightly":
@@ -221,7 +256,18 @@ def write_crises() -> None:
     print(f"Wrote {prices.shape} to {CRISES_PATH}")
 
 
-def write_json(out: Path, prices: Path | None, end: date | None, kind: str) -> int:
+def _read_previous(path: Path | None) -> dict[str, Any] | None:
+    """An earlier snapshot, or None if there is no readable one."""
+    try:
+        return None if path is None else dict(json.loads(path.read_text("utf-8")))
+    except (OSError, ValueError) as exc:
+        print(f"No earlier snapshot to fall back on: {exc}", file=sys.stderr)
+        return None
+
+
+def write_json(
+    out: Path, prices: Path | None, end: date | None, kind: str, previous: Path | None
+) -> int:
     if prices is None:
         provider: PriceProvider = FallbackProvider(YFinanceProvider(), SnapshotProvider())
         history: PriceProvider = FallbackProvider(YFinanceProvider(), saved_history())
@@ -236,10 +282,12 @@ def write_json(out: Path, prices: Path | None, end: date | None, kind: str) -> i
         provider,
         rates,
         history,
+        FrenchFactors(),
         end or date.today(),
         kind,
         as_of,
         FALLBACK_HOLIDAY_DAYS if kind == "fallback" else HOLIDAY_DAYS,
+        _read_previous(previous),
     )
     problems = validate(payload)
     if problems:
@@ -250,6 +298,8 @@ def write_json(out: Path, prices: Path | None, end: date | None, kind: str) -> i
     print(f"Wrote {kind} snapshot to {out} ({out.stat().st_size / 1024:.0f} KB, as of {as_of})")
     rf = payload["dataset"]["risk_free"]
     print(f"€STR source: {rf['source']}, last rate {rf['last_date']}")
+    drivers = payload["factors"]
+    print(f"Market drivers up to {drivers['end']}" if drivers else "No market drivers")
     return 0
 
 
@@ -260,6 +310,7 @@ def main() -> None:
     parser.add_argument("--json", type=Path, help="write the web snapshot here")
     parser.add_argument("--prices", type=Path, help="price CSV instead of live data")
     parser.add_argument("--end", type=date.fromisoformat, help="last day (with --prices)")
+    parser.add_argument("--previous", type=Path, help="earlier web snapshot (see above)")
     parser.add_argument("--kind", choices=["nightly", "fallback"], default="nightly")
     args = parser.parse_args()
     if args.rates:
@@ -274,7 +325,7 @@ def main() -> None:
         return
     if (args.prices is None) != (args.end is None):
         parser.error("--prices and --end go together")
-    sys.exit(write_json(args.json, args.prices, args.end, args.kind))
+    sys.exit(write_json(args.json, args.prices, args.end, args.kind, args.previous))
 
 
 if __name__ == "__main__":

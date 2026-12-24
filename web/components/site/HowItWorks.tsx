@@ -5,7 +5,7 @@ import { TERMINAL_PAGE } from "@/lib/site/pages";
 type Stop = [name: string, what: string];
 
 const DATA: readonly Stop[] = [
-  ["Collect", "Daily share prices and exchange rates come from Yahoo Finance, the euro interest rate from the European Central Bank."],
+  ["Collect", "Daily share prices and exchange rates come from Yahoo Finance, the euro interest rate from the European Central Bank, and market forces from the Kenneth R. French Data Library."],
   ["Clean", "Everything is converted to euros. Missing prices are found with each exchange’s calendar and flagged, never hidden."],
   ["Calculate", "A risk engine written in Python works out risk, stress tests and savings plans."],
   ["Save", "Every weekday evening, after the US market closes, the numbers are saved, so the site opens at once."],

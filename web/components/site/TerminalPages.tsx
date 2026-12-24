@@ -13,6 +13,7 @@ import {
   crisis,
   crisisButton,
   crisisQuestion,
+  drivesIt,
   falls,
   growing,
   inside,
@@ -27,13 +28,15 @@ import { EXAMPLE_SCOPE, HINDSIGHT, holdingName, laterStart, longDate } from "@/l
 import { marketName, type Facts } from "@/lib/site/facts";
 import { DASHBOARD, TERMINAL_PAGE } from "@/lib/site/pages";
 import { isDemoPortfolio } from "@/lib/snapshot";
-import { usePortfolio, usePortfolioDataset, useRiskReport, useSinceLaunch, useSnapshot, useStress, type Resource } from "@/lib/store";
-import { Bars, MoneyRiskBars } from "./Chart";
+import { useFactors, usePortfolio, usePortfolioDataset, useRiskReport, useSinceLaunch, useSnapshot, useStress, type Resource } from "@/lib/store";
+import { Bars, MoneyRiskBars, PartBars } from "./Chart";
 import { CrisisPath, DayHistogram, FallArea, GrowthLines } from "./charts";
 import { MissingNumbers } from "./MissingNumbers";
 import { SideNav } from "./SideNav";
 
 const LINKS = [{ href: TERMINAL_PAGE, label: "Start here" }, ...QUESTIONS.map((q) => ({ href: `${TERMINAL_PAGE}/${q.id}`, label: q.question }))];
+
+const questionOf = (id: QuestionId) => QUESTIONS.find((q) => q.id === id) ?? QUESTIONS[0];
 
 /** The visitor's portfolio (the example unless they loaded their own) with its reports. */
 function useFacts(): Resource<Facts> {
@@ -117,7 +120,7 @@ const PANELS: readonly { code: string; name: string; shows: string; read?: Quest
   { code: "ROLL", name: "Risk over time", shows: "Whether the ride is getting rougher or calmer." },
   { code: "CORR", name: "Moving together", shows: "Which holdings rise and fall together.", read: "together" },
   { code: "STRS", name: "Crises", shows: "2008, COVID and 2022 replayed, or a crash you set yourself.", read: "2008" },
-  { code: "FCTR", name: "Risk drivers", shows: "Which holding adds the most risk, and what buying more or selling it would change.", read: "adds-risk" },
+  { code: "FCTR", name: "Risk drivers", shows: "Which holding adds the most risk, and which market forces move it.", read: "adds-risk" },
   { code: "DATA", name: "Prices", shows: "Where every price comes from, and what is missing." },
 ];
 
@@ -150,7 +153,7 @@ export function TerminalStart() {
 export function QuestionPane({ id }: { id: QuestionId }) {
   const facts = useFacts();
   const own = useOwnList();
-  const question = QUESTIONS.find((q) => q.id === id) ?? QUESTIONS[0];
+  const question = questionOf(id);
   if (facts.status !== "ready")
     return (
       <div className="pane">
@@ -188,6 +191,8 @@ export function QuestionPane({ id }: { id: QuestionId }) {
       return <Together f={f} />;
     case "adds-risk":
       return <AddsRisk f={f} />;
+    case "drives-it":
+      return <DrivesIt f={f} />;
     case "inside":
       return (
         <Pane id={id} answer={inside(f)}>
@@ -225,7 +230,7 @@ function Launch({ f }: { f: Facts }) {
 }
 
 function Pane({ id, title, answer, controls, children }: { id: QuestionId; title?: string; answer: Answer; controls?: ReactNode; children?: ReactNode }) {
-  const q = QUESTIONS.find((x) => x.id === id) ?? QUESTIONS[0];
+  const q = questionOf(id);
   return (
     <div className="pane">
       <h1>{title ?? q.question}</h1>
@@ -289,7 +294,7 @@ function BadDay({ f }: { f: Facts }) {
 function Crisis({ f }: { f: Facts }) {
   const stress = useStress();
   const [chosen, setChosen] = useState<string | null>(null);
-  const question = QUESTIONS.find((q) => q.id === "2008") ?? QUESTIONS[0];
+  const question = questionOf("2008");
   if (stress.status !== "ready")
     return (
       <div className="pane">
@@ -337,6 +342,46 @@ function AddsRisk({ f }: { f: Facts }) {
     >
       <MoneyRiskBars parts={answer.parts} />
       <p className="basis">Every trading day of the last {period(f.years)}.</p>
+    </Pane>
+  );
+}
+
+function DrivesIt({ f }: { f: Facts }) {
+  const factors = useFactors();
+  const [what, setWhat] = useState<"risk" | "return">("risk");
+  if (factors.status !== "ready")
+    return (
+      <div className="pane">
+        <h1>{questionOf("drives-it").question}</h1>
+        {factors.status === "error" ? (
+          <MissingNumbers retry={factors.retry} />
+        ) : (
+          <p className="means" role="status">
+            Measuring what moves your list. The first time can take up to a minute.
+          </p>
+        )}
+      </div>
+    );
+  const answer = drivesIt(factors.data, f.ds.weights, what);
+  if (!answer) return <Pane id="drives-it" answer={{ big: "No answer", means: "None of these holdings has the year of prices this needs." }} />;
+  return (
+    <Pane
+      id="drives-it"
+      answer={answer}
+      controls={
+        <Choice
+          label="What to explain"
+          options={[
+            ["risk", "The ups and downs"],
+            ["return", "The return"],
+          ]}
+          value={what}
+          choose={setWhat}
+        />
+      }
+    >
+      <PartBars parts={answer.parts} digits={what === "risk" ? 0 : 1} />
+      <p className="basis">{answer.basis}</p>
     </Pane>
   );
 }

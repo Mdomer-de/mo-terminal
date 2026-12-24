@@ -139,6 +139,13 @@ def stress_sensitivities(
     return service.stress_sensitivities(body)
 
 
+@app.post("/api/factors", response_model=schemas.FactorModelOut, responses=ERRORS)
+def factors(body: schemas.DatasetRequest, service: Service) -> schemas.FactorModelOut:
+    """How strongly each holding follows the market drivers, and what is needed to split the
+    risk and return of any mix of them. Cached."""
+    return service.factor_model(body)
+
+
 @app.get("/api/security/{ticker}", response_model=schemas.SecurityOut, responses=ERRORS)
 def security(
     ticker: str,

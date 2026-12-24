@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 from typing import Any
 
@@ -81,3 +82,10 @@ def test_caching_provider_memoises() -> None:
 def test_snapshot_missing_file_degrades(tmp_path: Any) -> None:
     out = SnapshotProvider(tmp_path / "none.csv").fetch(["AAPL"], START, END)
     assert out.prices.empty and out.errors == {"AAPL": "not in offline snapshot"}
+
+
+def test_price_library_does_not_log_tickers(caplog: pytest.LogCaptureFixture) -> None:
+    """yfinance logs every ticker it cannot find; portfolios must stay out of the server log."""
+    YFinanceProvider()
+    logging.getLogger("yfinance").error("['PRIVATE.DE']: possibly delisted")
+    assert "PRIVATE.DE" not in caplog.text
