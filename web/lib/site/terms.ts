@@ -184,6 +184,38 @@ export const TERM_GROUPS: readonly TermGroup[] = [
     ],
   },
   {
+    id: "savings-plans",
+    title: "Savings plans",
+    terms: [
+      {
+        id: "time-weighted-return",
+        name: "Time-weighted return",
+        plain: "How good was the portfolio?",
+        means: "The portfolio’s own growth, ignoring when you paid money in. Used to compare fund managers fairly. The number here is a small made-up example.",
+        watch: "It can look fine while you personally lost money.",
+        code: "PORT",
+        worked: () => ({
+          value: "−0.5% a year",
+          steps: ["Year 1: you put in €1,000 and it grows 10%.", "Year 2: you add another €1,000, then everything falls 10%.", "Chain the two years: up 10%, down 10% leaves you 1% lower, or 0.5% a year."],
+          formula: "√(1.10 × 0.90) − 1 = −0.5%",
+        }),
+      },
+      {
+        id: "money-weighted-return",
+        name: "Money-weighted return (XIRR)",
+        plain: "How well did your own money do?",
+        means: "Your personal result, including the timing of every payment. The number here uses the same small made-up example.",
+        watch: "Good timing can hide a weak portfolio, and bad timing can hide a good one.",
+        code: "PORT",
+        worked: () => ({
+          value: "−3.7% a year",
+          steps: ["You paid in €1,000 twice and ended with €1,890.", "Most of your money was there for the bad year only.", "Find the yearly rate that turns those payments into €1,890: −3.7%."],
+          formula: "1,000 × (1 + r)² + 1,000 × (1 + r) = 1,890, so r = −3.7%",
+        }),
+      },
+    ],
+  },
+  {
     id: "ups-and-downs",
     title: "Ups and downs",
     terms: [
@@ -306,7 +338,7 @@ export const TERM_GROUPS: readonly TermGroup[] = [
       {
         id: "var-methods",
         name: "The four ways to get VaR",
-        plain: "Four methods, four slightly different answers",
+        plain: "Four methods, four different answers",
         means: "Nobody knows the future, so the terminal shows four estimates side by side. When they disagree, that is information too.",
         watch: "The rarer the event, the further the methods drift apart, and the less anyone knows.",
         code: "VAR",
@@ -335,7 +367,7 @@ export const TERM_GROUPS: readonly TermGroup[] = [
       {
         id: "cvar",
         name: "CVaR, or expected shortfall",
-        plain: "When it does go wrong, how bad on average?",
+        plain: "How bad are the worst days on average?",
         means: "VaR tells you where the bad days begin. CVaR tells you what they cost on average.",
         watch: "It rests on a small number of days, so one extreme day can move it a lot.",
         code: "VAR",
@@ -402,6 +434,121 @@ export const TERM_GROUPS: readonly TermGroup[] = [
               "Average, scale by the volatility and subtract 3, the bell curve’s own score.",
             ],
             formula: `average (distance⁴) / spread⁴ − 3 = ${n(k)}`,
+          };
+        },
+      },
+    ],
+  },
+  {
+    id: "checking-the-model",
+    title: "Checking the model",
+    terms: [
+      {
+        id: "kupiec",
+        name: "Kupiec test",
+        plain: "Was VaR right as often as it promised?",
+        means: "A VaR at 95% should be broken on about 1 day in 20. This test checks whether it really was.",
+        watch: "It counts the breaks, but does not notice if they all came in the same week.",
+        code: "VAR",
+        worked: (f) => {
+          const b = f.report.backtests.find((x) => x.confidence === 0.95);
+          if (!b) return null;
+          return {
+            value: b.p_value >= 0.05 ? "Passed" : "Failed",
+            steps: [
+              `For each of ${b.observations} days, forecast VaR using only the 250 days before it.`,
+              `Count the days that lost more than forecast: ${b.exceptions}. We expected ${num(b.expected, 1)}.`,
+              `Ask how likely a gap like that is by pure luck: ${pct(b.p_value, 0)}. Below 5%, the model fails.`,
+            ],
+            formula: `${b.exceptions} breaks against ${num(b.expected, 1)} expected, p-value ${num(b.p_value)}`,
+          };
+        },
+      },
+      {
+        id: "basel",
+        name: "Basel traffic light",
+        plain: "A simple green, yellow or red for the model",
+        means: "Banking supervisors grade a bank’s VaR model by how often it was broken.",
+        watch: "Green means “no sign of a problem”. It is not proof that the model is right.",
+        code: "VAR",
+        worked: (f) => {
+          const b = f.report.backtests.find((x) => x.confidence === 0.99);
+          if (!b) return null;
+          const verdict = { green: "Not unusual, so the light is green.", yellow: "Unusual enough for a warning, so the light is yellow.", red: "Very unusual, so the light is red." };
+          return {
+            value: b.zone[0].toUpperCase() + b.zone.slice(1),
+            steps: [
+              `Count the days that broke the 99% VaR: ${b.exceptions} out of ${b.observations}. We expected ${num(b.expected, 1)}.`,
+              "Work out how unusual that count would be for a correct model.",
+              verdict[b.zone],
+            ],
+            formula: "for 250 days at 99%: 0–4 green, 5–9 yellow, 10 or more red",
+          };
+        },
+      },
+    ],
+  },
+  {
+    id: "moving-together",
+    title: "Moving together",
+    terms: [
+      {
+        id: "correlation",
+        name: "Correlation",
+        plain: "Do two holdings move together?",
+        means: "A score from −1 to +1. Plus one means always in step, zero means unrelated, minus one means always opposite.",
+        watch: "In a crisis, correlations tend to rise just when you need them low.",
+        code: "CORR",
+        worked: (f) => {
+          const average = kpi(f).average_correlation;
+          const pairs = extremePairs(f);
+          if (!known(average) || !pairs) return null;
+          return {
+            value: `${n(average)} on average`,
+            steps: ["Take the weekly returns of two holdings.", "Check how often, and how strongly, they move the same way.", "Scale the result so it always lands between −1 and +1."],
+            formula: "covariance (A, B) / (spread of A × spread of B)",
+            note: `Highest here: ${pairs.most.a} and ${pairs.most.b}, ${n(pairs.most.value)}. Lowest: ${pairs.least.a} and ${pairs.least.b}, ${n(pairs.least.value)}.`,
+          };
+        },
+      },
+      {
+        id: "diversification-ratio",
+        name: "Diversification ratio",
+        plain: "How much does mixing help?",
+        means: "Compares how bumpy the holdings are on their own with how bumpy they are together. One means mixing does nothing. Higher means it calms the ride.",
+        watch: "It uses daily data, so the different closing times make it look slightly too good.",
+        code: "CORR",
+        worked: (f) => {
+          const { diversification_ratio: ratio, annualized_volatility: vol } = kpi(f);
+          return known(ratio)
+            ? {
+                value: n(ratio),
+                steps: [`Average the volatility of the ${f.ds.tickers.length} holdings, weighted by their share: ${p(ratio * vol)}.`, `Divide by the volatility of the whole portfolio: ${p(vol)}.`],
+                formula: `${p(ratio * vol, 2)} / ${p(vol, 2)} = ${n(ratio)}`,
+              }
+            : null;
+        },
+      },
+      {
+        id: "drift",
+        name: "Drift",
+        plain: "How far a holding has moved from its plan",
+        means: "Winners grow into a bigger share of the portfolio without you doing anything. Losers shrink.",
+        watch: "More drift means more of your result depends on fewer names.",
+        code: "PORT",
+        worked: ({ ds, positions: q }) => {
+          const gap = (x: (typeof q.positions)[number]) => x.weight - x.target_weight;
+          const far = q.positions.reduce((a, b) => (Math.abs(gap(b)) > Math.abs(gap(a)) ? b : a));
+          const name = holdingName(ds, far.ticker);
+          const points = `${gap(far) < 0 ? "−" : "+"}${num(Math.abs(gap(far)) * 100, 1)} points`;
+          return {
+            value: `${name} ${points}`,
+            steps: [
+              `${name} started at ${p(far.target_weight)} of the portfolio.`,
+              `€100 in it became ${eur(100 * (1 + far.pnl_pct))}. €100 in the whole portfolio became ${eur(100 * (1 + q.pnl_pct))}.`,
+              `Today it is ${p(far.weight)}.`,
+            ],
+            formula: `${p(far.weight)} − ${p(far.target_weight)} = ${points}`,
           };
         },
       },
@@ -509,72 +656,6 @@ export const TERM_GROUPS: readonly TermGroup[] = [
                 formula: "for each holding: (1 + US move) ^ link × (1 + Europe move) ^ link × … − 1",
               }
             : null;
-        },
-      },
-    ],
-  },
-  {
-    id: "moving-together",
-    title: "Moving together",
-    terms: [
-      {
-        id: "correlation",
-        name: "Correlation",
-        plain: "Do two holdings move together?",
-        means: "A score from −1 to +1. Plus one means always in step, zero means unrelated, minus one means always opposite.",
-        watch: "In a crisis, correlations tend to rise just when you need them low.",
-        code: "CORR",
-        worked: (f) => {
-          const average = kpi(f).average_correlation;
-          const pairs = extremePairs(f);
-          if (!known(average) || !pairs) return null;
-          return {
-            value: `${n(average)} on average`,
-            steps: ["Take the weekly returns of two holdings.", "Check how often, and how strongly, they move the same way.", "Scale the result so it always lands between −1 and +1."],
-            formula: "covariance (A, B) / (spread of A × spread of B)",
-            note: `Highest here: ${pairs.most.a} and ${pairs.most.b}, ${n(pairs.most.value)}. Lowest: ${pairs.least.a} and ${pairs.least.b}, ${n(pairs.least.value)}.`,
-          };
-        },
-      },
-      {
-        id: "diversification-ratio",
-        name: "Diversification ratio",
-        plain: "How much does mixing help?",
-        means: "Compares how bumpy the holdings are on their own with how bumpy they are together. One means mixing does nothing. Higher means it calms the ride.",
-        watch: "It uses daily data, so the different closing times make it look slightly too good.",
-        code: "CORR",
-        worked: (f) => {
-          const { diversification_ratio: ratio, annualized_volatility: vol } = kpi(f);
-          return known(ratio)
-            ? {
-                value: n(ratio),
-                steps: [`Average the volatility of the ${f.ds.tickers.length} holdings, weighted by their share: ${p(ratio * vol)}.`, `Divide by the volatility of the whole portfolio: ${p(vol)}.`],
-                formula: `${p(ratio * vol, 2)} / ${p(vol, 2)} = ${n(ratio)}`,
-              }
-            : null;
-        },
-      },
-      {
-        id: "drift",
-        name: "Drift",
-        plain: "How far a holding has moved from its plan",
-        means: "Winners grow into a bigger share of the portfolio without you doing anything. Losers shrink.",
-        watch: "More drift means more of your result depends on fewer names.",
-        code: "PORT",
-        worked: ({ ds, positions: q }) => {
-          const gap = (x: (typeof q.positions)[number]) => x.weight - x.target_weight;
-          const far = q.positions.reduce((a, b) => (Math.abs(gap(b)) > Math.abs(gap(a)) ? b : a));
-          const name = holdingName(ds, far.ticker);
-          const points = `${gap(far) < 0 ? "−" : "+"}${num(Math.abs(gap(far)) * 100, 1)} points`;
-          return {
-            value: `${name} ${points}`,
-            steps: [
-              `${name} started at ${p(far.target_weight)} of the portfolio.`,
-              `€100 in it became ${eur(100 * (1 + far.pnl_pct))}. €100 in the whole portfolio became ${eur(100 * (1 + q.pnl_pct))}.`,
-              `Today it is ${p(far.weight)}.`,
-            ],
-            formula: `${p(far.weight)} − ${p(far.target_weight)} = ${points}`,
-          };
         },
       },
     ],
@@ -736,87 +817,6 @@ export const TERM_GROUPS: readonly TermGroup[] = [
             note: `With three years of data this is uncertain: the true number probably lies between ${signed(s.unexplained - s.margin)} and ${signed(s.unexplained + s.margin)}.`,
           };
         },
-      },
-    ],
-  },
-  {
-    id: "checking-the-model",
-    title: "Checking the model",
-    terms: [
-      {
-        id: "kupiec",
-        name: "Kupiec test",
-        plain: "Was VaR right as often as it promised?",
-        means: "A VaR at 95% should be broken on about 1 day in 20. This test checks whether it really was.",
-        watch: "It counts the breaks, but does not notice if they all came in the same week.",
-        code: "VAR",
-        worked: (f) => {
-          const b = f.report.backtests.find((x) => x.confidence === 0.95);
-          if (!b) return null;
-          return {
-            value: b.p_value >= 0.05 ? "Passed" : "Failed",
-            steps: [
-              `For each of ${b.observations} days, forecast VaR using only the 250 days before it.`,
-              `Count the days that lost more than forecast: ${b.exceptions}. We expected ${num(b.expected, 1)}.`,
-              `Ask how likely a gap like that is by pure luck: ${pct(b.p_value, 0)}. Below 5%, the model fails.`,
-            ],
-            formula: `${b.exceptions} breaks against ${num(b.expected, 1)} expected, p-value ${num(b.p_value)}`,
-          };
-        },
-      },
-      {
-        id: "basel",
-        name: "Basel traffic light",
-        plain: "A simple green, yellow or red for the model",
-        means: "Banking supervisors grade a bank’s VaR model by how often it was broken.",
-        watch: "Green means “no sign of a problem”. It is not proof that the model is right.",
-        code: "VAR",
-        worked: (f) => {
-          const b = f.report.backtests.find((x) => x.confidence === 0.99);
-          if (!b) return null;
-          const verdict = { green: "Not unusual, so the light is green.", yellow: "Unusual enough for a warning, so the light is yellow.", red: "Very unusual, so the light is red." };
-          return {
-            value: b.zone[0].toUpperCase() + b.zone.slice(1),
-            steps: [
-              `Count the days that broke the 99% VaR: ${b.exceptions} out of ${b.observations}. We expected ${num(b.expected, 1)}.`,
-              "Work out how unusual that count would be for a correct model.",
-              verdict[b.zone],
-            ],
-            formula: "for 250 days at 99%: 0–4 green, 5–9 yellow, 10 or more red",
-          };
-        },
-      },
-    ],
-  },
-  {
-    id: "savings-plans",
-    title: "Savings plans",
-    terms: [
-      {
-        id: "time-weighted-return",
-        name: "Time-weighted return",
-        plain: "How good was the portfolio?",
-        means: "The portfolio’s own growth, ignoring when you paid money in. Used to compare fund managers fairly. The number here is a small made-up example.",
-        watch: "It can look fine while you personally lost money.",
-        code: "PORT",
-        worked: () => ({
-          value: "−0.5% a year",
-          steps: ["Year 1: you put in €1,000 and it grows 10%.", "Year 2: you add another €1,000, then everything falls 10%.", "Chain the two years: up 10%, down 10% leaves you 1% lower, or 0.5% a year."],
-          formula: "√(1.10 × 0.90) − 1 = −0.5%",
-        }),
-      },
-      {
-        id: "money-weighted-return",
-        name: "Money-weighted return (XIRR)",
-        plain: "How well did your own money do?",
-        means: "Your personal result, including the timing of every payment. The number here uses the same small made-up example.",
-        watch: "Good timing can hide a weak portfolio, and bad timing can hide a good one.",
-        code: "PORT",
-        worked: () => ({
-          value: "−3.7% a year",
-          steps: ["You paid in €1,000 twice and ended with €1,890.", "Most of your money was there for the bad year only.", "Find the yearly rate that turns those payments into €1,890: −3.7%."],
-          formula: "1,000 × (1 + r)² + 1,000 × (1 + r) = 1,890, so r = −3.7%",
-        }),
       },
     ],
   },

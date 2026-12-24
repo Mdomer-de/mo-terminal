@@ -48,9 +48,9 @@ language what the example portfolio of nine companies and three funds did since 
 why Mo built this, and what comes next.
 
 - **How it works:** a map on the start page and in the menu, from the price source to the screen and from an idea to a release.
-- **What it answers:** seven questions every portfolio manager has to answer, from "Is it growing?" to "Which
-  holding adds the most risk?"
-- **Terms explained:** 30 terms, each with its everyday meaning, its weak spot and the calculation step by
+- **What it answers:** eight questions every portfolio manager has to answer, from "Is it growing?" to "What is
+  really driving it?"
+- **Terms explained:** 34 terms, each with its everyday meaning, its weak spot and the calculation step by
   step with real numbers. Value at Risk has a slider to try.
 - **Terminal:** what every panel shows, and each question answered with a chart you can change.
 - **Dashboard:** the full working tool, at
@@ -73,7 +73,7 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | `CORR` | Correlation | Heatmap, average correlation, diversification ratio, most/least correlated pairs |
 | `PAIR` | Pair analysis | `PAIR SAP.DE SIE.DE`: rolling 63-day correlation, return scatter with a fitted line, slope and R² (also opened by clicking a correlation cell) |
 | `STRS` | Stress testing | Your portfolio through 2008, the COVID crash and the 2022 rate shock: loss, worst point, worst day vs. VaR, loss per holding. Or a crash of your own: shares, interest rates, the dollar. `STRS SAP.DE` for one security (opens `/stress-test`) |
-| `FCTR` | Risk drivers | Every holding's share of the money next to its share of the risk, its part of the VaR in EUR, and what buying more or selling it would change (opens `/risk-drivers`) |
+| `FCTR` | Risk drivers | Every holding's share of the money next to its share of the risk, its part of the VaR in EUR, and what buying more or selling it would change. Then the eight market forces behind the risk and the return. `FCTR SAP.DE` for one security (opens `/risk-drivers`) |
 | `DATA` | Market data | Data source and quality log; `DATA AAPL` shows price history in local currency and EUR |
 | `PORT` | Portfolio page | Buy-and-hold positions since inception, P&L, allocation donut and holdings table (opens `/portfolio`) |
 | `WHIF` | What-if | A lump sum, a monthly savings plan or both, against the same plan in world stocks (opens `/what-if`) |
@@ -157,7 +157,18 @@ rate and period, `DATA` shows its source, and `PF` lets you set a manual rate in
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
-**Coming next:** market drivers such as value, size and momentum on the Risk drivers page (v0.4.2) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
+**What drives it (v0.4.2)** — the second half of the Risk drivers page:
+- **Eight market forces:** the share market, value, size, profitability, investment and momentum (Fama-French five
+  factors and momentum), US interest rates and the dollar. Each holding is measured against its home region.
+- **Where the risk comes from:** 73% the market, 19% the companies themselves, the rest other forces
+  (example portfolio at target weights, 156 weeks to 30 October 2026).
+- **Where the return came from**, including the part nothing explains, with its range and a warning about hindsight.
+- The factor data appears about a month late, so the page always says how far it reaches. The original files are neither
+  stored here nor passed on; the page shows only our own results. See [METHODOLOGY.md §12](METHODOLOGY.md).
+
+![What drives it: the eight market forces behind the risk and the return](docs/forces-v0.4.2.png)
+
+**Coming next:** `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
 reports (v0.7) · `INTL` AI risk briefing (v0.8).
 
 Every model, with formulas, assumptions and limitations, is in **[METHODOLOGY.md](METHODOLOGY.md)**.
@@ -282,6 +293,9 @@ bundled snapshot covers the demo portfolio and common benchmarks over five years
 €STR (the risk-free rate) from the European Central Bank's Data Portal, series
 `EST.B.EU000A2X2A25.WT` (free, no key). `python -m scripts.build_snapshot --rates` refreshes the
 saved copy. ECB reference exchange rates fill holes in the crisis-year FX data.
+
+Market forces (Fama-French five factors and momentum) from the Kenneth R. French Data Library. The engine downloads them
+when needed. They are not stored in this repository or passed on; only our own results are shown.
 
 ## Licence
 

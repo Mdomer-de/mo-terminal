@@ -650,8 +650,101 @@ recomputed in a separate script without engine code, from freshly downloaded pri
 
 ---
 
+## 12. Market drivers (`engine/factors/`, code `FCTR`, v0.4.2)
+
+**Question answered:** which common forces move the portfolio, and how much of its return is theirs?
+
+**Model.** One least-squares regression per holding, on weekly (Friday to Friday) EUR returns above €STR:
+
+`r_i = a_i + Σ_k b_ik · f_k + e_i`
+
+| Force | Measured by |
+|---|---|
+| The market | Fama-French market return of the home region, above €STR |
+| Value or growth | HML: cheap minus expensive firms, by book value |
+| Company size | SMB: small minus large firms |
+| Profitability | RMW: high minus low profits |
+| Investment | CMA: cautious minus fast-growing firms |
+| Momentum | MOM (WML): recent winners minus recent losers |
+| Interest rates | Weekly change of the US 10-year yield, in percentage points |
+| The dollar | Change in the value of one US dollar in EUR |
+
+- **All eight stay in** every regression. Leaving out weak ones holding by holding would make the parts impossible to add up. A link
+  with a t-statistic below 2 in size is shown in grey.
+- **Home region:** US, Europe or developed world. A security the terminal does not know, and that is not listed in the US, is
+  measured against all three and keeps the best fit, because a fund on US shares can be listed in Frankfurt.
+- **Window:** the latest 156 weeks up to the last complete week in the factor data, which appears about a month late. The lookback
+  switch does not change it. All holdings share the same weeks; a younger holding (at least 52 weeks) shortens the window for
+  all, and the page says so. A holding with less is left out and the others are scaled up.
+- **Currency (a choice):** the US market is measured in dollars, so the exchange rate appears under "The dollar", as in the
+  stress test. The European and world markets are converted to EUR. A world fund's currency effect therefore stays inside its
+  market. The styles are differences between two groups of shares, in which the currency almost cancels out.
+
+**Risk.** With `w` the weights and `r_p` the portfolio's return above cash, the share of force `k` is
+
+`Σ_i w_i · b_ik · cov(f_k, r_p) / var(r_p)`
+
+The share of the companies themselves is what is left to 100%. A share is negative when the force worked against the rest.
+
+**Return.** Average weekly returns × 52: cash (average €STR) + `Σ_i w_i · b_ik · mean(f_k)` for each force + the unexplained part
+`Σ_i w_i · a_i` (alpha). The range of the unexplained part is `± t(97.5%) · standard error`, with the errors of
+the holdings and their correlation taken into account. The sum is an arithmetic average, so it is a little above the compound growth
+rate on the dashboard.
+
+**On the demo portfolio** (target weights, 156 weeks to 30 October 2026):
+
+| | Share of the risk | Return a year |
+|---|---|---|
+| The market | 73.1% | +14.6% |
+| Value or growth | 6.6% | −3.1% |
+| Company size | 1.3% | +0.7% |
+| Profitability, investment, momentum, interest rates | −2.7% | −1.0% |
+| The dollar | 2.5% | −0.7% |
+| Companies / not explained | 19.2% | +10.3% (+3.1% to +17.5%) |
+| Interest on cash | – | +2.7% |
+| **Total** | **100%** | **+23.4%** |
+
+**Why three years.** Links measured on one window were used to explain the year after it, over 20 years:
+
+| Window | Explained next year, holdings | Portfolio |
+|---|---|---|
+| 1 year | 54.0% | 84.1% |
+| 2 years | 58.4% | 84.8% |
+| 3 years | 60.0% | 85.3% |
+| 4 years | 59.7% | 85.6% |
+| 5 years | 60.3% | 85.6% |
+
+Beyond three years little is gained, and older data hides that companies change.
+
+**Test references:** made-up returns with known links give those links back; links, t-statistics and R² equal statsmodels' OLS;
+the parts add up to 100% and to the total return; one holding alone gives its own R². Known facts hold: the US index
+fund follows the US market at 0.97 (99% explained), JPMorgan leans to value (+1.06), NVIDIA to growth (−1.11), the US
+bond fund falls when interest rates rise (−5.7% per point). The browser matches the engine to 1e-6. The published split was
+recomputed in a separate script without engine code, from freshly downloaded prices, factors and €STR: every share of the risk
+agrees within 0.15 percentage points, every return within 0.05.
+
+**Data source.** Kenneth R. French Data Library, daily files for the US, Europe and developed markets. No licence to pass them on was
+found, so they are downloaded into the engine's memory, never stored in this repository and never sent to a visitor. Tests use
+generated numbers. If the source is down, the example shows the last published result with its date; for other lists the page
+says that the data is not available.
+
+**Limitations.**
+- **The unexplained return is not skill.** The example's shares were chosen knowing they had done well. It also holds luck and
+  everything the model leaves out, such as industries.
+- It describes the past. A force's return over three years says little about the next three.
+- Several forces move together (value and investment above all). Single links are uncertain; their total is reliable.
+- A single company is hard to explain: only 24% of Deutsche Telekom's ups and downs are.
+- US and world funds listed in Europe close hours before New York, which hides about a fifth of their link. The page marks them.
+- The European and world files are in dollars and are converted with Friday's exchange rate.
+
+---
+
 ## References
 
+- Fama, E. & French, K. (2015). A five-factor asset pricing model. *Journal of Financial Economics*, 116(1).
+- Fama, E. & French, K. (2012). Size, value, and momentum in international stock returns. *Journal of Financial Economics*, 105(3).
+- Carhart, M. (1997). On persistence in mutual fund performance. *Journal of Finance*, 52(1) (momentum).
+- French, K. *Data Library*. Tuck School of Business, Dartmouth College.
 - J.P. Morgan/Reuters (1996). *RiskMetrics — Technical Document*, 4th ed.
 - Jorion, P. (2007). *Value at Risk: The New Benchmark for Managing Financial Risk*, 3rd ed.
 - Litterman, R. (1996). Hot Spots™ and Hedges. *Journal of Portfolio Management*, 23(5) (splitting risk over positions).

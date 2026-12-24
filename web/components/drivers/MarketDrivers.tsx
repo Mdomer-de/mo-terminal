@@ -173,7 +173,7 @@ function LinksTable({ model, nameOf }: { model: FactorModel; nameOf: (t: string)
   return (
     <section className="min-w-0 bg-panel p-3">
       <Heading means="1.00 means it moves one to one. For interest rates: percent per one point more. Grey numbers are too uncertain to rely on.">How strongly each holding follows each force</Heading>
-      <div className="mt-2 overflow-x-auto">
+      <div className="relative mt-2 overflow-x-auto">
         <table className="dtable change links" aria-label="Links to each force">
           <thead>
             <tr>

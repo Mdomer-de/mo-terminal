@@ -3,6 +3,27 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.4.2] — 2026-12-24 · Risk drivers: what drives it
+
+### Added
+- **"What drives it?"** on the Risk drivers page: how much of the portfolio's ups and downs, and of its return, comes from
+  eight market forces, and how much from the companies themselves. The forces are the share market, value, size,
+  profitability, investment and momentum, plus US interest rates and the dollar.
+- **How strongly each holding follows each force**, measured against its home region. Uncertain numbers are grey.
+- **The part of the return that nothing explains**, with its uncertainty range and a warning about hindsight.
+- `FCTR SAP.DE`, or "Look at" on the page, shows one security.
+- `POST /api/factors`. The nightly snapshot carries the example's results, so they open at once.
+- **Website:** an eighth question, "What is really driving it?", and four new terms: factor, factor exposure, R-squared
+  and alpha.
+
+### Changed
+- "What is really driving the returns?" leaves "What's next", because the terminal now answers it.
+- "How it works" names the source of the market forces: the Kenneth R. French Data Library.
+
+### Fixed
+- The price library no longer writes unknown tickers from a visitor's list to the server's log.
+- No existing risk number changes.
+
 ## [0.4.1] — 2026-12-24 · Licence and contact
 
 ### Added

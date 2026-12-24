@@ -139,9 +139,9 @@ test.describe("menu width", () => {
 test.describe("Terms explained", () => {
   const entry = (page: Page, name: string) => page.locator("details").filter({ has: page.getByText(name, { exact: true }) });
 
-  test("lists all 30 terms, and each opens with its worked example", async ({ page }) => {
+  test("lists all 34 terms, and each opens with its worked example", async ({ page }) => {
     await page.goto("/terms");
-    await expect(page.locator("main .names a")).toHaveCount(30);
+    await expect(page.locator("main .names a")).toHaveCount(34);
     await page.getByRole("link", { name: "Sharpe ratio" }).click();
     await expect(page).toHaveURL(/\/terms\/sharpe$/);
     await expect(page).toHaveTitle(/^Sharpe ratio explained/);
@@ -196,7 +196,7 @@ const QUESTIONS = ["growing", "bad-day", "falls", "2008", "together", "inside", 
 test.describe("the eight questions", () => {
   test("the overview answers each one and leads on", async ({ page }) => {
     await page.goto("/answers");
-    await expect(page.locator("article")).toHaveCount(7);
+    await expect(page.locator("article")).toHaveCount(8);
     await expect(page.locator("article").nth(3)).toContainText("It would have lost 44%. The market lost 54%.");
     const hrefs = await page.getByRole("link", { name: "See the full answer" }).evaluateAll((links) => links.map((a) => a.getAttribute("href")));
     expect(hrefs).toEqual(QUESTIONS.map((q) => `/terminal/${q}`));
@@ -228,6 +228,19 @@ test.describe("the eight questions", () => {
     await page.getByRole("link", { name: "Open it in the dashboard" }).click();
     await expect(page.getByTestId("panel-1").locator("header")).toContainText("VAR", { timeout: 30_000 });
     await expect(page.getByTestId("panel-1").getByText(figure).first()).toBeVisible({ timeout: 30_000 });
+  });
+
+  test("what drives it: the same share as in the dashboard, and where the return came from", async ({ page }) => {
+    await page.goto("/terminal/drives-it");
+    await expect(page.locator(".pane .big")).toHaveText(/^\d+% the market$/, { timeout: 30_000 });
+    const share = (await page.locator(".pane .big").innerText()).split("%")[0];
+    await page.getByRole("button", { name: "The return" }).click();
+    await expect(page.locator(".pane .big")).toHaveText(/^[+−][\d.]+% a year$/);
+    await expect(page.locator(".pane .bars li")).toHaveCount(4);
+    await page.getByRole("link", { name: "Open it in the dashboard" }).click();
+    const first = page.getByRole("list", { name: "Share of the risk by force" }).getByRole("listitem").first();
+    await expect(first).toContainText("The market", { timeout: 30_000 });
+    expect(Math.round(Number((await first.locator(".num").innerText()).replace("%", "")))).toBe(Number(share));
   });
 
   test("another crisis changes the question, the figure and the picture", async ({ page }) => {

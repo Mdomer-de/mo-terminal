@@ -7,7 +7,8 @@ reporting and AI-driven intelligence. It is a public, continuously updated proje
 
 - Not affiliated with any company or platform. Never use third-party brand names or logos in the UI.
   One exception (Mo, 2026-12-23): his story on `/why` names Bloomberg and Aladdin in plain text, no logos.
-  Second exception (Mo, 2026-12-23): "How it works" on Home names the data sources (Yahoo Finance, ECB).
+  Second exception (Mo, 2026-12-23): "How it works" on Home names the data sources (Yahoo Finance, ECB; since v0.4.2 also
+  the Kenneth R. French Data Library, which the Risk drivers page credits too).
   Third exception (Mo, 2026-12-24): the contact section on `/why` links to his LinkedIn, no logo.
 - **All rights reserved** (Mo, 2026-12-24; MIT before v0.4.1). The code is public on GitHub to be viewed. Never call it
   "open source". Notices of libraries and fonts stay in `THIRD_PARTY_NOTICES.md`.

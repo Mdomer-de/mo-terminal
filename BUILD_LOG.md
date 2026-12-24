@@ -1074,3 +1074,41 @@ a plain link, so the next Tab reaches LinkedIn.
 **Released** on 24 December 2026 after Mo's OK ("Release v0.4.1"), tag `v0.4.1` at dc8f611. The automatic checks on the release
 request were green, and the website and the engine both report 0.4.1. The saved prices were rebuilt by hand. On the live site
 all 15 pages show the contact link and none says "open source". The project description on GitHub was changed as well.
+
+## 2026-12-24 — v0.4.2 (V4·P2): Risk drivers, what drives it
+**Mo asked for:** the second half of the Risk drivers page, from the approved v0.4 plan and mockup. Effort: High.
+
+**Decisions Mo made**
+- **The exchange rate of US shares appears under "The dollar"**, not inside the market. The US market is measured in dollars, as on the
+  Stress test page. With the example this makes the market 73% of the risk and the dollar 2.5%.
+- From the v0.4 plan: eight forces (the academic six plus interest rates and the dollar), each holding against its home region,
+  and the return shown too, with a clear warning about hindsight.
+
+**What was built**
+- "What drives it?": where the risk comes from, where the return came from, and how strongly each holding follows each force.
+- The part of the return that nothing explains, with its range and the sentence "This is not a measure of skill."
+- One security at a time, with "Look at" on the page or `FCTR SAP.DE`.
+- On the website: an eighth question, "What is really driving it?", and four new terms.
+- The results for the example are saved every night. For other lists the engine measures them on request.
+
+**What it shows for the example:** 73% of the ups and downs come from the share market, 19% from the companies themselves. Of 23.4% average
+return a year, 14.6 points came from the market. 10.3 points are not explained, somewhere between 3.1 and 17.5.
+
+**My own choices (flag if you disagree)**
+- **An eighth website question.** It replaces the first promise on "What's next".
+- **Three years of data.** I tested one to five years over the last 20. Longer windows predict hardly better (85.6% against 85.3%).
+- **Grey numbers instead of hidden ones** when a link is uncertain.
+- **"How it works" names the factor library** next to Yahoo Finance and the ECB, because its authors deserve the credit.
+- **The groups in Terms explained have a new order**, so that 34 terms still fit on about one screen.
+- One extra testing tool (`statsmodels`), only for development. It confirms the regressions.
+
+**Problems found and solved**
+- **A privacy gap that existed before:** the price library wrote unknown tickers from a visitor's list to the server's log, although the README
+  promises that portfolios are never logged. It is silenced now, and a test guards it.
+- US funds listed in Europe close hours before New York, which hides about a fifth of their link. The page says so next to such funds.
+- On a phone, hidden text for screen readers made the page wider than the screen. A browser test found it.
+
+**Kept promise:** the original factor files are neither stored in the project nor sent to visitors. Only our own results are published.
+
+**Checks:** 238 unit, 350 engine and API, and 149 browser tests. A separate script without engine code, on freshly downloaded data, gave the same
+split: every share of the risk within 0.15 points, every return within 0.05. No existing risk number changed.
