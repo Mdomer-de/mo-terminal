@@ -1070,3 +1070,7 @@ He wrote the licence text, the new sentences and the contact text himself.
 
 **Problem found and solved:** on the website the footer link scrolled to the section but left the keyboard in the footer. It is now
 a plain link, so the next Tab reaches LinkedIn.
+
+**Released** on 24 December 2026 after Mo's OK ("Release v0.4.1"), tag `v0.4.1` at dc8f611. The automatic checks on the release
+request were green, and the website and the engine both report 0.4.1. The saved prices were rebuilt by hand. On the live site
+all 15 pages show the contact link and none says "open source". The project description on GitHub was changed as well.
