@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Terminal } from "@/components/Terminal";
 
 export const metadata: Metadata = {
-  title: "Dashboard · M-O Terminal",
+  title: "Terminal · M-O Terminal",
   description:
     "Portfolio risk and analytics terminal. Educational tool. Not investment advice.",
 };

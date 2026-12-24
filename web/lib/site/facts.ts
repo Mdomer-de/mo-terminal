@@ -1,4 +1,4 @@
-// Everything the website's sentences are built from: one dataset with the reports the dashboard
+// Everything the website's sentences are built from: one dataset with the reports the terminal
 // itself computes from it (buildRiskReport, buildPositions). Kept free of React for direct tests.
 
 import { riskContributions, type RiskContributions } from "../quant/contribution";

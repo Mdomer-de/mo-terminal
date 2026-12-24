@@ -53,10 +53,10 @@ describe("functions with a page of their own", () => {
 
   it("links from the website go straight to the page", () => {
     expect(terminalLink({ code: "STRS" })).toBe("/stress-test");
-    expect(terminalLink({ code: "VAR", ticker: "SAP.DE" })).toBe("/terminal/panels?go=VAR%20SAP.DE");
+    expect(terminalLink({ code: "VAR", ticker: "SAP.DE" })).toBe("/terminal?go=VAR%20SAP.DE");
   });
 
-  it("the dashboard's tabs are its own panels only", () => {
+  it("the terminal's tabs are its own panels only", () => {
     expect(TABS).toEqual(["RISK", "VAR", "DD", "ROLL", "CORR"]);
     expect(TABS.every((code) => !pageFor({ code }))).toBe(true);
   });

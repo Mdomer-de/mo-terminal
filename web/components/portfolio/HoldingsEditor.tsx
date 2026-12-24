@@ -3,7 +3,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { SectionTitle } from "@/components/ui";
 import { api } from "@/lib/api";
-import { pct } from "@/lib/format";
 import { LOOKBACKS, parseRiskFree, toLookback, type PortfolioSettings } from "@/lib/settings";
 import { usePortfolio } from "@/lib/store";
 import type { Holding } from "@/lib/types";
@@ -171,7 +170,7 @@ function PortfolioEditor({
       </div>
       <div className="px-2 pb-2 text-2xs text-dim">
         CSV format: <span className="text-muted">ticker,weight</span> — weights as fractions or percentages. Tickers with their exchange
-        suffix (SAP.DE, AAPL, IWDA.AS). Current weights: {initial.map((h) => `${h.ticker} ${pct(h.weight, 0)}`).join(" · ")}
+        suffix (SAP.DE, AAPL, IWDA.AS).
       </div>
     </div>
   );

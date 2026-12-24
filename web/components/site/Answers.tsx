@@ -4,7 +4,7 @@ import Link from "next/link";
 import { eurCompact, pct } from "@/lib/format";
 import { addsRisk, crisis, drivesIt, pairBars, QUESTIONS, sectors, shortAnswer, type QuestionId } from "@/lib/site/answers";
 import { benchmarkValue, type Facts } from "@/lib/site/facts";
-import { TERMINAL_PAGE } from "@/lib/site/pages";
+import { ANSWERS_PAGE } from "@/lib/site/pages";
 import { Bars, MoneyRiskBars, PartBars } from "./Chart";
 import { CrisisPath, FallArea, RecentDays } from "./charts";
 import { MissingNumbers } from "./MissingNumbers";
@@ -23,7 +23,7 @@ export function Answers() {
             <p>{facts ? shortAnswer(q.id, facts) : " "}</p>
             <div className="picture">{facts && <Picture id={q.id} f={facts} />}</div>
             <p className="go">
-              <Link href={`${TERMINAL_PAGE}/${q.id}`}>See the full answer</Link>
+              <Link href={`${ANSWERS_PAGE}/${q.id}`}>See the full answer</Link>
               <Link href={`/terms/${q.term}`}>How it’s calculated</Link>
             </p>
           </article>

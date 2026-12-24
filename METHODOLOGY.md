@@ -407,12 +407,12 @@ deepest fall of that buy-and-hold value below its previous high. It differs from
 on the risk pages, which uses constant weights over the chosen lookback.
 
 What it answers and Terms explained use the terminal's own report (three years, constant weights), so
-Value at Risk, drawdown, Sharpe ratio and the rest are the dashboard's figures, not a second
+Value at Risk, drawdown, Sharpe ratio and the rest are the terminal's figures, not a second
 calculation. Only growth starts on 3 January 2022, buy-and-hold. Terms explained writes out each step with
 these inputs. The Value at Risk slider applies the same historical method at 90% to 99%.
 
-These pages always use the nightly snapshot and show its price date. The Terminal pages and the
-dashboard share one source, which may be newer, and follow the visitor's own list.
+These pages always use the nightly snapshot and show its price date. The questions in full share one source
+with the terminal, which may be newer, and follow the visitor's own list.
 
 ### Allocation
 
@@ -689,7 +689,7 @@ The share of the companies themselves is what is left to 100%. A share is negati
 **Return.** Average weekly returns × 52: cash (average €STR) + `Σ_i w_i · b_ik · mean(f_k)` for each force + the unexplained part
 `Σ_i w_i · a_i` (alpha). The range of the unexplained part is `± t(97.5%) · standard error`, with the errors of
 the holdings and their correlation taken into account. The sum is an arithmetic average, so it is a little above the compound growth
-rate on the dashboard.
+rate in the `RISK` panel.
 
 **On the demo portfolio** (target weights, 156 weeks to 30 October 2026):
 

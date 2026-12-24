@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 
 // v0.4.1: how to reach Mo, and "all rights reserved" instead of an open-source licence.
 
-const WEBSITE = ["/", "/answers", "/holdings", "/terms", "/terms/value-at-risk", "/terminal", "/terminal/growing", "/why", "/how-it-works", "/next"];
-const TERMINAL = ["/terminal/panels", "/portfolio", "/what-if", "/stress-test", "/risk-drivers"];
+const WEBSITE = ["/", "/answers", "/holdings", "/terms", "/terms/value-at-risk", "/panels", "/answers/growing", "/why", "/how-it-works", "/next"];
+const TERMINAL = ["/terminal", "/portfolio", "/what-if", "/stress-test", "/risk-drivers"];
 
 test("the contact section stands under Mo's story, with real addresses", async ({ page }) => {
   await page.goto("/why");
@@ -39,12 +39,11 @@ test("no page, page description or link preview says open source", async ({ requ
 });
 
 test("ABOUT and HELP say who holds the rights", async ({ page }) => {
-  await page.goto("/terminal/panels");
+  await page.goto("/terminal");
   const bar = page.getByRole("combobox", { name: "Command" });
   const panel = page.getByTestId("panel-1");
   await bar.fill("ABOUT");
   await bar.press("Enter");
-  await expect(panel).toContainText("public on GitHub, all rights reserved");
   await expect(panel.getByRole("row", { name: /^Licence/ })).toContainText("All rights reserved");
   await expect(panel).not.toContainText(/open[\s-]source|\bMIT\b/i);
   await bar.fill("HELP");

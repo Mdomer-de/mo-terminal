@@ -19,7 +19,7 @@ async function openAt(page: Page, isoTime: string, apiCalls: string[]) {
   page.on("request", (r) => {
     if (r.url().includes("/api/")) apiCalls.push(new URL(r.url()).pathname);
   });
-  await page.goto("/terminal/panels");
+  await page.goto("/terminal");
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
 }

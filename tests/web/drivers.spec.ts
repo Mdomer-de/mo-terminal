@@ -61,7 +61,7 @@ test("the engine's figures, without asking the engine", async ({ page }, testInf
   await expect(first).toHaveText(["SAP", euros(top.var), `+${euros(top.var_if_added)}`, euros(top.var_if_sold)]);
   await expect(table(page).locator("tfoot")).toContainText(euros(ref.var));
   await expect(main(page).getByRole("group", { name: "Most risk for its size" })).toContainText("NVIDIA: 7% of the money");
-  await expect(main(page)).toContainText("parametric VaR on the dashboard");
+  await expect(main(page)).toContainText("parametric VaR in the VAR panel");
   await page.screenshot({ path: testInfo.outputPath("drivers-1600.png") });
   expect(calls).toEqual([]);
 });
@@ -79,18 +79,18 @@ test("every switch follows: today's weights, the worst days, confidence and look
   await choose(page, "Confidence", "99%");
   await expect(main(page)).toContainText(`the ${engine(3, 0.99, true).tail_days} worst days`);
   await expect(table(page).locator("tfoot")).toContainText(euros(engine(3, 0.99, true).var));
-  await choose(page, "Lookback", "5Y");
+  await page.getByRole("radiogroup", { name: "Lookback" }).getByRole("radio", { name: "5Y" }).click();
   await expect(table(page).locator("tfoot")).toContainText(euros(engine(5, 0.99, true).var));
   await choose(page, "Weights", "TARGET");
   await expect(table(page).locator("tfoot")).toContainText(euros(engine(5, 0.99).var));
 });
 
-test("the total is the parametric VaR of the dashboard", async ({ page }) => {
+test("the total is the parametric VaR of the terminal", async ({ page }) => {
   await open(page);
   const total = table(page).locator("tfoot td").nth(1);
   await expect(total).toHaveText(/^€[\d,]+$/, { timeout: 45_000 });
   const figure = await total.innerText();
-  await page.goto("/terminal/panels?go=VAR");
+  await page.goto("/terminal?go=VAR");
   await expect(page.getByTestId("panel-1").getByRole("row", { name: /Parametric/ }).first()).toContainText(figure, { timeout: 30_000 });
 });
 
@@ -108,7 +108,7 @@ test("one single holding is all of the risk", async ({ page }) => {
   await expect(main(page).getByRole("status").filter({ hasText: "GONE.DE" })).toContainText("scaled up to 100%");
 });
 
-test("FCTR opens the page from the dashboard; a phone shows all of it without errors", async ({ page }, testInfo) => {
+test("FCTR opens the page from the terminal; a phone shows all of it without errors", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));
@@ -116,7 +116,7 @@ test("FCTR opens the page from the dashboard; a phone shows all of it without er
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
   await expect(bars(page)).toHaveCount(12, { timeout: 45_000 });
-  await page.goto("/terminal/panels");
+  await page.goto("/terminal");
   const bar = page.getByRole("combobox", { name: "Command" });
   await bar.fill("FCTR");
   await bar.press("Enter");
@@ -208,7 +208,7 @@ test("market forces: today's weights and one holding", async ({ page }) => {
 });
 
 test("FCTR SAP.DE opens the forces behind SAP", async ({ page }) => {
-  await open(page, undefined, "/terminal/panels");
+  await open(page, undefined, "/terminal");
   const bar = page.getByRole("combobox", { name: "Command" });
   await bar.fill("FCTR SAP.DE");
   await bar.press("Enter");

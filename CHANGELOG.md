@@ -3,6 +3,26 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.4.3] — 2026-12-24 · One name, nothing said twice
+
+### Changed
+- **The full set of panels is called Terminal again**, not Dashboard. It is now at `/terminal`.
+- **What it answers** holds everything about the eight questions: the overview, and each question in full at `/answers/…`. The menu page
+  that listed them a second time is now **Panels explained** and only explains the panels.
+- The question "What's in it?" is now "Where is the money now?", because "What's inside" is a page of its own.
+- The three funds are called German stock fund, US stock fund and US bond fund.
+- Old links to `/terminal/panels` and to the questions still work.
+
+### Removed
+- **"How it works" from the start page.** It has its own page.
+- On Risk drivers, a second Lookback switch: the one in the status bar does the same. On Portfolio, a line that repeated the weights above it.
+- Repeated credits and links on "Why it exists" and "How it works".
+
+### Fixed
+- `ABOUT` showed version 0.1 and said that factor models were still to come.
+- "How it works" counts the automatic tests correctly: more than 700.
+- No risk number changes.
+
 ## [0.4.2] — 2026-12-24 · Risk drivers: what drives it
 
 ### Added

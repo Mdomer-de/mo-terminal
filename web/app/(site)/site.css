@@ -87,7 +87,7 @@ html:has(.site:not([style*="none"])) body {
   text-decoration: underline;
 }
 
-/* Lists beside a page: terms and the terminal */
+/* Lists beside a page: terms and questions */
 .site .split {
   display: grid;
   flex: 1;
@@ -475,6 +475,12 @@ html:has(.site:not([style*="none"])) body {
   font: 400 15px / 1.55 var(--font-mono), monospace;
   overflow-wrap: anywhere;
 }
+.site .formula + a {
+  display: inline-block;
+  margin-top: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+}
 .site .code {
   color: var(--soft);
 }
@@ -533,9 +539,6 @@ html:has(.site:not([style*="none"])) body {
   margin-top: 8px;
   font-size: 19px;
 }
-.site .start .btn {
-  margin-block: 16px 22px;
-}
 .site .panels {
   margin-top: 10px;
   border-bottom: 1px solid var(--rule);
@@ -562,11 +565,6 @@ html:has(.site:not([style*="none"])) body {
 }
 .site .panels kbd {
   text-align: center;
-}
-.site .tip {
-  margin-top: 10px;
-  color: var(--soft);
-  font-size: 16px;
 }
 .site .big {
   margin-top: 10px;
@@ -725,7 +723,7 @@ html:has(.site:not([style*="none"])) body {
 /* The first screen leaves room for the title of what follows. */
 .site .home {
   display: flex;
-  min-height: calc(100svh - 160px);
+  flex: 1;
   flex-direction: column;
 }
 .site .lead {
@@ -1014,11 +1012,11 @@ html:has(.site:not([style*="none"])) body {
   --title: 44px;
   padding-block: 24px 36px;
 }
-.site .how :is(h1, h2) {
+.site .how h1 {
   font-size: clamp(34px, 4vw, 54px);
   line-height: 1;
 }
-.site .how :is(h1, h2) + p {
+.site .how h1 + p {
   margin-top: 8px;
   font-size: 19px;
 }
@@ -1028,7 +1026,7 @@ html:has(.site:not([style*="none"])) body {
   gap: 26px 0;
   margin-top: 22px;
 }
-.site .route h3 {
+.site .route h2 {
   height: var(--title);
   font-size: 20px;
   font-weight: 600;
@@ -1248,18 +1246,15 @@ html:has(.site:not([style*="none"])) body {
   .site .map.waiting {
     min-height: 500px;
   }
-  .site .home {
-    min-height: 0;
-  }
   .site .route {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
-  .site .route h3 {
+  .site .route h2 {
     height: auto;
     padding-bottom: 14px;
   }
-  .site .line-build h3 {
+  .site .line-build h2 {
     padding-top: 22px;
   }
   .site .route ol {

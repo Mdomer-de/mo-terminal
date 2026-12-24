@@ -133,9 +133,9 @@ const TITLES: Record<BlockGroup["key"], string> = {
 
 /** What the example's funds hold, in words a visitor without finance training knows. */
 const FUND_NAMES: Record<string, string> = {
-  "EXS1.DE": "German stocks fund",
-  SPY: "US stocks fund",
-  AGG: "US bonds fund",
+  "EXS1.DE": "German stock fund",
+  SPY: "US stock fund",
+  AGG: "US bond fund",
 };
 
 /** Sector names in everyday words; the others already are. */

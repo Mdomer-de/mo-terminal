@@ -111,7 +111,7 @@ describe("the example portfolio", () => {
     const position = positions.positions.find((p) => p.ticker === "SAP.DE");
     expect(sap?.weight).toBe(position?.weight);
     expect(sap?.note).toBe(`Technology. €100 became €${Math.round(100 * (1 + (position?.pnl_pct ?? 0)))}`);
-    expect(groups[2].blocks.map((b) => b.name).sort()).toEqual(["German stocks fund", "US bonds fund", "US stocks fund"]);
+    expect(groups[2].blocks.map((b) => b.name).sort()).toEqual(["German stock fund", "US bond fund", "US stock fund"]);
   });
 
   it("shows a holding without details under its ticker", () => {

@@ -1,6 +1,6 @@
 // The eight questions every portfolio manager has to answer: one sentence for the overview, and
-// the figure with its explanation for the Terminal page. Every sentence has a wording for good
-// and bad outcomes. Figures come from Facts, so they equal the dashboard's.
+// the figure with its explanation for its own page. Every sentence has a wording for good
+// and bad outcomes. Figures come from Facts, so they equal the terminal's.
 
 import { eur, num, pct } from "../format";
 import { annualise, daysBetween } from "../quant/positions";
@@ -20,7 +20,7 @@ export interface Question {
   hint: [title: string, text: string];
   /** The professional name. */
   called: string;
-  /** Its entry in Terms explained, and its panel in the dashboard. */
+  /** Its entry in Terms explained, and its panel in the terminal. */
   term: string;
   code: string;
 }
@@ -68,7 +68,7 @@ export const QUESTIONS: readonly Question[] = [
   },
   {
     id: "inside",
-    question: "What’s in it?",
+    question: "Where is the money now?",
     hint: ["What to look for", "A holding that has grown far beyond its starting share. It now decides more of your result than you planned."],
     called: "Allocation and drift",
     term: "drift",
@@ -137,7 +137,7 @@ export function badDay(f: Facts, confidence: 0.95 | 0.99): Answer {
   const worst = worstDay(f);
   return {
     big: eur(v * f.amount),
-    means: `On ${confidence === 0.95 ? "19 days out of 20" : "99 days out of 100"}, ${eur(f.amount)} invested this way lost less than this in a day.`,
+    means: `On ${confidence === 0.95 ? "19 days out of 20" : "99 days out of 100"}, ${eur(f.amount)} in this portfolio lost less than this.`,
     more: `The worst one here, ${longDate(worst.date)}, lost ${eur(worst.loss)}.`,
   };
 }
@@ -211,7 +211,7 @@ export function together(f: Facts, ticker: string): Answer {
   };
 }
 
-// --- What's in it? ----------------------------------------------------------------------
+// --- Where is the money now? ------------------------------------------------------------
 
 export function inside(f: Facts): Answer {
   const { positions } = f.positions;
@@ -219,8 +219,11 @@ export function inside(f: Facts): Answer {
   const name = holdingName(f.ds, top.ticker);
   const [then, now] = [pct(top.target_weight, 0), pct(top.weight, 0)];
   return {
-    big: positions.length === 1 ? "1 holding" : `${positions.length} holdings`,
-    means: `The largest is ${name}. It started at ${then} of the portfolio and is ${then === now ? "still" : "now"} ${now}. Nothing was bought or sold in between.`,
+    big: `${name}, ${now}`,
+    means:
+      positions.length === 1
+        ? "It is the only holding, so all of the money is there."
+        : `The largest holding. ${then === now ? "That is the share it started with." : `It started at ${then} of the portfolio.`} Nothing was bought or sold in between.`,
   };
 }
 

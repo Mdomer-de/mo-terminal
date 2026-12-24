@@ -8,7 +8,7 @@ const fallback = readFileSync(path.join(__dirname, "../../web/public/data/snapsh
 const STORAGE_KEY = "mo-terminal.portfolio.v1";
 
 /** Open the terminal on the committed snapshot with the clock on a closed market (a Sunday). */
-async function open(page: Page, url = "/terminal/panels", snapshot = fallback) {
+async function open(page: Page, url = "/terminal", snapshot = fallback) {
   await page.clock.setFixedTime(new Date("2026-11-29T12:00:00Z"));
   await page.route("**/data/snapshot.json", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: snapshot.replace('"kind":"fallback"', '"kind":"nightly"') }),
@@ -40,14 +40,14 @@ test("a manual rate replaces €STR, and auto brings it back", async ({ page }) 
   await expect(page.getByText("The risk-free rate must be a percentage between -5 and 20.")).toBeVisible();
   await rate.fill("0");
   await page.getByRole("button", { name: "APPLY" }).click();
-  await page.getByRole("link", { name: "DASHBOARD" }).click();
+  await page.getByRole("link", { name: "TERMINAL" }).click();
   await expect(sharpe(page)).toContainText("1.47"); // the v0.1 figure at 0%
   await expect(sharpe(page)).toContainText("rf 0.0%");
 
   await page.getByRole("link", { name: "PORTFOLIO" }).click();
   await source.selectOption("estr");
   await page.getByRole("button", { name: "APPLY" }).click();
-  await page.getByRole("link", { name: "DASHBOARD" }).click();
+  await page.getByRole("link", { name: "TERMINAL" }).click();
   await expect(sharpe(page)).toContainText("1.28");
 });
 
@@ -73,7 +73,7 @@ test("DATA shows the rate and its source; a snapshot without rates falls back to
   delete old.dataset.risk_free;
   await page.unrouteAll();
   await page.evaluate(() => window.localStorage.clear());
-  await open(page, "/terminal/panels", JSON.stringify(old));
+  await open(page, "/terminal", JSON.stringify(old));
   await expect(sharpe(page)).toContainText("1.47", { timeout: 45_000 });
   await sharpe(page).getByText("Sharpe").hover();
   await expect(page.getByRole("tooltip")).toContainText("€STR is not available");

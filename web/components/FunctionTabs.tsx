@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { FUNCTION_MAP, TABS } from "@/lib/commands";
 
-/** Clickable function tabs for the active panel, with F1 … F5 shortcuts, and the dashboard's tools. */
+/** Clickable function tabs for the active panel, with F1 … F5 shortcuts, and the terminal's tools. */
 export function FunctionTabs({ current, onSelect, children }: { current: string; onSelect: (code: string) => void; children?: ReactNode }) {
   return (
     <div className="flex h-7 shrink-0 items-stretch justify-between gap-3 border-b border-line bg-bg px-1">

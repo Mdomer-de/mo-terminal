@@ -1,4 +1,4 @@
-import { AUTHOR, CONTACT_EMAIL, LINKEDIN_URL, REPO_URL } from "@/lib/project";
+import { AUTHOR, CONTACT_EMAIL, LINKEDIN_URL } from "@/lib/project";
 import { siteMetadata } from "@/lib/site/pages";
 
 export const metadata = siteMetadata("/why");
@@ -24,12 +24,7 @@ export default function Why() {
         {STORY.map((text) => (
           <p key={text}>{text}</p>
         ))}
-        <p className="signature">
-          {AUTHOR}. Designed and directed by me, built with Claude Code.{" "}
-          <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-            See the source code
-          </a>
-        </p>
+        <p className="signature">{AUTHOR}</p>
       </div>
       <div>
         <h2>Who it’s for</h2>

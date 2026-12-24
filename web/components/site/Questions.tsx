@@ -26,7 +26,7 @@ import {
 } from "@/lib/site/answers";
 import { EXAMPLE_SCOPE, HINDSIGHT, holdingName, laterStart, longDate } from "@/lib/site/example";
 import { marketName, type Facts } from "@/lib/site/facts";
-import { DASHBOARD, TERMINAL_PAGE } from "@/lib/site/pages";
+import { ANSWERS_PAGE } from "@/lib/site/pages";
 import { isDemoPortfolio } from "@/lib/snapshot";
 import { useFactors, usePortfolio, usePortfolioDataset, useRiskReport, useSinceLaunch, useSnapshot, useStress, type Resource } from "@/lib/store";
 import { Bars, MoneyRiskBars, PartBars } from "./Chart";
@@ -34,7 +34,7 @@ import { CrisisPath, DayHistogram, FallArea, GrowthLines } from "./charts";
 import { MissingNumbers } from "./MissingNumbers";
 import { SideNav } from "./SideNav";
 
-const LINKS = [{ href: TERMINAL_PAGE, label: "Start here" }, ...QUESTIONS.map((q) => ({ href: `${TERMINAL_PAGE}/${q.id}`, label: q.question }))];
+const LINKS = [{ href: ANSWERS_PAGE, label: "All questions" }, ...QUESTIONS.map((q) => ({ href: `${ANSWERS_PAGE}/${q.id}`, label: q.question }))];
 
 const questionOf = (id: QuestionId) => QUESTIONS.find((q) => q.id === id) ?? QUESTIONS[0];
 
@@ -75,7 +75,7 @@ function useOwnList(): boolean | null {
 }
 
 /** Whose numbers these are and from when, then the questions beside the answer. */
-export function TerminalShell({ children }: { children: ReactNode }) {
+export function QuestionShell({ children }: { children: ReactNode }) {
   const own = useOwnList();
   const { settings, resetToDemo } = usePortfolio();
   const dataset = usePortfolioDataset();
@@ -103,50 +103,10 @@ export function TerminalShell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <div className="split wrap">
-        <SideNav label="Terminal" links={LINKS} />
+        <SideNav label="Questions" links={LINKS} />
         <div className="content">{children}</div>
       </div>
     </>
-  );
-}
-
-/** What each part of the dashboard shows, with a way to read about it first. */
-const PANELS: readonly { code: string; name: string; shows: string; read?: QuestionId }[] = [
-  { code: "RISK", name: "Overview", shows: "The whole picture on one screen: growth, risk and every holding." },
-  { code: "PORT", name: "Portfolio", shows: "What it is worth today, profit and loss, and where the money sits.", read: "inside" },
-  { code: "WHIF", name: "What-if", shows: "A lump sum or a monthly savings plan to try out on past prices." },
-  { code: "VAR", name: "Bad days", shows: "How bad a day can get, by four methods, and how often the estimate was right.", read: "bad-day" },
-  { code: "DD", name: "Falls", shows: "How far it fell from its highs, and how long it took to come back.", read: "falls" },
-  { code: "ROLL", name: "Risk over time", shows: "Whether the ride is getting rougher or calmer." },
-  { code: "CORR", name: "Moving together", shows: "Which holdings rise and fall together.", read: "together" },
-  { code: "STRS", name: "Crises", shows: "2008, COVID and 2022 replayed, or a crash you set yourself.", read: "2008" },
-  { code: "FCTR", name: "Risk drivers", shows: "Which holding adds the most risk, and which market forces move it.", read: "adds-risk" },
-  { code: "DATA", name: "Prices", shows: "Where every price comes from, and what is missing." },
-];
-
-export function TerminalStart() {
-  return (
-    <div className="start">
-      <h1>The terminal, explained</h1>
-      <p className="means">
-        Start with the questions: each one explains a number in everyday words. Then open the dashboard. It is the full working tool, with all panels on one dark screen.
-      </p>
-      <Link className="btn" href={DASHBOARD.href}>
-        {DASHBOARD.label}
-      </Link>
-      <h2>What each panel shows</h2>
-      <ul className="panels">
-        {PANELS.map((p) => (
-          <li key={p.code}>
-            <Link href={terminalLink({ code: p.code })}>{p.name}</Link>
-            <span>{p.shows}</span>
-            {p.read ? <Link href={`${TERMINAL_PAGE}/${p.read}`}>Explain it first</Link> : <span />}
-            <kbd>{p.code}</kbd>
-          </li>
-        ))}
-      </ul>
-      <p className="tip">In the dashboard you can also type the code on the right and press Enter.</p>
-    </div>
   );
 }
 
@@ -248,7 +208,7 @@ function Pane({ id, title, answer, controls, children }: { id: QuestionId; title
           {q.called}.
           <br />
           <Link href={`/terms/${q.term}`}>How it’s calculated</Link>
-          <Link href={terminalLink({ code: q.code })}>Open it in the dashboard</Link>
+          <Link href={terminalLink({ code: q.code })}>Open it in the terminal</Link>
         </p>
       </div>
     </div>

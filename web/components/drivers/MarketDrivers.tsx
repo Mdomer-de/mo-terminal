@@ -138,7 +138,7 @@ function RiskSplit({ split, model, ticker, nameOf }: { split: DriverSplit; model
       </Heading>
       <Bars label="Share of the risk by force" rows={[...forces, { key: "own", name: own, means: "What no common force explains", value: split.own_risk, term: "ownRisk" }]} />
       <p className="mt-3 text-xs text-dim" data-testid="drivers-basis">
-        Measured on {model.weeks} weeks from {model.start} to {model.end}, the latest published factor data, whatever the lookback above.
+        Measured on {model.weeks} weeks from {model.start} to {model.end}, the latest published factor data, whatever the lookback.
         {ORDER.some((d) => split.risk[d] < -0.0005) && " A minus means the force worked against the others and lowered the risk."}
       </p>
     </section>

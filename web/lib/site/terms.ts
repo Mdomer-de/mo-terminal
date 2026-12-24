@@ -1,6 +1,6 @@
 // Every term of the terminal in plain words. The explanations are fixed text; the worked
 // examples are filled in with the example portfolio's own numbers, taken from the reports the
-// dashboard shows. The short tooltips are in ../glossary.ts and must agree with these.
+// terminal shows. The short tooltips are in ../glossary.ts and must agree with these.
 
 import { eur, num, pct } from "../format";
 import { ADD_STEP } from "../quant/contribution";
@@ -27,7 +27,7 @@ export interface Term {
   plain: string;
   means: string;
   watch: string;
-  /** Panel of the dashboard that shows it. */
+  /** Panel of the terminal that shows it. */
   code: "RISK" | "VAR" | "DD" | "CORR" | "STRS" | "PORT" | "FCTR";
   /** Null when the data does not contain it. */
   worked: (f: Facts) => Worked | null;
@@ -326,8 +326,7 @@ export const TERM_GROUPS: readonly TermGroup[] = [
           return {
             value: eur(v * f.amount),
             steps: [
-              `Work out the gain or loss on each of the last ${days} days.`,
-              "Sort them from worst to best.",
+              `Line up the last ${days} days, from the worst to the best.`,
               `Step past the worst 5%. You stop ${where}, at a loss of ${p(v, 2)}.`,
             ],
             formula: `${p(v, 3)} × ${eur(f.amount)} = ${eur(v * f.amount)}`,
@@ -762,7 +761,7 @@ export const TERM_GROUPS: readonly TermGroup[] = [
         name: "Factor exposure",
         plain: "How strongly a holding follows a force",
         means: "1 means one to one. With an exposure of 1.3 to the market, a holding tends to rise 1.3% when the market rises 1% and the other forces stand still.",
-        watch: "It is measured on past weeks and can be chance. The dashboard shows uncertain numbers in grey.",
+        watch: "It is measured on past weeks and can be chance. The terminal shows uncertain numbers in grey.",
         code: "FCTR",
         worked: ({ ds, factors: m }) => {
           if (!m?.holdings.length) return null;

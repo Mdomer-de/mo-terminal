@@ -86,7 +86,7 @@ describe("terms explained", () => {
     expect(((Math.sqrt(1.1 * 0.9) - 1) * 100).toFixed(1)).toBe("-0.5");
   });
 
-  it("shows the dashboard's figures", () => {
+  it("shows the terminal's figures", () => {
     const k = f.report.kpis;
     expect(number(worked("var").value)).toBe(Math.round(k.var_95 * 1e6));
     expect(number(worked("cvar").value)).toBe(Math.round(k.cvar_95 * 1e6));
@@ -148,15 +148,15 @@ describe("the eight questions", () => {
     const start = addsRisk(f, false);
     expect(start.parts).toHaveLength(12);
     expect(start.parts.reduce((s, x) => s + x.risk, 0)).toBeCloseTo(1, 10);
-    expect(start.means).toMatch(/^It is \d+% of the money and \d+% of the risk\. At the other end: US bonds fund, with 8% of the money and 1% of the risk\.$/);
+    expect(start.means).toMatch(/^It is \d+% of the money and \d+% of the risk\. At the other end: US bond fund, with 8% of the money and 1% of the risk\.$/);
     expect(addsRisk(f, true).big).toBe("NVIDIA");
-    expect(addsRisk(f, true).means).toContain("US bonds fund, with 4% of the money and almost none of the risk.");
+    expect(addsRisk(f, true).means).toContain("US bond fund, with 4% of the money and almost none of the risk.");
     const s = load();
     const px = s.dataset.prices["AGG"]; // turned into a perfect hedge: up when SAP is down
     s.dataset.prices["SAP.DE"].forEach((v, i, all) => (px[i] = 100 * (all[0] / v)));
     const hedged = addsRisk(exampleFacts(s), false);
     expect(hedged.parts.at(-1)?.risk).toBeLessThan(0);
-    expect(hedged.means).toContain("US bonds fund, with 8% of the money, even lowers the risk.");
+    expect(hedged.means).toContain("US bond fund, with 8% of the money, even lowers the risk.");
   });
 
   it("what drives it: the parts of the risk and of the return add up", () => {
@@ -180,7 +180,7 @@ describe("the eight questions", () => {
     const [first, second] = f.stress?.replays ?? [];
     const c = crisis(f, first);
     expect(c?.big).toBe("−44.3%");
-    expect(c?.estimated).toBe("Estimated from an index, because there are no prices that far back: German stocks fund.");
+    expect(c?.estimated).toBe("Estimated from an index, because there are no prices that far back: German stock fund.");
     expect(crisis(f, second)?.estimated).toBe("");
     expect(shortAnswer("2008", f)).toBe("It would have lost 44%. The market lost 54%.");
     expect(shortAnswer("2008", { ...f, stress: undefined })).toBeNull();
@@ -195,7 +195,7 @@ describe("the eight questions", () => {
 
   it("what's in it: sectors add up to the whole", () => {
     expect(sectors(f).reduce((s, x) => s + x.weight, 0)).toBeCloseTo(1, 10);
-    expect(inside(f).big).toBe("12 holdings");
-    expect(inside(f).means).toMatch(/^The largest is NVIDIA\. It started at 7% of the portfolio and is now \d+%\./);
+    expect(inside(f).big).toMatch(/^NVIDIA, \d+%$/);
+    expect(inside(f).means).toBe("The largest holding. It started at 7% of the portfolio. Nothing was bought or sold in between.");
   });
 });

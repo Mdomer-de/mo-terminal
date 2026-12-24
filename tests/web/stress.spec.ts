@@ -212,7 +212,7 @@ test("STRS, older links and saved panels lead to the page; a holding there tests
   await page.evaluate(() =>
     window.localStorage.setItem("mo-terminal.layout.v1", JSON.stringify({ active: 0, size: 4, panels: [[{ code: "STRS" }], [{ code: "VAR" }], [{ code: "ROLL" }], [{ code: "CORR" }]] })),
   );
-  await page.goto("/terminal/panels");
+  await page.goto("/terminal");
   await expect(page.getByTestId("panel-1").locator("header")).toContainText("RISK");
   const bar = page.getByRole("combobox", { name: "Command" });
   await bar.fill("STRS SAP.DE");

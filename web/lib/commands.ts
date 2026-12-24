@@ -18,7 +18,7 @@ export function pageFor(c: PanelCommand): string | undefined {
 }
 
 /** Address of the full terminal: command bar, codes and panels. */
-export const TERMINAL_PATH = "/terminal/panels";
+export const TERMINAL_PATH = "/terminal";
 
 /** Query parameter that runs a command when the terminal opens, e.g. ?go=DATA%20SAP.DE.
  *  Links from before v0.3.2 (/?go=…) are redirected here (next.config.ts). */
@@ -41,7 +41,7 @@ export const FUNCTIONS: FunctionCode[] = [
   { code: "PORT", title: "Portfolio", description: "Positions, P&L and allocation (a page of its own)", version: "v0.2.5", available: true, acceptsTicker: false, page: "/portfolio" },
   { code: "WHIF", title: "What-if", description: "A lump sum, a monthly savings plan or both, against world stocks (a page of its own)", version: "v0.3.3", available: true, acceptsTicker: false, page: "/what-if" },
   { code: "STRS", title: "Stress Testing", description: "Your portfolio in the 2008 crisis, the COVID crash, the 2022 rate shock, or a crash of your own (a page of its own)", version: "v0.3.0", available: true, acceptsTicker: true, page: "/stress-test" },
-  { code: "FCTR", title: "Risk Drivers", description: "Which holding adds the most risk, and which market drivers move the portfolio or one security (a page of its own)", version: "v0.4.0", available: true, acceptsTicker: true, page: "/risk-drivers" },
+  { code: "FCTR", title: "Risk Drivers", description: "Which holding adds the most risk, and which market forces move the portfolio or one security (a page of its own)", version: "v0.4.0", available: true, acceptsTicker: true, page: "/risk-drivers" },
   { code: "OPT", title: "Portfolio Construction", description: "Min-variance, max-Sharpe, risk parity, Black-Litterman", version: "v0.5", available: false, acceptsTicker: false },
   { code: "BTST", title: "Backtesting", description: "Rebalancing strategies with costs", version: "v0.6", available: false, acceptsTicker: false },
   { code: "RPT", title: "Reporting", description: "One-click PDF risk report", version: "v0.7", available: false, acceptsTicker: false },

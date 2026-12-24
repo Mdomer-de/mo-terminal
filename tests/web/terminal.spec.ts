@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/terminal/panels");
+  await page.goto("/terminal");
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
 });

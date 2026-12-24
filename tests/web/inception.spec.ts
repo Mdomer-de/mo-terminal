@@ -31,7 +31,7 @@ test("every page starts the result on 3 January 2022", async ({ page }) => {
   await expect(page.getByText("Growth since 3 January 2022, with dividends.")).toBeVisible({ timeout: 30_000 });
   await page.goto("/answers");
   await expect(page.getByText("Growth since 3 January 2022")).toBeVisible();
-  await page.goto("/terminal/growing");
+  await page.goto("/answers/growing");
   await expect(page.locator(".pane .means")).toContainText("invested on 3 January 2022 is worth now", { timeout: 30_000 });
   await page.goto("/portfolio");
   await expect(page.getByTestId("basis").first()).toHaveText(/^since 2022-01-03 · buy-and-hold/, { timeout: 45_000 });
@@ -39,7 +39,7 @@ test("every page starts the result on 3 January 2022", async ({ page }) => {
   await expect(page.getByRole("form", { name: "Savings plan" }).getByLabel("Start", { exact: true })).toHaveValue("2022-01-03", { timeout: 45_000 });
 });
 
-for (const address of ["/portfolio", "/terminal/growing"]) {
+for (const address of ["/portfolio", "/answers/growing"]) {
   test(`${address} shows the result since launch, also behind the benchmark`, async ({ page }, testInfo) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await serve(page, { launch: "2026-10-30" });

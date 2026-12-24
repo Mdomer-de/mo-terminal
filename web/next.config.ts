@@ -11,10 +11,12 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_APP_VERSION: version },
   cacheComponents: true,
   partialPrefetching: true,
-  // The dashboard lived at / until v0.3.2: its old links (/?go=VAR) keep working. Temporary, so
-  // browsers do not remember it.
+  // Old links keep working. The terminal lived at / until v0.3.2 (/?go=VAR) and at /terminal/panels
+  // until v0.4.3, when the questions stood under /terminal. Temporary, so browsers do not remember it.
   redirects: async () => [
-    { source: "/", has: [{ type: "query", key: "go" }], destination: "/terminal/panels", permanent: false },
+    { source: "/", has: [{ type: "query", key: "go" }], destination: "/terminal", permanent: false },
+    { source: "/terminal/panels", destination: "/terminal", permanent: false },
+    { source: "/terminal/:question", destination: "/answers/:question", permanent: false },
   ],
   turbopack: {
     rules: {

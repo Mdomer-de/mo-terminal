@@ -38,7 +38,7 @@ test("Portfolio: the gap is labelled per holding and explained above the table",
 });
 
 test("Terminal: RISK marks the move and DATA lists missing prices as warnings", async ({ page }) => {
-  await open(page, "/terminal/panels", GAPS);
+  await open(page, "/terminal", GAPS);
   const panel = page.getByTestId("panel-1");
   await expect(row(page, "EXS1.DE")).toContainText("4D", { timeout: 45_000 });
   await page.getByRole("combobox", { name: "Command" }).fill("DATA");

@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 // v0.2.5: the Portfolio page — buy-and-hold positions, allocation filter, sortable holdings,
-// links back to the dashboard.
+// links back to the terminal.
 
 const fallback = readFileSync(path.join(__dirname, "../../web/public/data/snapshot.fallback.json"), "utf8");
 
@@ -62,15 +62,15 @@ test("holdings sort by any column", async ({ page }) => {
 test("a holding opens its market data in the terminal; PORT and PF come back", async ({ page }) => {
   await openPortfolio(page);
   await rows(page).filter({ hasText: "SIE.DE" }).locator("td").nth(6).click();
-  await expect(page).toHaveURL(/\/terminal\/panels$/);
+  await expect(page).toHaveURL(/\/terminal$/);
   await expect(page.locator("[data-testid^=panel-]").locator("header").filter({ hasText: "SIE.DE" })).toContainText("DATA", { timeout: 30_000 });
 
   const bar = page.getByRole("combobox", { name: "Command" });
   await bar.fill("PORT");
   await bar.press("Enter");
   await expect(page).toHaveURL(/\/portfolio$/);
-  await page.getByRole("link", { name: "DASHBOARD" }).click();
-  await expect(page).toHaveURL(/\/terminal\/panels$/);
+  await page.getByRole("link", { name: "TERMINAL" }).click();
+  await expect(page).toHaveURL(/\/terminal$/);
   await bar.fill("PF");
   await bar.press("Enter");
   await expect(page).toHaveURL(/\/portfolio#holdings$/);

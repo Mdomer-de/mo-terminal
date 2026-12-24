@@ -3,7 +3,7 @@ import { FUNCTIONS } from "@/lib/commands";
 import { AUTHOR, BUILD_LOG_URL, LICENSE_URL, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
 
 const LINKS: [string, string, string][] = [
-  ["Source code", REPO_URL, "Engine, API, terminal UI and tests: public on GitHub, all rights reserved"],
+  ["Source code", REPO_URL, "Engine, API, terminal and tests: public on GitHub"],
   ["Methodology", METHODOLOGY_URL, "Every model: formula, assumptions, limitations, references"],
   ["Build log", BUILD_LOG_URL, "Session-by-session record of design decisions"],
   ["Licence", LICENSE_URL, "All rights reserved"],
@@ -13,13 +13,11 @@ export function AboutView() {
   const live = FUNCTIONS.filter((f) => f.available).length;
   return (
     <div className="h-full overflow-auto">
-      <SectionTitle right="v0.1">About M-O Terminal</SectionTitle>
+      <SectionTitle right={`v${process.env.NEXT_PUBLIC_APP_VERSION}`}>About M-O Terminal</SectionTitle>
       <div className="space-y-2 p-2 leading-relaxed">
         <p>
-          <span className="font-medium text-fg">M-O Terminal</span> is an institutional-style portfolio risk and analytics
-          terminal: market data, volatility, beta, Value at Risk, drawdowns, rolling metrics, correlation and
-          crisis replays, computed in EUR with daily FX conversion. {live} function codes are live; factor models,
-          portfolio construction, backtesting, reporting and intelligence follow on the roadmap.
+          A portfolio risk and analytics terminal. Everything is computed in EUR with daily exchange rates. {live} function codes are live;
+          HELP lists them, and those still to come.
         </p>
         <p>
           Built by <span className="text-fg">{AUTHOR}</span>, who designed and directs it: the vision, the finance
@@ -43,8 +41,7 @@ export function AboutView() {
         </tbody>
       </table>
       <div className="p-2 text-2xs text-dim">
-        Educational tool. Not investment advice. Not affiliated with any company or platform. Data may be delayed or
-        incomplete.
+        Not affiliated with any company or platform. Data may be delayed or incomplete.
       </div>
     </div>
   );

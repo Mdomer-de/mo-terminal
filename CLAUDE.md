@@ -7,7 +7,7 @@ reporting and AI-driven intelligence. It is a public, continuously updated proje
 
 - Not affiliated with any company or platform. Never use third-party brand names or logos in the UI.
   One exception (Mo, 2026-12-23): his story on `/why` names Bloomberg and Aladdin in plain text, no logos.
-  Second exception (Mo, 2026-12-23): "How it works" on Home names the data sources (Yahoo Finance, ECB; since v0.4.2 also
+  Second exception (Mo, 2026-12-23): "How it works" names the data sources (Yahoo Finance, ECB; since v0.4.2 also
   the Kenneth R. French Data Library, which the Risk drivers page credits too).
   Third exception (Mo, 2026-12-24): the contact section on `/why` links to his LinkedIn, no logo.
 - **All rights reserved** (Mo, 2026-12-24; MIT before v0.4.1). The code is public on GitHub to be viewed. Never call it
@@ -60,8 +60,10 @@ Design: `docs/superpowers/specs/2026-12-23-website-design.md`.
 - A plain-language website a layman understands stands in front of the terminal: separate pages, no
   long scroll. White background, black text, amber as the one bold colour, red only for losses.
 - It analyses one example portfolio and says so early. Never promise more than its twelve holdings.
-- Page order: Home, What it answers, What's inside, Terms explained, Terminal (explains every panel),
-  Why it exists, How it works, What's next. The full set of panels is called **Dashboard** (Mo, 2026-12-23).
+- Page order: Home, What it answers (each question in full below it), What's inside, Terms explained,
+  Panels explained, Why it exists, How it works, What's next. The full set of panels is called **Terminal**,
+  never "Dashboard" (Mo, 2026-12-24).
+- **Nothing is said twice** (Mo, 2026-12-24): one topic, one page. A test fails if a sentence stands on two pages.
 - One product, called "Terminal". Never "Pro", "Simple" or anything that sounds like a paid version.
 - Investment results start on 3 January 2022 and "since launch" on 30 November 2026 (Mo, 2026-12-24). Both
   dates are defined once, in `engine/milestones.py`; the browser gets them with the dataset.
@@ -70,7 +72,7 @@ Design: `docs/superpowers/specs/2026-12-23-website-design.md`.
 - **Every new feature ships with a plain answer and its terms explained**, next to its panel.
 
 ## Terminal look & feel
-The dashboard (`/terminal/panels`) and the Portfolio page:
+The terminal (`/terminal`) and the pages next to it in the top row:
 - Dark background, monospace typography, amber primary accent, green/red only for up/down.
 - **Command bar** (always focused, keyboard-first): `<CODE> [TICKER] <GO>`, e.g. `RISK`,
   `STRS SAP.DE`, `PORT`. Autocomplete for codes and tickers. `HELP` lists all codes.
@@ -131,9 +133,9 @@ mo-terminal/
       shock) and custom multi-factor shocks (equities, rates, FX).
       Shipped as v0.3.0 crisis replays · v0.3.1 custom shocks.
 - [x] **v0.3.2 — Website (before v0.4, Mo, 2026-12-23):** the website, every term explained, six plain
-      questions, the terminal explained, and the panels as Dashboard.
+      questions, and the terminal explained.
 - [x] **v0.3.3 — What-if and Stress test pages (Mo, 2026-12-23):** both left the Portfolio page and the
-      dashboard for pages of their own in the top row.
+      terminal's panels for pages of their own in the top row.
 - [x] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
       Page "Risk drivers" in the top row (Mo, 2026-12-23). Ships as v0.4.0 who adds the risk ·

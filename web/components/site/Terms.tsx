@@ -123,7 +123,7 @@ function TermEntry({ term, facts, group, open }: { term: Term; facts: Facts | nu
           <h3>Watch out</h3>
           <p>{term.watch}</p>
           <p className="code">
-            In the dashboard, type <kbd>{term.code}</kbd>
+            In the terminal, type <kbd>{term.code}</kbd>
           </p>
         </div>
         {example && (
@@ -135,6 +135,7 @@ function TermEntry({ term, facts, group, open }: { term: Term; facts: Facts | nu
               ))}
             </ol>
             {example.formula && <p className="formula">{example.formula}</p>}
+            {term.id === "var" && <Link href={at(VAR_DEMO)}>Try it step by step</Link>}
           </div>
         )}
       </div>

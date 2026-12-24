@@ -39,10 +39,10 @@ export const SITE_PAGES: readonly SitePage[] = [
     description: `Value at Risk, Sharpe ratio, beta and every other term of the terminal: what it means and how it is calculated. ${LEGAL}`,
   },
   {
-    href: "/terminal",
-    label: "Terminal",
-    title: "The terminal, explained · M-O Terminal",
-    description: `What each part of the terminal shows, in everyday words, with a way into the full dashboard. ${LEGAL}`,
+    href: "/panels",
+    label: "Panels explained",
+    title: "Panels explained · M-O Terminal",
+    description: `What each panel of the terminal shows, in everyday words. ${LEGAL}`,
   },
   {
     href: "/why",
@@ -64,21 +64,23 @@ export const SITE_PAGES: readonly SitePage[] = [
   },
 ];
 
-export const TERMINAL_PAGE = "/terminal";
-export const DASHBOARD = { href: TERMINAL_PATH, label: "Open the dashboard" } as const;
+export const ANSWERS_PAGE = "/answers";
 
 /** Is `href` the page of this address, or the page it belongs to? */
 export const inPage = (path: string, href: string): boolean => path === href || (href !== "/" && path.startsWith(`${href}/`));
 
-/** Where the "Next" link leads: through the terminal's questions one by one, then page by page;
- *  the last page leads into the dashboard. */
+/** Is this address one of the questions in full? */
+export const isQuestion = (path: string): boolean => path.startsWith(`${ANSWERS_PAGE}/`);
+
+/** Where the "Next" link leads: page by page, and inside the full answers question by question;
+ *  the last page leads into the terminal. */
 export function onward(path: string): { href: string; label: string } {
-  if (inPage(path, TERMINAL_PAGE)) {
-    const next = QUESTIONS[QUESTIONS.findIndex((q) => path === `${TERMINAL_PAGE}/${q.id}`) + 1];
-    if (next) return { href: `${TERMINAL_PAGE}/${next.id}`, label: next.question };
+  if (isQuestion(path)) {
+    const next = QUESTIONS[QUESTIONS.findIndex((q) => path === `${ANSWERS_PAGE}/${q.id}`) + 1];
+    if (next) return { href: `${ANSWERS_PAGE}/${next.id}`, label: next.question };
   }
   const next = SITE_PAGES[SITE_PAGES.findIndex((p) => inPage(path, p.href)) + 1];
-  return next ? { href: next.href, label: next.label } : { href: TERMINAL_PATH, label: "Dashboard" };
+  return next ? { href: next.href, label: next.label } : { href: TERMINAL_PATH, label: "Open the terminal" };
 }
 
 export function describePage(title: string, description: string): Metadata {

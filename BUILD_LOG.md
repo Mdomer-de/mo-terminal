@@ -1119,3 +1119,31 @@ All 16 pages answer; Risk drivers and its website page were opened live on a lap
 
 **v0.4 is complete. Mo pauses the project here** to focus on other things. Next: a plan for v0.5, portfolio construction. Still open: a refresh
 by hand on an exchange holiday leaves that day out of the holiday list (status bar only).
+
+## 2026-12-24 — v0.4.3: one name, nothing said twice
+**Mo asked for:** a detailed check that nothing is repeated, for example "How it works" on the start page and again as its own page. The
+"Dashboard" should be called Terminal again. Check all spelling and the flow.
+
+**How it was checked:** a script opened every page, collected all the text and listed every sentence that stands on more than one page.
+Then every page was read in full, and every single word was checked for spelling.
+
+**Decisions Mo made**
+- "Dashboard" is gone. The full set of panels is the Terminal.
+- "How it works" stays only as its own page.
+
+**What was built**
+- The terminal is at `/terminal`. The page that explained it is now "Panels explained", so two things no longer share one name.
+- The eight questions were listed on two menu pages. Now they are all under "What it answers".
+- Removed: repeated credits and links, a second Lookback switch on Risk drivers, and a line on Portfolio that repeated the weights.
+- `ABOUT` still said version 0.1 and that factor models were to come. It now takes the version from the project.
+
+**My own choices (flag if you disagree)**
+- **The main button on Home is "See the answers".** "Open the terminal" already stands in the menu on every page.
+- **"What's in it?" is now "Where is the money now?"**, because it sounded the same as "What's inside".
+- **"German stock fund" instead of "German stocks fund"**, and the same for the two US funds. It is better English.
+- The legal line stays in every footer, and the example portfolio is still named above each answer, so nobody expects every stock.
+
+**A new guard:** a browser test fails when a sentence stands on two website pages.
+
+**Checks:** 238 unit, 350 engine and API, and 150 browser tests. Every page was looked at on a laptop, the changed ones on a phone too. No risk
+number changed. All README screenshots are new, because the old ones showed "Dashboard".

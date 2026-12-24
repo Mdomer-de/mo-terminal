@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // v0.2.3: function tabs, command palette, chips, linked views, panel history and layout.
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/terminal/panels");
+  await page.goto("/terminal");
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
   await expect(page.getByTestId("panel-1")).toContainText("VaR 99% 1D", { ignoreCase: true, timeout: 45_000 });
@@ -20,7 +20,7 @@ test("function tabs and F-keys switch the active panel, keeping its ticker", asy
   await expect(header(page, 1)).toContainText("SAP.DE");
   await page.keyboard.press("F3");
   await expect(header(page, 1)).toContainText("DD");
-  // Portfolio, What-if and Stress test are in the top row, not among the dashboard's tabs.
+  // Portfolio, What-if and Stress test are in the top row, not among the terminal's tabs.
   await expect(page.getByRole("navigation", { name: "Functions" }).getByRole("button")).toHaveText([/RISK/, /VAR/, /DD/, /ROLL/, /CORR/]);
 });
 

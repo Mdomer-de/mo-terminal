@@ -145,7 +145,7 @@ export function define(term: Term, c: GlossaryContext): string {
     case "ownRisk":
       return "Ups and downs that no common force explains: news about the company itself. More holdings make it smaller.";
     case "driverReturn":
-      return "The link to the force, times the force's own average return. An average of weekly returns, so it is a little higher than the yearly growth rate on the dashboard.";
+      return "The link to the force, times the force's own average return. An average of weekly returns, so it is a little higher than the annualised return in the RISK panel.";
     case "unexplained":
       return "What is left of the return after all forces (alpha), with its 95% range. It includes luck, hindsight and everything the model leaves out.";
     case "driverLink":

@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { PageFrame } from "@/components/PageFrame";
-import { ErrorBox, IssueList, Load, LookbackToggle, PanelSkeleton, SectionTitle, Segmented } from "@/components/ui";
+import { ErrorBox, IssueList, Load, PanelSkeleton, SectionTitle, Segmented } from "@/components/ui";
 import { useWeights, WeightsSwitch, type WeightChoice } from "@/components/weights";
 import { info } from "@/lib/portfolio";
 import { riskContributions, type RiskContributions } from "@/lib/quant/contribution";
@@ -29,9 +29,6 @@ export function RiskDriversPage() {
     <PageFrame title="Risk drivers" means="What really moves this portfolio: which holding, and which force behind it.">
       <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-panel px-3 py-2">
         <WeightsSwitch value={choice} onChange={setChoice} />
-        <span className="flex items-center gap-2 text-xs text-muted">
-          Lookback <LookbackToggle />
-        </span>
         <span className="flex items-center gap-2 text-xs text-muted">
           Confidence <Segmented label="Confidence" options={CONFIDENCES} value={confidence} onChange={setConfidence} />
         </span>

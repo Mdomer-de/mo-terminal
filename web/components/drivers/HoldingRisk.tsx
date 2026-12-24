@@ -157,7 +157,7 @@ export function ChangeTable({ rows, result, amount, today }: { rows: readonly Dr
         </table>
       </div>
       <p className="mt-3 text-xs text-dim">
-        {today ? "The parts add up to the parametric VaR at today's weights." : "The parts add up to the parametric VaR on the dashboard."} Buying more means new money. Selling means turning it into cash.
+        {today ? "The parts add up to the parametric VaR at today's weights." : "The parts add up to the parametric VaR in the VAR panel."} Buying more means new money. Selling means turning it into cash.
       </p>
     </section>
   );

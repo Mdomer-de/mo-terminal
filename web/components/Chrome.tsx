@@ -8,11 +8,11 @@ import { AUTHOR, CONTACT_PATH, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
 
 const PAGES = [
   { href: "/", label: "HOME", short: "HOME", title: "The M-O Terminal website" },
-  { href: TERMINAL_PATH, label: "DASHBOARD", short: "DASH", title: "Risk dashboard: panels, function codes and the command bar" },
+  { href: TERMINAL_PATH, label: "TERMINAL", short: "TERMINAL", title: "The terminal: panels, function codes and the command bar" },
   { href: "/portfolio", label: "PORTFOLIO", short: "PORTFOLIO", title: "What you own and how it is doing (PORT)" },
   { href: "/what-if", label: "WHAT-IF", short: "WHAT-IF", title: "Change how you invest: a lump sum, a savings plan or both (WHIF)" },
   { href: "/stress-test", label: "STRESS TEST", short: "STRESS", title: "Change what the market does: a past crisis or a crash of your own (STRS)" },
-  { href: "/risk-drivers", label: "RISK DRIVERS", short: "DRIVERS", title: "Which holding adds the most risk (FCTR)" },
+  { href: "/risk-drivers", label: "RISK DRIVERS", short: "DRIVERS", title: "Which holding adds the most risk, and which market forces move it (FCTR)" },
 ] as const;
 
 /** Switch between the website and the terminal's pages; the current page is marked in amber. */

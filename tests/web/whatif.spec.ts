@@ -102,13 +102,13 @@ test("WHIF opens the page; the whole top row fits a phone", async ({ page }, tes
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
   await page.screenshot({ path: testInfo.outputPath("whatif-375.png") });
-  await page.goto("/terminal/panels");
+  await page.goto("/terminal");
   const bar = page.getByRole("combobox", { name: "Command" });
   await bar.fill("WHIF");
   await bar.press("Enter");
   await expect(page).toHaveURL(/\/what-if$/);
   await expect(result(page)).toBeVisible();
-  for (const name of ["HOME", "DASHBOARD", "PORTFOLIO", "WHAT-IF", "STRESS TEST", "RISK DRIVERS"])
+  for (const name of ["HOME", "TERMINAL", "PORTFOLIO", "WHAT-IF", "STRESS TEST", "RISK DRIVERS"])
     await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);

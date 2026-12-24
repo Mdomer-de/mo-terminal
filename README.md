@@ -8,25 +8,25 @@ conversion.
 **Live:** [mo-terminal.vercel.app](https://mo-terminal.vercel.app) (works on desktop and phone;
 the first load after a quiet spell can take 30–60 s while the free-tier risk engine wakes up).
 
-![The start page: the example portfolio since 3 January 2022 as an amber chart, with a slider through time](docs/website-v0.3.5.png)
+![The start page: the example portfolio since 3 January 2022 as an amber chart, with a slider through time](docs/website-v0.4.3.png)
 
-![How it works: the way of the data and the way the project is built, drawn as two lines that meet](docs/how-it-works-v0.3.4.png)
+![How it works: the way of the data and the way the project is built, drawn as two lines that meet](docs/how-it-works-v0.4.3.png)
 
-![What's inside: the twelve holdings as blocks, sized by their share today](docs/holdings-v0.3.5.png)
+![What's inside: the twelve holdings as blocks, sized by their share today](docs/holdings-v0.4.3.png)
 
-![Terms explained: Value at Risk worked out by lining up every trading day from worst to best](docs/terms-v0.3.2.png)
+![Terms explained: Value at Risk worked out by lining up every trading day from worst to best](docs/terms-v0.4.3.png)
 
-![Stress test: the example portfolio through the 2008 financial crisis, with the loss of every holding](docs/stress-v0.3.3.png)
+![Stress test: the example portfolio through the 2008 financial crisis, with the loss of every holding](docs/stress-v0.4.3.png)
 
-![Risk drivers: every holding's share of the money next to its share of the risk](docs/drivers-v0.4.0.png)
+![Risk drivers: every holding's share of the money next to its share of the risk](docs/drivers-v0.4.3.png)
 
-![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.3.5.png)
+![What-if: a lump sum and a monthly savings plan against the same plan in world stocks](docs/whatif-v0.4.3.png)
 
-![Dashboard: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/dashboard-v0.3.3.png)
+![Terminal: four panels with risk overview, VaR, rolling metrics and the correlation matrix](docs/terminal-v0.4.3.png)
 
-<img src="docs/dashboard-v0.3.3-phone.png" alt="The dashboard on a phone: one panel with function tabs" width="260">
+<img src="docs/terminal-phone-v0.4.3.png" alt="The terminal on a phone: one panel with function tabs" width="260">
 
-![Portfolio: positions since inception, value against the benchmark and allocation by sector](docs/portfolio-v0.3.5.png)
+![Portfolio: positions since inception, value against the benchmark and allocation by sector](docs/portfolio-v0.4.3.png)
 
 > Educational tool. **Not investment advice.** Not affiliated with any company or platform.
 
@@ -47,14 +47,13 @@ You do not need to know finance to start. The [start page](https://mo-terminal.v
 language what the example portfolio of nine companies and three funds did since 3 January 2022, what is in it,
 why Mo built this, and what comes next.
 
-- **How it works:** a map on the start page and in the menu, from the price source to the screen and from an idea to a release.
 - **What it answers:** eight questions every portfolio manager has to answer, from "Is it growing?" to "What is
-  really driving it?"
+  really driving it?" Each one opens in full, with a chart you can change.
 - **Terms explained:** 34 terms, each with its everyday meaning, its weak spot and the calculation step by
   step with real numbers. Value at Risk has a slider to try.
-- **Terminal:** what every panel shows, and each question answered with a chart you can change.
-- **Dashboard:** the full working tool, at
-  [/terminal/panels](https://mo-terminal.vercel.app/terminal/panels), with **Portfolio**, **What-if**,
+- **Panels explained:** what every panel of the terminal shows.
+- **How it works:** a map from the price source to the screen, and from an idea to a release.
+- **Terminal:** the full working tool, at [/terminal](https://mo-terminal.vercel.app/terminal), with **Portfolio**, **What-if**,
   **Stress test** and **Risk drivers** next to it in the top row. Older links such as `/?go=VAR` still work.
 
 ---
@@ -151,11 +150,8 @@ rate and period, `DATA` shows its source, and `PF` lets you set a manual rate in
 - **Who adds the risk:** each holding's share of the money next to its share of the risk. On the demo portfolio
   NVIDIA starts with 7% of the money and 15% of the risk. Bought on 3 January 2022 and left alone, it grows to 17% and 42%.
 - **Ordinary days or the worst days:** the second view assumes no bell curve.
-- **What a change would do:** the VaR with €10,000 more of a holding, or without it. The parts add up to the VaR on
-  the dashboard. See [METHODOLOGY.md §11](METHODOLOGY.md).
-
-**Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
-`Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
+- **What a change would do:** the VaR with €10,000 more of a holding, or without it. The parts add up to the parametric
+  VaR in the `VAR` panel. See [METHODOLOGY.md §11](METHODOLOGY.md).
 
 **What drives it (v0.4.2)** — the second half of the Risk drivers page:
 - **Eight market forces:** the share market, value, size, profitability, investment and momentum (Fama-French five
@@ -166,7 +162,10 @@ rate and period, `DATA` shows its source, and `PF` lets you set a manual rate in
 - The factor data appears about a month late, so the page always says how far it reaches. The original files are neither
   stored here nor passed on; the page shows only our own results. See [METHODOLOGY.md §12](METHODOLOGY.md).
 
-![What drives it: the eight market forces behind the risk and the return](docs/forces-v0.4.2.png)
+![What drives it: the eight market forces behind the risk and the return](docs/forces-v0.4.3.png)
+
+**Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
+`Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
 **Coming next:** `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
 reports (v0.7) · `INTL` AI risk briefing (v0.8).

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { DASHBOARD, inPage, SITE_PAGES } from "@/lib/site/pages";
+import { TERMINAL_PATH } from "@/lib/commands";
+import { inPage, SITE_PAGES } from "@/lib/site/pages";
 
 /** Logo and menu. The links move to a second row when the window is narrow; only on a phone do
  *  they fold behind a button. */
@@ -39,8 +40,8 @@ export function SiteHeader() {
               {p.label}
             </Link>
           ))}
-          <Link className="btn" href={DASHBOARD.href}>
-            {DASHBOARD.label}
+          <Link className="btn" href={TERMINAL_PATH}>
+            Open the terminal
           </Link>
         </nav>
       </div>
