@@ -3,10 +3,10 @@ import { FUNCTIONS } from "@/lib/commands";
 import { AUTHOR, BUILD_LOG_URL, LICENSE_URL, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
 
 const LINKS: [string, string, string][] = [
-  ["Source code", REPO_URL, "Engine, API, terminal UI and tests: open source"],
+  ["Source code", REPO_URL, "Engine, API, terminal UI and tests: public on GitHub, all rights reserved"],
   ["Methodology", METHODOLOGY_URL, "Every model: formula, assumptions, limitations, references"],
   ["Build log", BUILD_LOG_URL, "Session-by-session record of design decisions"],
-  ["License", LICENSE_URL, "MIT"],
+  ["Licence", LICENSE_URL, "All rights reserved"],
 ];
 
 export function AboutView() {
@@ -16,8 +16,8 @@ export function AboutView() {
       <SectionTitle right="v0.1">About M-O Terminal</SectionTitle>
       <div className="space-y-2 p-2 leading-relaxed">
         <p>
-          <span className="font-medium text-fg">M-O Terminal</span> is an open-source, institutional-style portfolio risk and
-          analytics terminal: market data, volatility, beta, Value at Risk, drawdowns, rolling metrics, correlation and
+          <span className="font-medium text-fg">M-O Terminal</span> is an institutional-style portfolio risk and analytics
+          terminal: market data, volatility, beta, Value at Risk, drawdowns, rolling metrics, correlation and
           crisis replays, computed in EUR with daily FX conversion. {live} function codes are live; factor models,
           portfolio construction, backtesting, reporting and intelligence follow on the roadmap.
         </p>

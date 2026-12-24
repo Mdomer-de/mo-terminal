@@ -3,6 +3,19 @@
 All notable changes to M-O Terminal. Format: [Keep a Changelog](https://keepachangelog.com/);
 versions follow the roadmap in `CLAUDE.md`.
 
+## [0.4.1] — 2026-12-24 · Licence and contact
+
+### Added
+- **A Contact section** under the story on "Why it exists", with LinkedIn and an email address. Every footer links to it,
+  on the website and in the terminal.
+- `THIRD_PARTY_NOTICES.md`: the copyright and licence of every font and library delivered with the website.
+
+### Changed
+- **All rights reserved.** The code stays public on GitHub to be viewed, but is no longer under the MIT License. Versions up to
+  0.4.0 were released under MIT.
+- Home, the page descriptions, `ABOUT` and the README say "public on GitHub" instead of "open source".
+- No risk number, API or data change.
+
 ## [0.4.0] — 2026-12-24 · Risk drivers: who adds the risk
 
 ### Added

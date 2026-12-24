@@ -1,13 +1,16 @@
 # M-O Terminal — Project Spec
 
 ## What this is
-M-O Terminal is an open-source, institutional-style portfolio risk and analytics terminal:
+M-O Terminal is an institutional-style portfolio risk and analytics terminal:
 one place for market data, risk, scenarios, factor analysis, portfolio construction,
 reporting and AI-driven intelligence. It is a public, continuously updated project.
 
 - Not affiliated with any company or platform. Never use third-party brand names or logos in the UI.
   One exception (Mo, 2026-12-23): his story on `/why` names Bloomberg and Aladdin in plain text, no logos.
   Second exception (Mo, 2026-12-23): "How it works" on Home names the data sources (Yahoo Finance, ECB).
+  Third exception (Mo, 2026-12-24): the contact section on `/why` links to his LinkedIn, no logo.
+- **All rights reserved** (Mo, 2026-12-24; MIT before v0.4.1). The code is public on GitHub to be viewed. Never call it
+  "open source". Notices of libraries and fonts stay in `THIRD_PARTY_NOTICES.md`.
 - Educational tool. "Not investment advice" appears in the footer of every view.
 
 ## How this project is built — AI-native development
@@ -133,7 +136,7 @@ mo-terminal/
 - [ ] **v0.4 — Factor models:** Fama-French 5-factor + momentum regressions, risk
       decomposition (systematic vs. idiosyncratic), marginal & component VaR per holding.
       Page "Risk drivers" in the top row (Mo, 2026-12-23). Ships as v0.4.0 who adds the risk ·
-      v0.4.1 what drives it.
+      v0.4.2 what drives it. (v0.4.1: licence and contact.)
 - [ ] **v0.5 — Portfolio construction:** min-variance, max-Sharpe, risk parity,
       Black-Litterman with user views; constraints (weight caps, sector limits, turnover);
       efficient frontier; current vs. optimized comparison.

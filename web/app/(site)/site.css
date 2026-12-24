@@ -705,15 +705,23 @@ html:has(.site:not([style*="none"])) body {
   gap: 12px 40px;
   padding-block: 10px;
 }
-.site .onward {
-  display: inline-flex;
+.site .foot nav {
+  display: flex;
   flex: none;
   align-items: center;
+  gap: 28px;
+}
+.site .foot nav a {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  color: var(--hill);
+  color: var(--paper);
   font-size: 17px;
-  font-weight: 600;
   text-decoration: underline;
+}
+.site .foot nav .onward {
+  color: var(--hill);
+  font-weight: 600;
 }
 
 /* Home: the amber hill is the one bold element of the website */
@@ -953,6 +961,36 @@ html:has(.site:not([style*="none"])) body {
   display: block;
   color: var(--ink);
   font-size: 20px;
+}
+.site .story .contact {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: end;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+.site .story .contact :is(h2, p) {
+  margin: 0;
+}
+.site .story .contact p {
+  margin-top: 8px;
+  color: var(--soft);
+}
+.site .contact address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+  font-style: normal;
+}
+.site .contact a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 19px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
 }
 
 /* What's next */

@@ -1,6 +1,6 @@
 # M-O Terminal
 
-**An open-source, institutional-style portfolio risk and analytics terminal.**
+**An institutional-style portfolio risk and analytics terminal.**
 Market data, risk, VaR, drawdowns, rolling metrics and correlation in one keyboard-driven workspace,
 with pages for the portfolio, what-if savings plans, stress tests and risk drivers, computed in EUR with daily FX
 conversion.
@@ -79,7 +79,7 @@ a different function. Most codes also accept a ticker, so `VAR NVDA` runs VaR on
 | `WHIF` | What-if | A lump sum, a monthly savings plan or both, against the same plan in world stocks (opens `/what-if`) |
 | `PF` | Holdings editor | Edit holdings, upload a `ticker,weight` CSV, set lookback, benchmark, notional, risk-free rate (€STR or manual) and the amount invested (on the Portfolio page) |
 | `HELP` | Help | All codes and shortcuts |
-| `ABOUT` | About | Who built it, links to the source code, methodology, build log and license |
+| `ABOUT` | About | Who built it, links to the source code, methodology, build log and licence |
 
 **Beta method toggle** (`DAILY` / `WEEKLY` / `DIMSON`, default weekly) on `RISK`, `ROLL` and `CORR`:
 US stocks close hours after the European-listed benchmark, which biases daily betas and
@@ -157,7 +157,7 @@ rate and period, `DATA` shows its source, and `PF` lets you set a manual rate in
 **Keyboard:** `Tab` autocomplete · `↑/↓` history · `Alt+1…4` switch panel · `Alt+Enter` maximise ·
 `Alt+L` cycle layout (4 / 2 / 1 panels) · `Esc` clear.
 
-**Coming next:** market drivers such as value, size and momentum on the Risk drivers page (v0.4.1) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
+**Coming next:** market drivers such as value, size and momentum on the Risk drivers page (v0.4.2) · `OPT` optimisation (v0.5) · `BTST` backtesting (v0.6) · `RPT` PDF
 reports (v0.7) · `INTL` AI risk briefing (v0.8).
 
 Every model, with formulas, assumptions and limitations, is in **[METHODOLOGY.md](METHODOLOGY.md)**.
@@ -281,6 +281,10 @@ bundled snapshot covers the demo portfolio and common benchmarks over five years
 `EST.B.EU000A2X2A25.WT` (free, no key). `python -m scripts.build_snapshot --rates` refreshes the
 saved copy. ECB reference exchange rates fill holes in the crisis-year FX data.
 
-## License
+## Licence
 
-MIT. See [LICENSE](LICENSE).
+Copyright © 2026 Mohammed Omer Khan. All rights reserved. The code is public so that it can be viewed. Copying, changing,
+distributing or using it needs written permission. Versions before v0.4.1 were released under the MIT License.
+See [LICENSE](LICENSE).
+
+Libraries, fonts and data remain under their own licences and terms: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

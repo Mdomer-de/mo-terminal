@@ -37,7 +37,7 @@ export const FUNCTIONS: FunctionCode[] = [
   { code: "DATA", title: "Market Data", description: "Holdings data & quality; with a ticker: price history in local ccy and EUR", version: "v0.1", available: true, acceptsTicker: true },
   { code: "PF", title: "Holdings Editor", description: "Edit holdings, upload CSV, set lookback, benchmark, notional (on the Portfolio page)", version: "v0.1", available: true, acceptsTicker: false, page: "/portfolio#holdings" },
   { code: "HELP", title: "Help", description: "All function codes and keyboard shortcuts", version: "v0.1", available: true, acceptsTicker: false },
-  { code: "ABOUT", title: "About", description: "Who built M-O Terminal, source code, methodology, license", version: "v0.1", available: true, acceptsTicker: false },
+  { code: "ABOUT", title: "About", description: "Who built M-O Terminal, source code, methodology, licence", version: "v0.1", available: true, acceptsTicker: false },
   { code: "PORT", title: "Portfolio", description: "Positions, P&L and allocation (a page of its own)", version: "v0.2.5", available: true, acceptsTicker: false, page: "/portfolio" },
   { code: "WHIF", title: "What-if", description: "A lump sum, a monthly savings plan or both, against world stocks (a page of its own)", version: "v0.3.3", available: true, acceptsTicker: false, page: "/what-if" },
   { code: "STRS", title: "Stress Testing", description: "Your portfolio in the 2008 crisis, the COVID crash, the 2022 rate shock, or a crash of your own (a page of its own)", version: "v0.3.0", available: true, acceptsTicker: true, page: "/stress-test" },

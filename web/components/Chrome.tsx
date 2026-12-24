@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { TERMINAL_PATH } from "@/lib/commands";
-import { AUTHOR, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
+import { AUTHOR, CONTACT_PATH, METHODOLOGY_URL, REPO_URL } from "@/lib/project";
 
 const PAGES = [
   { href: "/", label: "HOME", short: "HOME", title: "The M-O Terminal website" },
@@ -63,7 +63,11 @@ export function SiteFooter() {
         ·{" "}
         <a href={METHODOLOGY_URL} target="_blank" rel="noopener noreferrer" className="text-muted underline underline-offset-2 hover:text-fg">
           Methodology
-        </a>
+        </a>{" "}
+        ·{" "}
+        <Link href={CONTACT_PATH} className="text-muted underline underline-offset-2 hover:text-fg">
+          Contact
+        </Link>
       </span>
     </footer>
   );

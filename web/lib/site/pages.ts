@@ -18,7 +18,7 @@ export const SITE_PAGES: readonly SitePage[] = [
     href: "/",
     label: "Home",
     title: "M-O Terminal: see a portfolio the way its manager does",
-    description: "An analysis of one example portfolio of nine companies and three funds. Free, open source and made for learning. Not investment advice.",
+    description: "An analysis of one example portfolio of nine companies and three funds. Free to use and made for learning. The code is public on GitHub. Not investment advice.",
   },
   {
     href: "/answers",

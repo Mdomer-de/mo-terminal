@@ -1,4 +1,4 @@
-import { AUTHOR, REPO_URL } from "@/lib/project";
+import { AUTHOR, CONTACT_EMAIL, LINKEDIN_URL, REPO_URL } from "@/lib/project";
 import { siteMetadata } from "@/lib/site/pages";
 
 export const metadata = siteMetadata("/why");
@@ -42,6 +42,18 @@ export default function Why() {
           ))}
         </ul>
       </div>
+      <section id="contact" className="contact" aria-labelledby="contact-title">
+        <div>
+          <h2 id="contact-title">Contact</h2>
+          <p>Questions, feedback or a role in finance? I’m happy to walk you through how it works.</p>
+        </div>
+        <address>
+          <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+            LinkedIn
+          </a>
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        </address>
+      </section>
     </div>
   );
 }

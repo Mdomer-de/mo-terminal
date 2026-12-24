@@ -1044,3 +1044,27 @@ answer; Risk drivers and its website page were opened live on a laptop, Risk dri
 
 **Noticed on the live site:** a refresh by hand on an exchange holiday leaves that same day out of the holiday list. On 24 December
 the status bar therefore said "XETRA OPEN". No risk number is affected, and the evening update corrects it. Not fixed yet.
+
+## 2026-12-24 — v0.4.1: all rights reserved, and a way to get in touch
+**Mo asked for:** the licence changed from MIT to "All rights reserved", the wording that goes with it, and a contact section.
+He wrote the licence text, the new sentences and the contact text himself.
+
+**Decisions Mo made**
+- **All rights reserved.** The code stays public to be viewed. Copying, changing, distributing or using it needs his written
+  permission. Versions up to v0.4.0 were released under MIT; the history and the old tags stay as they are.
+- "Free, open source and made for learning" becomes "Free to use and made for learning. The code is public on GitHub."
+- Contact by LinkedIn and email only: no form, no tracking, no new dependency.
+
+**What was built**
+- The new licence, and the same statement in the README, the package files and the `ABOUT` panel.
+- A Contact section under the story on "Why it exists", and a Contact link in the footer of every page.
+- A test opens the contact section from all 15 pages with the keyboard at phone width. Another fails if a page, a page description or a
+  link preview says "open source" again.
+
+**My own choices (flag if you disagree)**
+- **This small release takes the number 0.4.1.** The market drivers become v0.4.2.
+- **`THIRD_PARTY_NOTICES.md` is new.** The fonts and libraries on the website require their copyright notice, and the
+  project had none.
+
+**Problem found and solved:** on the website the footer link scrolled to the section but left the keyboard in the footer. It is now
+a plain link, so the next Tab reaches LinkedIn.

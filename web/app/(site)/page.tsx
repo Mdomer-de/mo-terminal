@@ -15,7 +15,7 @@ export default function Home() {
           <div>
             <p>
               <b>{`An analysis of one example portfolio: ${EXAMPLE_SCOPE}.`}</b> M-O Terminal answers the questions professionals ask about it, in
-              plain language. Free, open source and made for learning.
+              plain language. Free to use and made for learning. The code is public on GitHub.
             </p>
             <div className="acts">
               <Link className="btn" href={TERMINAL_PAGE}>

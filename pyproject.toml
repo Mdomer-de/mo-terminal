@@ -1,10 +1,10 @@
 [project]
 name = "mo-terminal"
-version = "0.4.0"
-description = "M-O Terminal: open-source portfolio risk and analytics terminal"
+version = "0.4.1"
+description = "M-O Terminal: portfolio risk and analytics terminal"
 requires-python = ">=3.12"
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "All rights reserved" }
 dependencies = [
   # 2.6.0rc1 bundles an OpenBLAS that gets X.T @ X wrong above ~600 rows (3Y Monte Carlo VaR off
   # by 10%). Raise the cap only when test_covariance_matches_exact_arithmetic passes on it.

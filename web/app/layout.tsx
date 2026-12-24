@@ -25,7 +25,7 @@ const plexCondensed = IBM_Plex_Sans_Condensed({
 export const metadata: Metadata = {
   title: "M-O Terminal",
   description:
-    "Open-source portfolio risk and analytics terminal. Educational tool. Not investment advice.",
+    "Portfolio risk and analytics terminal. Educational tool. Not investment advice.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
